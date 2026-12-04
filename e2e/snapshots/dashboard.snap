@@ -176,538 +176,538 @@ snapshot[`dashboard endpoints aggregate imported sessions > usage 1`] = `
 
 snapshot[`dashboard endpoints aggregate imported sessions > activity overview 1`] = `
 {
-  days: [
-    {
-      date: "2026-01-15",
-      estimatedActiveMs: 4675050,
-      hasUnpricedCost: false,
-      models: [
-        {
-          input: 4773660,
-          model: "gpt-6-astra",
-          spend: 7.872698,
-        },
-        {
-          input: 25365301,
-          model: "gpt-5.6-luna",
-          spend: 5.079782000000002,
-        },
-        {
-          input: 209755,
-          model: "anthropic/claude-haiku-4.5",
-          spend: 0.17134655,
-        },
-      ],
-      processedInput: 30528606,
-      sessions: 5,
-      spend: 13.29375355,
-      topSessions: [
-        {
-          harness: "pi",
-          hasUnpricedCost: false,
-          id: 1,
-          models: [
-            "gpt-5.6-luna",
-          ],
-          processedInput: 25365301,
-          spend: 5.079782000000002,
-          title: "Example attachment: /workspace/example/image.png",
-          turns: 8,
-        },
-        {
-          harness: "pi",
-          hasUnpricedCost: false,
-          id: 4,
-          models: [
-            "gpt-6-astra",
-          ],
-          processedInput: 3159445,
-          spend: 4.632378,
-          title: "Example session content.",
-          turns: 24,
-        },
-        {
-          harness: "pi",
-          hasUnpricedCost: false,
-          id: 3,
-          models: [
-            "gpt-6-astra",
-          ],
-          processedInput: 1614215,
-          spend: 3.24032,
-          title: "Example session content.",
-          turns: 18,
-        },
-      ],
-      turns: 64,
-    },
-    {
-      date: "2026-01-20",
-      estimatedActiveMs: 3208655,
-      hasUnpricedCost: false,
-      models: [
-        {
-          input: 3521618,
-          model: "gpt-6-astra",
-          spend: 5.367338000000001,
-        },
-      ],
-      processedInput: 3521618,
-      sessions: 1,
-      spend: 5.367338000000001,
-      topSessions: [
-        {
-          harness: "pi",
-          hasUnpricedCost: false,
-          id: 3,
-          models: [
-            "gpt-6-astra",
-          ],
-          processedInput: 3521618,
-          spend: 5.367338000000001,
-          title: "Example session content.",
-          turns: 19,
-        },
-      ],
-      turns: 19,
-    },
-    {
-      date: "2026-01-21",
-      estimatedActiveMs: 1162684,
-      hasUnpricedCost: false,
-      models: [
-        {
-          input: 328652,
-          model: "gpt-6-astra",
-          spend: 1.118782,
-        },
-      ],
-      processedInput: 328652,
-      sessions: 1,
-      spend: 1.118782,
-      topSessions: [
-        {
-          harness: "pi",
-          hasUnpricedCost: false,
-          id: 3,
-          models: [
-            "gpt-6-astra",
-          ],
-          processedInput: 328652,
-          spend: 1.118782,
-          title: "Example session content.",
-          turns: 4,
-        },
-      ],
-      turns: 4,
-    },
-  ],
-  endDate: "2026-02-01",
-  spendComposition: {
-    days: [
-      {
-        date: "2026-01-03",
-        models: [],
-        otherHasUnpricedCost: false,
-        otherModels: [],
-        otherProcessedInput: 0,
-        otherSpend: 0,
-      },
-      {
-        date: "2026-01-04",
-        models: [],
-        otherHasUnpricedCost: false,
-        otherModels: [],
-        otherProcessedInput: 0,
-        otherSpend: 0,
-      },
-      {
-        date: "2026-01-05",
-        models: [],
-        otherHasUnpricedCost: false,
-        otherModels: [],
-        otherProcessedInput: 0,
-        otherSpend: 0,
-      },
-      {
-        date: "2026-01-06",
-        models: [],
-        otherHasUnpricedCost: false,
-        otherModels: [],
-        otherProcessedInput: 0,
-        otherSpend: 0,
-      },
-      {
-        date: "2026-01-07",
-        models: [],
-        otherHasUnpricedCost: false,
-        otherModels: [],
-        otherProcessedInput: 0,
-        otherSpend: 0,
-      },
-      {
-        date: "2026-01-08",
-        models: [],
-        otherHasUnpricedCost: false,
-        otherModels: [],
-        otherProcessedInput: 0,
-        otherSpend: 0,
-      },
-      {
-        date: "2026-01-09",
-        models: [],
-        otherHasUnpricedCost: false,
-        otherModels: [],
-        otherProcessedInput: 0,
-        otherSpend: 0,
-      },
-      {
-        date: "2026-01-10",
-        models: [],
-        otherHasUnpricedCost: false,
-        otherModels: [],
-        otherProcessedInput: 0,
-        otherSpend: 0,
-      },
-      {
-        date: "2026-01-11",
-        models: [],
-        otherHasUnpricedCost: false,
-        otherModels: [],
-        otherProcessedInput: 0,
-        otherSpend: 0,
-      },
-      {
-        date: "2026-01-12",
-        models: [],
-        otherHasUnpricedCost: false,
-        otherModels: [],
-        otherProcessedInput: 0,
-        otherSpend: 0,
-      },
-      {
-        date: "2026-01-13",
-        models: [],
-        otherHasUnpricedCost: false,
-        otherModels: [],
-        otherProcessedInput: 0,
-        otherSpend: 0,
-      },
-      {
-        date: "2026-01-14",
-        models: [],
-        otherHasUnpricedCost: false,
-        otherModels: [],
-        otherProcessedInput: 0,
-        otherSpend: 0,
-      },
-      {
-        date: "2026-01-15",
-        models: [
-          {
-            hasUnpricedCost: false,
-            model: "gpt-5.6-luna",
-            processedInput: 25365301,
-            spend: 5.079782000000002,
-          },
-          {
-            hasUnpricedCost: false,
-            model: "anthropic/claude-haiku-4.5",
-            processedInput: 209755,
-            spend: 0.17134655,
-          },
-          {
-            hasUnpricedCost: false,
-            model: "gpt-6-astra",
-            processedInput: 4773660,
-            spend: 7.872698,
-          },
-          {
-            hasUnpricedCost: false,
-            model: "gpt-5.6-sol",
-            processedInput: 158190,
-            spend: 0.14033999999999996,
-          },
-          {
-            hasUnpricedCost: false,
-            model: "gpt-5.6-terra",
-            processedInput: 21700,
-            spend: 0.029587000000000002,
-          },
-        ],
-        otherHasUnpricedCost: false,
-        otherModels: [],
-        otherProcessedInput: 0,
-        otherSpend: 0,
-      },
-      {
-        date: "2026-01-16",
-        models: [],
-        otherHasUnpricedCost: false,
-        otherModels: [],
-        otherProcessedInput: 0,
-        otherSpend: 0,
-      },
-      {
-        date: "2026-01-17",
-        models: [],
-        otherHasUnpricedCost: false,
-        otherModels: [],
-        otherProcessedInput: 0,
-        otherSpend: 0,
-      },
-      {
-        date: "2026-01-18",
-        models: [],
-        otherHasUnpricedCost: false,
-        otherModels: [],
-        otherProcessedInput: 0,
-        otherSpend: 0,
-      },
-      {
-        date: "2026-01-19",
-        models: [],
-        otherHasUnpricedCost: false,
-        otherModels: [],
-        otherProcessedInput: 0,
-        otherSpend: 0,
-      },
-      {
-        date: "2026-01-20",
-        models: [
-          {
-            hasUnpricedCost: false,
-            model: "gpt-6-astra",
-            processedInput: 3521618,
-            spend: 5.367338000000001,
-          },
-        ],
-        otherHasUnpricedCost: false,
-        otherModels: [],
-        otherProcessedInput: 0,
-        otherSpend: 0,
-      },
-      {
-        date: "2026-01-21",
-        models: [
-          {
-            hasUnpricedCost: false,
-            model: "gpt-6-astra",
-            processedInput: 328652,
-            spend: 1.118782,
-          },
-        ],
-        otherHasUnpricedCost: false,
-        otherModels: [],
-        otherProcessedInput: 0,
-        otherSpend: 0,
-      },
-      {
-        date: "2026-01-22",
-        models: [],
-        otherHasUnpricedCost: false,
-        otherModels: [],
-        otherProcessedInput: 0,
-        otherSpend: 0,
-      },
-      {
-        date: "2026-01-23",
-        models: [],
-        otherHasUnpricedCost: false,
-        otherModels: [],
-        otherProcessedInput: 0,
-        otherSpend: 0,
-      },
-      {
-        date: "2026-01-24",
-        models: [],
-        otherHasUnpricedCost: false,
-        otherModels: [],
-        otherProcessedInput: 0,
-        otherSpend: 0,
-      },
-      {
-        date: "2026-01-25",
-        models: [],
-        otherHasUnpricedCost: false,
-        otherModels: [],
-        otherProcessedInput: 0,
-        otherSpend: 0,
-      },
-      {
-        date: "2026-01-26",
-        models: [],
-        otherHasUnpricedCost: false,
-        otherModels: [],
-        otherProcessedInput: 0,
-        otherSpend: 0,
-      },
-      {
-        date: "2026-01-27",
-        models: [],
-        otherHasUnpricedCost: false,
-        otherModels: [],
-        otherProcessedInput: 0,
-        otherSpend: 0,
-      },
-      {
-        date: "2026-01-28",
-        models: [],
-        otherHasUnpricedCost: false,
-        otherModels: [],
-        otherProcessedInput: 0,
-        otherSpend: 0,
-      },
-      {
-        date: "2026-01-29",
-        models: [],
-        otherHasUnpricedCost: false,
-        otherModels: [],
-        otherProcessedInput: 0,
-        otherSpend: 0,
-      },
-      {
-        date: "2026-01-30",
-        models: [],
-        otherHasUnpricedCost: false,
-        otherModels: [],
-        otherProcessedInput: 0,
-        otherSpend: 0,
-      },
-      {
-        date: "2026-01-31",
-        models: [],
-        otherHasUnpricedCost: false,
-        otherModels: [],
-        otherProcessedInput: 0,
-        otherSpend: 0,
-      },
-      {
-        date: "2026-02-01",
-        models: [],
-        otherHasUnpricedCost: false,
-        otherModels: [],
-        otherProcessedInput: 0,
-        otherSpend: 0,
-      },
-    ],
-    hasUnpricedCost: false,
-    models: [
-      {
-        effectiveCostPerMillion: 1.664997048909256,
-        generation: "6",
-        hasUnpricedCost: false,
-        model: "gpt-6-astra",
-        processedInput: 8623930,
-        provider: "openai",
-        selectedBySpend: true,
-        selectedByTokens: true,
-        spend: 14.358818,
-        sessionCost: {
-          excludedSessions: 0,
-          median: 7.179409,
-          sessions: 2,
-        },
-        spendRank: 1,
-        tier: "standard",
-        tierRank: 1,
-        tokenRank: 2,
-      },
-      {
-        effectiveCostPerMillion: 0.20026499981214502,
-        generation: "5.6",
-        hasUnpricedCost: false,
-        model: "gpt-5.6-luna",
-        processedInput: 25365301,
-        provider: "openai",
-        selectedBySpend: true,
-        selectedByTokens: true,
-        spend: 5.079782000000002,
-        sessionCost: {
-          excludedSessions: 0,
-          median: 5.079782000000002,
-          sessions: 1,
-        },
-        spendRank: 2,
-        tier: "luna",
-        tierRank: 2,
-        tokenRank: 1,
-      },
-      {
-        effectiveCostPerMillion: 0.8168889895354103,
-        generation: "4.5",
-        hasUnpricedCost: false,
-        model: "anthropic/claude-haiku-4.5",
-        processedInput: 209755,
-        provider: "anthropic",
-        selectedBySpend: true,
-        selectedByTokens: true,
-        spend: 0.17134655,
-        sessionCost: {
-          excludedSessions: 0,
-          median: 0.17134655,
-          sessions: 1,
-        },
-        spendRank: 3,
-        tier: "haiku",
-        tierRank: 3,
-        tokenRank: 3,
-      },
-      {
-        effectiveCostPerMillion: 0.8871610089133318,
-        generation: "5.6",
-        hasUnpricedCost: false,
-        model: "gpt-5.6-sol",
-        processedInput: 158190,
-        provider: "openai",
-        selectedBySpend: true,
-        selectedByTokens: true,
-        spend: 0.14033999999999996,
-        sessionCost: {
-          excludedSessions: 0,
-          median: 0.14033999999999996,
-          sessions: 1,
-        },
-        spendRank: 4,
-        tier: "sol",
-        tierRank: 0,
-        tokenRank: 4,
-      },
-      {
-        effectiveCostPerMillion: 1.363456221198157,
-        generation: "5.6",
-        hasUnpricedCost: false,
-        model: "gpt-5.6-terra",
-        processedInput: 21700,
-        provider: "openai",
-        selectedBySpend: true,
-        selectedByTokens: true,
-        spend: 0.029587000000000002,
-        sessionCost: {
-          excludedSessions: 0,
-          median: 0.029587000000000002,
-          sessions: 1,
-        },
-        spendRank: 5,
-        tier: "terra",
-        tierRank: 1,
-        tokenRank: 5,
-      },
-    ],
-    processedInput: 34378876,
-    spend: 19.779873549999998,
+  "startDate": "2026-01-03",
+  "endDate": "2026-02-01",
+  "summary": {
+    "sessions": 5,
+    "processedInput": 34378876,
+    "tokenReuse": 0.9625220149722172,
+    "spend": 19.77987355,
+    "hasUnpricedCost": false,
+    "spendAtMissCalls": 3.226401778826351,
+    "subagentSpend": 0,
+    "topDecileSpendShare": 0.491734185024656
   },
-  startDate: "2026-01-03",
-  summary: {
-    hasUnpricedCost: false,
-    processedInput: 34378876,
-    sessions: 5,
-    spend: 19.77987355,
-    spendAtMissCalls: 3.226401778826351,
-    subagentSpend: 0,
-    tokenReuse: 0.9625220149722172,
-    topDecileSpendShare: 0.491734185024656,
+  "spendComposition": {
+    "spend": 19.779873549999998,
+    "processedInput": 34378876,
+    "hasUnpricedCost": false,
+    "models": [
+      {
+        "model": "gpt-6-astra",
+        "provider": "openai",
+        "tier": "astra",
+        "tierRank": 0,
+        "generation": "6",
+        "spend": 14.358818,
+        "processedInput": 8623930,
+        "sessionCost": {
+          "median": 7.179409,
+          "sessions": 2,
+          "excludedSessions": 0
+        },
+        "effectiveCostPerMillion": 1.664997048909256,
+        "spendRank": 1,
+        "tokenRank": 2,
+        "selectedBySpend": true,
+        "selectedByTokens": true,
+        "hasUnpricedCost": false
+      },
+      {
+        "model": "gpt-5.6-luna",
+        "provider": "openai",
+        "tier": "luna",
+        "tierRank": 3,
+        "generation": "5.6",
+        "spend": 5.079782000000002,
+        "processedInput": 25365301,
+        "sessionCost": {
+          "median": 5.079782000000002,
+          "sessions": 1,
+          "excludedSessions": 0
+        },
+        "effectiveCostPerMillion": 0.20026499981214502,
+        "spendRank": 2,
+        "tokenRank": 1,
+        "selectedBySpend": true,
+        "selectedByTokens": true,
+        "hasUnpricedCost": false
+      },
+      {
+        "model": "anthropic/claude-haiku-4.5",
+        "provider": "anthropic",
+        "tier": "haiku",
+        "tierRank": 3,
+        "generation": "4.5",
+        "spend": 0.17134655,
+        "processedInput": 209755,
+        "sessionCost": {
+          "median": 0.17134655,
+          "sessions": 1,
+          "excludedSessions": 0
+        },
+        "effectiveCostPerMillion": 0.8168889895354103,
+        "spendRank": 3,
+        "tokenRank": 3,
+        "selectedBySpend": true,
+        "selectedByTokens": true,
+        "hasUnpricedCost": false
+      },
+      {
+        "model": "gpt-5.6-sol",
+        "provider": "openai",
+        "tier": "sol",
+        "tierRank": 1,
+        "generation": "5.6",
+        "spend": 0.14033999999999996,
+        "processedInput": 158190,
+        "sessionCost": {
+          "median": 0.14033999999999996,
+          "sessions": 1,
+          "excludedSessions": 0
+        },
+        "effectiveCostPerMillion": 0.8871610089133318,
+        "spendRank": 4,
+        "tokenRank": 4,
+        "selectedBySpend": true,
+        "selectedByTokens": true,
+        "hasUnpricedCost": false
+      },
+      {
+        "model": "gpt-5.6-terra",
+        "provider": "openai",
+        "tier": "terra",
+        "tierRank": 2,
+        "generation": "5.6",
+        "spend": 0.029587000000000002,
+        "processedInput": 21700,
+        "sessionCost": {
+          "median": 0.029587000000000002,
+          "sessions": 1,
+          "excludedSessions": 0
+        },
+        "effectiveCostPerMillion": 1.363456221198157,
+        "spendRank": 5,
+        "tokenRank": 5,
+        "selectedBySpend": true,
+        "selectedByTokens": true,
+        "hasUnpricedCost": false
+      }
+    ],
+    "days": [
+      {
+        "date": "2026-01-03",
+        "models": [],
+        "otherSpend": 0,
+        "otherProcessedInput": 0,
+        "otherHasUnpricedCost": false,
+        "otherModels": []
+      },
+      {
+        "date": "2026-01-04",
+        "models": [],
+        "otherSpend": 0,
+        "otherProcessedInput": 0,
+        "otherHasUnpricedCost": false,
+        "otherModels": []
+      },
+      {
+        "date": "2026-01-05",
+        "models": [],
+        "otherSpend": 0,
+        "otherProcessedInput": 0,
+        "otherHasUnpricedCost": false,
+        "otherModels": []
+      },
+      {
+        "date": "2026-01-06",
+        "models": [],
+        "otherSpend": 0,
+        "otherProcessedInput": 0,
+        "otherHasUnpricedCost": false,
+        "otherModels": []
+      },
+      {
+        "date": "2026-01-07",
+        "models": [],
+        "otherSpend": 0,
+        "otherProcessedInput": 0,
+        "otherHasUnpricedCost": false,
+        "otherModels": []
+      },
+      {
+        "date": "2026-01-08",
+        "models": [],
+        "otherSpend": 0,
+        "otherProcessedInput": 0,
+        "otherHasUnpricedCost": false,
+        "otherModels": []
+      },
+      {
+        "date": "2026-01-09",
+        "models": [],
+        "otherSpend": 0,
+        "otherProcessedInput": 0,
+        "otherHasUnpricedCost": false,
+        "otherModels": []
+      },
+      {
+        "date": "2026-01-10",
+        "models": [],
+        "otherSpend": 0,
+        "otherProcessedInput": 0,
+        "otherHasUnpricedCost": false,
+        "otherModels": []
+      },
+      {
+        "date": "2026-01-11",
+        "models": [],
+        "otherSpend": 0,
+        "otherProcessedInput": 0,
+        "otherHasUnpricedCost": false,
+        "otherModels": []
+      },
+      {
+        "date": "2026-01-12",
+        "models": [],
+        "otherSpend": 0,
+        "otherProcessedInput": 0,
+        "otherHasUnpricedCost": false,
+        "otherModels": []
+      },
+      {
+        "date": "2026-01-13",
+        "models": [],
+        "otherSpend": 0,
+        "otherProcessedInput": 0,
+        "otherHasUnpricedCost": false,
+        "otherModels": []
+      },
+      {
+        "date": "2026-01-14",
+        "models": [],
+        "otherSpend": 0,
+        "otherProcessedInput": 0,
+        "otherHasUnpricedCost": false,
+        "otherModels": []
+      },
+      {
+        "date": "2026-01-15",
+        "models": [
+          {
+            "model": "gpt-5.6-luna",
+            "spend": 5.079782000000002,
+            "processedInput": 25365301,
+            "hasUnpricedCost": false
+          },
+          {
+            "model": "anthropic/claude-haiku-4.5",
+            "spend": 0.17134655,
+            "processedInput": 209755,
+            "hasUnpricedCost": false
+          },
+          {
+            "model": "gpt-6-astra",
+            "spend": 7.872698,
+            "processedInput": 4773660,
+            "hasUnpricedCost": false
+          },
+          {
+            "model": "gpt-5.6-sol",
+            "spend": 0.14033999999999996,
+            "processedInput": 158190,
+            "hasUnpricedCost": false
+          },
+          {
+            "model": "gpt-5.6-terra",
+            "spend": 0.029587000000000002,
+            "processedInput": 21700,
+            "hasUnpricedCost": false
+          }
+        ],
+        "otherSpend": 0,
+        "otherProcessedInput": 0,
+        "otherHasUnpricedCost": false,
+        "otherModels": []
+      },
+      {
+        "date": "2026-01-16",
+        "models": [],
+        "otherSpend": 0,
+        "otherProcessedInput": 0,
+        "otherHasUnpricedCost": false,
+        "otherModels": []
+      },
+      {
+        "date": "2026-01-17",
+        "models": [],
+        "otherSpend": 0,
+        "otherProcessedInput": 0,
+        "otherHasUnpricedCost": false,
+        "otherModels": []
+      },
+      {
+        "date": "2026-01-18",
+        "models": [],
+        "otherSpend": 0,
+        "otherProcessedInput": 0,
+        "otherHasUnpricedCost": false,
+        "otherModels": []
+      },
+      {
+        "date": "2026-01-19",
+        "models": [],
+        "otherSpend": 0,
+        "otherProcessedInput": 0,
+        "otherHasUnpricedCost": false,
+        "otherModels": []
+      },
+      {
+        "date": "2026-01-20",
+        "models": [
+          {
+            "model": "gpt-6-astra",
+            "spend": 5.367338000000001,
+            "processedInput": 3521618,
+            "hasUnpricedCost": false
+          }
+        ],
+        "otherSpend": 0,
+        "otherProcessedInput": 0,
+        "otherHasUnpricedCost": false,
+        "otherModels": []
+      },
+      {
+        "date": "2026-01-21",
+        "models": [
+          {
+            "model": "gpt-6-astra",
+            "spend": 1.118782,
+            "processedInput": 328652,
+            "hasUnpricedCost": false
+          }
+        ],
+        "otherSpend": 0,
+        "otherProcessedInput": 0,
+        "otherHasUnpricedCost": false,
+        "otherModels": []
+      },
+      {
+        "date": "2026-01-22",
+        "models": [],
+        "otherSpend": 0,
+        "otherProcessedInput": 0,
+        "otherHasUnpricedCost": false,
+        "otherModels": []
+      },
+      {
+        "date": "2026-01-23",
+        "models": [],
+        "otherSpend": 0,
+        "otherProcessedInput": 0,
+        "otherHasUnpricedCost": false,
+        "otherModels": []
+      },
+      {
+        "date": "2026-01-24",
+        "models": [],
+        "otherSpend": 0,
+        "otherProcessedInput": 0,
+        "otherHasUnpricedCost": false,
+        "otherModels": []
+      },
+      {
+        "date": "2026-01-25",
+        "models": [],
+        "otherSpend": 0,
+        "otherProcessedInput": 0,
+        "otherHasUnpricedCost": false,
+        "otherModels": []
+      },
+      {
+        "date": "2026-01-26",
+        "models": [],
+        "otherSpend": 0,
+        "otherProcessedInput": 0,
+        "otherHasUnpricedCost": false,
+        "otherModels": []
+      },
+      {
+        "date": "2026-01-27",
+        "models": [],
+        "otherSpend": 0,
+        "otherProcessedInput": 0,
+        "otherHasUnpricedCost": false,
+        "otherModels": []
+      },
+      {
+        "date": "2026-01-28",
+        "models": [],
+        "otherSpend": 0,
+        "otherProcessedInput": 0,
+        "otherHasUnpricedCost": false,
+        "otherModels": []
+      },
+      {
+        "date": "2026-01-29",
+        "models": [],
+        "otherSpend": 0,
+        "otherProcessedInput": 0,
+        "otherHasUnpricedCost": false,
+        "otherModels": []
+      },
+      {
+        "date": "2026-01-30",
+        "models": [],
+        "otherSpend": 0,
+        "otherProcessedInput": 0,
+        "otherHasUnpricedCost": false,
+        "otherModels": []
+      },
+      {
+        "date": "2026-01-31",
+        "models": [],
+        "otherSpend": 0,
+        "otherProcessedInput": 0,
+        "otherHasUnpricedCost": false,
+        "otherModels": []
+      },
+      {
+        "date": "2026-02-01",
+        "models": [],
+        "otherSpend": 0,
+        "otherProcessedInput": 0,
+        "otherHasUnpricedCost": false,
+        "otherModels": []
+      }
+    ]
   },
+  "days": [
+    {
+      "date": "2026-01-15",
+      "processedInput": 30528606,
+      "spend": 13.29375355,
+      "hasUnpricedCost": false,
+      "sessions": 5,
+      "turns": 64,
+      "estimatedActiveMs": 4675050,
+      "models": [
+        {
+          "model": "gpt-6-astra",
+          "input": 4773660,
+          "spend": 7.872698
+        },
+        {
+          "model": "gpt-5.6-luna",
+          "input": 25365301,
+          "spend": 5.079782000000002
+        },
+        {
+          "model": "anthropic/claude-haiku-4.5",
+          "input": 209755,
+          "spend": 0.17134655
+        }
+      ],
+      "topSessions": [
+        {
+          "id": 1,
+          "title": "Example attachment: /workspace/example/image.png",
+          "harness": "pi",
+          "models": [
+            "gpt-5.6-luna"
+          ],
+          "turns": 8,
+          "processedInput": 25365301,
+          "spend": 5.079782000000002,
+          "hasUnpricedCost": false
+        },
+        {
+          "id": 4,
+          "title": "Example session content.",
+          "harness": "pi",
+          "models": [
+            "gpt-6-astra"
+          ],
+          "turns": 24,
+          "processedInput": 3159445,
+          "spend": 4.632378,
+          "hasUnpricedCost": false
+        },
+        {
+          "id": 3,
+          "title": "Example session content.",
+          "harness": "pi",
+          "models": [
+            "gpt-6-astra"
+          ],
+          "turns": 18,
+          "processedInput": 1614215,
+          "spend": 3.24032,
+          "hasUnpricedCost": false
+        }
+      ]
+    },
+    {
+      "date": "2026-01-20",
+      "processedInput": 3521618,
+      "spend": 5.367338000000001,
+      "hasUnpricedCost": false,
+      "sessions": 1,
+      "turns": 19,
+      "estimatedActiveMs": 3208655,
+      "models": [
+        {
+          "model": "gpt-6-astra",
+          "input": 3521618,
+          "spend": 5.367338000000001
+        }
+      ],
+      "topSessions": [
+        {
+          "id": 3,
+          "title": "Example session content.",
+          "harness": "pi",
+          "models": [
+            "gpt-6-astra"
+          ],
+          "turns": 19,
+          "processedInput": 3521618,
+          "spend": 5.367338000000001,
+          "hasUnpricedCost": false
+        }
+      ]
+    },
+    {
+      "date": "2026-01-21",
+      "processedInput": 328652,
+      "spend": 1.118782,
+      "hasUnpricedCost": false,
+      "sessions": 1,
+      "turns": 4,
+      "estimatedActiveMs": 1162684,
+      "models": [
+        {
+          "model": "gpt-6-astra",
+          "input": 328652,
+          "spend": 1.118782
+        }
+      ],
+      "topSessions": [
+        {
+          "id": 3,
+          "title": "Example session content.",
+          "harness": "pi",
+          "models": [
+            "gpt-6-astra"
+          ],
+          "turns": 4,
+          "processedInput": 328652,
+          "spend": 1.118782,
+          "hasUnpricedCost": false
+        }
+      ]
+    }
+  ]
 }
 `;
 
@@ -2831,966 +2831,966 @@ snapshot[`dashboard endpoints aggregate imported sessions > expanded tool calls 
 
 snapshot[`dashboard endpoints aggregate imported sessions > Pi activity over 90 days 1`] = `
 {
-  days: [
-    {
-      date: "2026-01-15",
-      estimatedActiveMs: 4655841,
-      hasUnpricedCost: false,
-      models: [
-        {
-          input: 4773660,
-          model: "gpt-6-astra",
-          spend: 7.872698,
-        },
-        {
-          input: 25365301,
-          model: "gpt-5.6-luna",
-          spend: 5.079782000000002,
-        },
-        {
-          input: 209755,
-          model: "anthropic/claude-haiku-4.5",
-          spend: 0.17134655,
-        },
-      ],
-      processedInput: 30348716,
-      sessions: 4,
-      spend: 13.12382655,
-      topSessions: [
-        {
-          harness: "pi",
-          hasUnpricedCost: false,
-          id: 1,
-          models: [
-            "gpt-5.6-luna",
-          ],
-          processedInput: 25365301,
-          spend: 5.079782000000002,
-          title: "Example attachment: /workspace/example/image.png",
-          turns: 8,
-        },
-        {
-          harness: "pi",
-          hasUnpricedCost: false,
-          id: 4,
-          models: [
-            "gpt-6-astra",
-          ],
-          processedInput: 3159445,
-          spend: 4.632378,
-          title: "Example session content.",
-          turns: 24,
-        },
-        {
-          harness: "pi",
-          hasUnpricedCost: false,
-          id: 3,
-          models: [
-            "gpt-6-astra",
-          ],
-          processedInput: 1614215,
-          spend: 3.24032,
-          title: "Example session content.",
-          turns: 18,
-        },
-      ],
-      turns: 59,
-    },
-    {
-      date: "2026-01-20",
-      estimatedActiveMs: 3208655,
-      hasUnpricedCost: false,
-      models: [
-        {
-          input: 3521618,
-          model: "gpt-6-astra",
-          spend: 5.367338000000001,
-        },
-      ],
-      processedInput: 3521618,
-      sessions: 1,
-      spend: 5.367338000000001,
-      topSessions: [
-        {
-          harness: "pi",
-          hasUnpricedCost: false,
-          id: 3,
-          models: [
-            "gpt-6-astra",
-          ],
-          processedInput: 3521618,
-          spend: 5.367338000000001,
-          title: "Example session content.",
-          turns: 19,
-        },
-      ],
-      turns: 19,
-    },
-    {
-      date: "2026-01-21",
-      estimatedActiveMs: 1162684,
-      hasUnpricedCost: false,
-      models: [
-        {
-          input: 328652,
-          model: "gpt-6-astra",
-          spend: 1.118782,
-        },
-      ],
-      processedInput: 328652,
-      sessions: 1,
-      spend: 1.118782,
-      topSessions: [
-        {
-          harness: "pi",
-          hasUnpricedCost: false,
-          id: 3,
-          models: [
-            "gpt-6-astra",
-          ],
-          processedInput: 328652,
-          spend: 1.118782,
-          title: "Example session content.",
-          turns: 4,
-        },
-      ],
-      turns: 4,
-    },
-  ],
-  endDate: "2026-02-01",
-  spendComposition: {
-    days: [
-      {
-        date: "2025-11-04",
-        models: [],
-        otherHasUnpricedCost: false,
-        otherModels: [],
-        otherProcessedInput: 0,
-        otherSpend: 0,
-      },
-      {
-        date: "2025-11-05",
-        models: [],
-        otherHasUnpricedCost: false,
-        otherModels: [],
-        otherProcessedInput: 0,
-        otherSpend: 0,
-      },
-      {
-        date: "2025-11-06",
-        models: [],
-        otherHasUnpricedCost: false,
-        otherModels: [],
-        otherProcessedInput: 0,
-        otherSpend: 0,
-      },
-      {
-        date: "2025-11-07",
-        models: [],
-        otherHasUnpricedCost: false,
-        otherModels: [],
-        otherProcessedInput: 0,
-        otherSpend: 0,
-      },
-      {
-        date: "2025-11-08",
-        models: [],
-        otherHasUnpricedCost: false,
-        otherModels: [],
-        otherProcessedInput: 0,
-        otherSpend: 0,
-      },
-      {
-        date: "2025-11-09",
-        models: [],
-        otherHasUnpricedCost: false,
-        otherModels: [],
-        otherProcessedInput: 0,
-        otherSpend: 0,
-      },
-      {
-        date: "2025-11-10",
-        models: [],
-        otherHasUnpricedCost: false,
-        otherModels: [],
-        otherProcessedInput: 0,
-        otherSpend: 0,
-      },
-      {
-        date: "2025-11-11",
-        models: [],
-        otherHasUnpricedCost: false,
-        otherModels: [],
-        otherProcessedInput: 0,
-        otherSpend: 0,
-      },
-      {
-        date: "2025-11-12",
-        models: [],
-        otherHasUnpricedCost: false,
-        otherModels: [],
-        otherProcessedInput: 0,
-        otherSpend: 0,
-      },
-      {
-        date: "2025-11-13",
-        models: [],
-        otherHasUnpricedCost: false,
-        otherModels: [],
-        otherProcessedInput: 0,
-        otherSpend: 0,
-      },
-      {
-        date: "2025-11-14",
-        models: [],
-        otherHasUnpricedCost: false,
-        otherModels: [],
-        otherProcessedInput: 0,
-        otherSpend: 0,
-      },
-      {
-        date: "2025-11-15",
-        models: [],
-        otherHasUnpricedCost: false,
-        otherModels: [],
-        otherProcessedInput: 0,
-        otherSpend: 0,
-      },
-      {
-        date: "2025-11-16",
-        models: [],
-        otherHasUnpricedCost: false,
-        otherModels: [],
-        otherProcessedInput: 0,
-        otherSpend: 0,
-      },
-      {
-        date: "2025-11-17",
-        models: [],
-        otherHasUnpricedCost: false,
-        otherModels: [],
-        otherProcessedInput: 0,
-        otherSpend: 0,
-      },
-      {
-        date: "2025-11-18",
-        models: [],
-        otherHasUnpricedCost: false,
-        otherModels: [],
-        otherProcessedInput: 0,
-        otherSpend: 0,
-      },
-      {
-        date: "2025-11-19",
-        models: [],
-        otherHasUnpricedCost: false,
-        otherModels: [],
-        otherProcessedInput: 0,
-        otherSpend: 0,
-      },
-      {
-        date: "2025-11-20",
-        models: [],
-        otherHasUnpricedCost: false,
-        otherModels: [],
-        otherProcessedInput: 0,
-        otherSpend: 0,
-      },
-      {
-        date: "2025-11-21",
-        models: [],
-        otherHasUnpricedCost: false,
-        otherModels: [],
-        otherProcessedInput: 0,
-        otherSpend: 0,
-      },
-      {
-        date: "2025-11-22",
-        models: [],
-        otherHasUnpricedCost: false,
-        otherModels: [],
-        otherProcessedInput: 0,
-        otherSpend: 0,
-      },
-      {
-        date: "2025-11-23",
-        models: [],
-        otherHasUnpricedCost: false,
-        otherModels: [],
-        otherProcessedInput: 0,
-        otherSpend: 0,
-      },
-      {
-        date: "2025-11-24",
-        models: [],
-        otherHasUnpricedCost: false,
-        otherModels: [],
-        otherProcessedInput: 0,
-        otherSpend: 0,
-      },
-      {
-        date: "2025-11-25",
-        models: [],
-        otherHasUnpricedCost: false,
-        otherModels: [],
-        otherProcessedInput: 0,
-        otherSpend: 0,
-      },
-      {
-        date: "2025-11-26",
-        models: [],
-        otherHasUnpricedCost: false,
-        otherModels: [],
-        otherProcessedInput: 0,
-        otherSpend: 0,
-      },
-      {
-        date: "2025-11-27",
-        models: [],
-        otherHasUnpricedCost: false,
-        otherModels: [],
-        otherProcessedInput: 0,
-        otherSpend: 0,
-      },
-      {
-        date: "2025-11-28",
-        models: [],
-        otherHasUnpricedCost: false,
-        otherModels: [],
-        otherProcessedInput: 0,
-        otherSpend: 0,
-      },
-      {
-        date: "2025-11-29",
-        models: [],
-        otherHasUnpricedCost: false,
-        otherModels: [],
-        otherProcessedInput: 0,
-        otherSpend: 0,
-      },
-      {
-        date: "2025-11-30",
-        models: [],
-        otherHasUnpricedCost: false,
-        otherModels: [],
-        otherProcessedInput: 0,
-        otherSpend: 0,
-      },
-      {
-        date: "2025-12-01",
-        models: [],
-        otherHasUnpricedCost: false,
-        otherModels: [],
-        otherProcessedInput: 0,
-        otherSpend: 0,
-      },
-      {
-        date: "2025-12-02",
-        models: [],
-        otherHasUnpricedCost: false,
-        otherModels: [],
-        otherProcessedInput: 0,
-        otherSpend: 0,
-      },
-      {
-        date: "2025-12-03",
-        models: [],
-        otherHasUnpricedCost: false,
-        otherModels: [],
-        otherProcessedInput: 0,
-        otherSpend: 0,
-      },
-      {
-        date: "2025-12-04",
-        models: [],
-        otherHasUnpricedCost: false,
-        otherModels: [],
-        otherProcessedInput: 0,
-        otherSpend: 0,
-      },
-      {
-        date: "2025-12-05",
-        models: [],
-        otherHasUnpricedCost: false,
-        otherModels: [],
-        otherProcessedInput: 0,
-        otherSpend: 0,
-      },
-      {
-        date: "2025-12-06",
-        models: [],
-        otherHasUnpricedCost: false,
-        otherModels: [],
-        otherProcessedInput: 0,
-        otherSpend: 0,
-      },
-      {
-        date: "2025-12-07",
-        models: [],
-        otherHasUnpricedCost: false,
-        otherModels: [],
-        otherProcessedInput: 0,
-        otherSpend: 0,
-      },
-      {
-        date: "2025-12-08",
-        models: [],
-        otherHasUnpricedCost: false,
-        otherModels: [],
-        otherProcessedInput: 0,
-        otherSpend: 0,
-      },
-      {
-        date: "2025-12-09",
-        models: [],
-        otherHasUnpricedCost: false,
-        otherModels: [],
-        otherProcessedInput: 0,
-        otherSpend: 0,
-      },
-      {
-        date: "2025-12-10",
-        models: [],
-        otherHasUnpricedCost: false,
-        otherModels: [],
-        otherProcessedInput: 0,
-        otherSpend: 0,
-      },
-      {
-        date: "2025-12-11",
-        models: [],
-        otherHasUnpricedCost: false,
-        otherModels: [],
-        otherProcessedInput: 0,
-        otherSpend: 0,
-      },
-      {
-        date: "2025-12-12",
-        models: [],
-        otherHasUnpricedCost: false,
-        otherModels: [],
-        otherProcessedInput: 0,
-        otherSpend: 0,
-      },
-      {
-        date: "2025-12-13",
-        models: [],
-        otherHasUnpricedCost: false,
-        otherModels: [],
-        otherProcessedInput: 0,
-        otherSpend: 0,
-      },
-      {
-        date: "2025-12-14",
-        models: [],
-        otherHasUnpricedCost: false,
-        otherModels: [],
-        otherProcessedInput: 0,
-        otherSpend: 0,
-      },
-      {
-        date: "2025-12-15",
-        models: [],
-        otherHasUnpricedCost: false,
-        otherModels: [],
-        otherProcessedInput: 0,
-        otherSpend: 0,
-      },
-      {
-        date: "2025-12-16",
-        models: [],
-        otherHasUnpricedCost: false,
-        otherModels: [],
-        otherProcessedInput: 0,
-        otherSpend: 0,
-      },
-      {
-        date: "2025-12-17",
-        models: [],
-        otherHasUnpricedCost: false,
-        otherModels: [],
-        otherProcessedInput: 0,
-        otherSpend: 0,
-      },
-      {
-        date: "2025-12-18",
-        models: [],
-        otherHasUnpricedCost: false,
-        otherModels: [],
-        otherProcessedInput: 0,
-        otherSpend: 0,
-      },
-      {
-        date: "2025-12-19",
-        models: [],
-        otherHasUnpricedCost: false,
-        otherModels: [],
-        otherProcessedInput: 0,
-        otherSpend: 0,
-      },
-      {
-        date: "2025-12-20",
-        models: [],
-        otherHasUnpricedCost: false,
-        otherModels: [],
-        otherProcessedInput: 0,
-        otherSpend: 0,
-      },
-      {
-        date: "2025-12-21",
-        models: [],
-        otherHasUnpricedCost: false,
-        otherModels: [],
-        otherProcessedInput: 0,
-        otherSpend: 0,
-      },
-      {
-        date: "2025-12-22",
-        models: [],
-        otherHasUnpricedCost: false,
-        otherModels: [],
-        otherProcessedInput: 0,
-        otherSpend: 0,
-      },
-      {
-        date: "2025-12-23",
-        models: [],
-        otherHasUnpricedCost: false,
-        otherModels: [],
-        otherProcessedInput: 0,
-        otherSpend: 0,
-      },
-      {
-        date: "2025-12-24",
-        models: [],
-        otherHasUnpricedCost: false,
-        otherModels: [],
-        otherProcessedInput: 0,
-        otherSpend: 0,
-      },
-      {
-        date: "2025-12-25",
-        models: [],
-        otherHasUnpricedCost: false,
-        otherModels: [],
-        otherProcessedInput: 0,
-        otherSpend: 0,
-      },
-      {
-        date: "2025-12-26",
-        models: [],
-        otherHasUnpricedCost: false,
-        otherModels: [],
-        otherProcessedInput: 0,
-        otherSpend: 0,
-      },
-      {
-        date: "2025-12-27",
-        models: [],
-        otherHasUnpricedCost: false,
-        otherModels: [],
-        otherProcessedInput: 0,
-        otherSpend: 0,
-      },
-      {
-        date: "2025-12-28",
-        models: [],
-        otherHasUnpricedCost: false,
-        otherModels: [],
-        otherProcessedInput: 0,
-        otherSpend: 0,
-      },
-      {
-        date: "2025-12-29",
-        models: [],
-        otherHasUnpricedCost: false,
-        otherModels: [],
-        otherProcessedInput: 0,
-        otherSpend: 0,
-      },
-      {
-        date: "2025-12-30",
-        models: [],
-        otherHasUnpricedCost: false,
-        otherModels: [],
-        otherProcessedInput: 0,
-        otherSpend: 0,
-      },
-      {
-        date: "2025-12-31",
-        models: [],
-        otherHasUnpricedCost: false,
-        otherModels: [],
-        otherProcessedInput: 0,
-        otherSpend: 0,
-      },
-      {
-        date: "2026-01-01",
-        models: [],
-        otherHasUnpricedCost: false,
-        otherModels: [],
-        otherProcessedInput: 0,
-        otherSpend: 0,
-      },
-      {
-        date: "2026-01-02",
-        models: [],
-        otherHasUnpricedCost: false,
-        otherModels: [],
-        otherProcessedInput: 0,
-        otherSpend: 0,
-      },
-      {
-        date: "2026-01-03",
-        models: [],
-        otherHasUnpricedCost: false,
-        otherModels: [],
-        otherProcessedInput: 0,
-        otherSpend: 0,
-      },
-      {
-        date: "2026-01-04",
-        models: [],
-        otherHasUnpricedCost: false,
-        otherModels: [],
-        otherProcessedInput: 0,
-        otherSpend: 0,
-      },
-      {
-        date: "2026-01-05",
-        models: [],
-        otherHasUnpricedCost: false,
-        otherModels: [],
-        otherProcessedInput: 0,
-        otherSpend: 0,
-      },
-      {
-        date: "2026-01-06",
-        models: [],
-        otherHasUnpricedCost: false,
-        otherModels: [],
-        otherProcessedInput: 0,
-        otherSpend: 0,
-      },
-      {
-        date: "2026-01-07",
-        models: [],
-        otherHasUnpricedCost: false,
-        otherModels: [],
-        otherProcessedInput: 0,
-        otherSpend: 0,
-      },
-      {
-        date: "2026-01-08",
-        models: [],
-        otherHasUnpricedCost: false,
-        otherModels: [],
-        otherProcessedInput: 0,
-        otherSpend: 0,
-      },
-      {
-        date: "2026-01-09",
-        models: [],
-        otherHasUnpricedCost: false,
-        otherModels: [],
-        otherProcessedInput: 0,
-        otherSpend: 0,
-      },
-      {
-        date: "2026-01-10",
-        models: [],
-        otherHasUnpricedCost: false,
-        otherModels: [],
-        otherProcessedInput: 0,
-        otherSpend: 0,
-      },
-      {
-        date: "2026-01-11",
-        models: [],
-        otherHasUnpricedCost: false,
-        otherModels: [],
-        otherProcessedInput: 0,
-        otherSpend: 0,
-      },
-      {
-        date: "2026-01-12",
-        models: [],
-        otherHasUnpricedCost: false,
-        otherModels: [],
-        otherProcessedInput: 0,
-        otherSpend: 0,
-      },
-      {
-        date: "2026-01-13",
-        models: [],
-        otherHasUnpricedCost: false,
-        otherModels: [],
-        otherProcessedInput: 0,
-        otherSpend: 0,
-      },
-      {
-        date: "2026-01-14",
-        models: [],
-        otherHasUnpricedCost: false,
-        otherModels: [],
-        otherProcessedInput: 0,
-        otherSpend: 0,
-      },
-      {
-        date: "2026-01-15",
-        models: [
-          {
-            hasUnpricedCost: false,
-            model: "gpt-5.6-luna",
-            processedInput: 25365301,
-            spend: 5.079782000000002,
-          },
-          {
-            hasUnpricedCost: false,
-            model: "anthropic/claude-haiku-4.5",
-            processedInput: 209755,
-            spend: 0.17134655,
-          },
-          {
-            hasUnpricedCost: false,
-            model: "gpt-6-astra",
-            processedInput: 4773660,
-            spend: 7.872698,
-          },
-        ],
-        otherHasUnpricedCost: false,
-        otherModels: [],
-        otherProcessedInput: 0,
-        otherSpend: 0,
-      },
-      {
-        date: "2026-01-16",
-        models: [],
-        otherHasUnpricedCost: false,
-        otherModels: [],
-        otherProcessedInput: 0,
-        otherSpend: 0,
-      },
-      {
-        date: "2026-01-17",
-        models: [],
-        otherHasUnpricedCost: false,
-        otherModels: [],
-        otherProcessedInput: 0,
-        otherSpend: 0,
-      },
-      {
-        date: "2026-01-18",
-        models: [],
-        otherHasUnpricedCost: false,
-        otherModels: [],
-        otherProcessedInput: 0,
-        otherSpend: 0,
-      },
-      {
-        date: "2026-01-19",
-        models: [],
-        otherHasUnpricedCost: false,
-        otherModels: [],
-        otherProcessedInput: 0,
-        otherSpend: 0,
-      },
-      {
-        date: "2026-01-20",
-        models: [
-          {
-            hasUnpricedCost: false,
-            model: "gpt-6-astra",
-            processedInput: 3521618,
-            spend: 5.367338000000001,
-          },
-        ],
-        otherHasUnpricedCost: false,
-        otherModels: [],
-        otherProcessedInput: 0,
-        otherSpend: 0,
-      },
-      {
-        date: "2026-01-21",
-        models: [
-          {
-            hasUnpricedCost: false,
-            model: "gpt-6-astra",
-            processedInput: 328652,
-            spend: 1.118782,
-          },
-        ],
-        otherHasUnpricedCost: false,
-        otherModels: [],
-        otherProcessedInput: 0,
-        otherSpend: 0,
-      },
-      {
-        date: "2026-01-22",
-        models: [],
-        otherHasUnpricedCost: false,
-        otherModels: [],
-        otherProcessedInput: 0,
-        otherSpend: 0,
-      },
-      {
-        date: "2026-01-23",
-        models: [],
-        otherHasUnpricedCost: false,
-        otherModels: [],
-        otherProcessedInput: 0,
-        otherSpend: 0,
-      },
-      {
-        date: "2026-01-24",
-        models: [],
-        otherHasUnpricedCost: false,
-        otherModels: [],
-        otherProcessedInput: 0,
-        otherSpend: 0,
-      },
-      {
-        date: "2026-01-25",
-        models: [],
-        otherHasUnpricedCost: false,
-        otherModels: [],
-        otherProcessedInput: 0,
-        otherSpend: 0,
-      },
-      {
-        date: "2026-01-26",
-        models: [],
-        otherHasUnpricedCost: false,
-        otherModels: [],
-        otherProcessedInput: 0,
-        otherSpend: 0,
-      },
-      {
-        date: "2026-01-27",
-        models: [],
-        otherHasUnpricedCost: false,
-        otherModels: [],
-        otherProcessedInput: 0,
-        otherSpend: 0,
-      },
-      {
-        date: "2026-01-28",
-        models: [],
-        otherHasUnpricedCost: false,
-        otherModels: [],
-        otherProcessedInput: 0,
-        otherSpend: 0,
-      },
-      {
-        date: "2026-01-29",
-        models: [],
-        otherHasUnpricedCost: false,
-        otherModels: [],
-        otherProcessedInput: 0,
-        otherSpend: 0,
-      },
-      {
-        date: "2026-01-30",
-        models: [],
-        otherHasUnpricedCost: false,
-        otherModels: [],
-        otherProcessedInput: 0,
-        otherSpend: 0,
-      },
-      {
-        date: "2026-01-31",
-        models: [],
-        otherHasUnpricedCost: false,
-        otherModels: [],
-        otherProcessedInput: 0,
-        otherSpend: 0,
-      },
-      {
-        date: "2026-02-01",
-        models: [],
-        otherHasUnpricedCost: false,
-        otherModels: [],
-        otherProcessedInput: 0,
-        otherSpend: 0,
-      },
-    ],
-    hasUnpricedCost: false,
-    models: [
-      {
-        effectiveCostPerMillion: 1.664997048909256,
-        generation: "6",
-        hasUnpricedCost: false,
-        model: "gpt-6-astra",
-        processedInput: 8623930,
-        provider: "openai",
-        selectedBySpend: true,
-        selectedByTokens: true,
-        spend: 14.358818,
-        sessionCost: {
-          excludedSessions: 0,
-          median: 7.179409,
-          sessions: 2,
-        },
-        spendRank: 1,
-        tier: "standard",
-        tierRank: 1,
-        tokenRank: 2,
-      },
-      {
-        effectiveCostPerMillion: 0.20026499981214502,
-        generation: "5.6",
-        hasUnpricedCost: false,
-        model: "gpt-5.6-luna",
-        processedInput: 25365301,
-        provider: "openai",
-        selectedBySpend: true,
-        selectedByTokens: true,
-        spend: 5.079782000000002,
-        sessionCost: {
-          excludedSessions: 0,
-          median: 5.079782000000002,
-          sessions: 1,
-        },
-        spendRank: 2,
-        tier: "luna",
-        tierRank: 2,
-        tokenRank: 1,
-      },
-      {
-        effectiveCostPerMillion: 0.8168889895354103,
-        generation: "4.5",
-        hasUnpricedCost: false,
-        model: "anthropic/claude-haiku-4.5",
-        processedInput: 209755,
-        provider: "anthropic",
-        selectedBySpend: true,
-        selectedByTokens: true,
-        spend: 0.17134655,
-        sessionCost: {
-          excludedSessions: 0,
-          median: 0.17134655,
-          sessions: 1,
-        },
-        spendRank: 3,
-        tier: "haiku",
-        tierRank: 3,
-        tokenRank: 3,
-      },
-    ],
-    processedInput: 34198986,
-    spend: 19.60994655,
+  "startDate": "2025-11-04",
+  "endDate": "2026-02-01",
+  "summary": {
+    "sessions": 4,
+    "processedInput": 34198986,
+    "tokenReuse": 0.9629588725232965,
+    "spend": 19.60994655,
+    "hasUnpricedCost": false,
+    "spendAtMissCalls": 3.211041778826351,
+    "subagentSpend": 0,
+    "topDecileSpendShare": 0.4959952325826202
   },
-  startDate: "2025-11-04",
-  summary: {
-    hasUnpricedCost: false,
-    processedInput: 34198986,
-    sessions: 4,
-    spend: 19.60994655,
-    spendAtMissCalls: 3.211041778826351,
-    subagentSpend: 0,
-    tokenReuse: 0.9629588725232965,
-    topDecileSpendShare: 0.4959952325826202,
+  "spendComposition": {
+    "spend": 19.60994655,
+    "processedInput": 34198986,
+    "hasUnpricedCost": false,
+    "models": [
+      {
+        "model": "gpt-6-astra",
+        "provider": "openai",
+        "tier": "astra",
+        "tierRank": 0,
+        "generation": "6",
+        "spend": 14.358818,
+        "processedInput": 8623930,
+        "sessionCost": {
+          "median": 7.179409,
+          "sessions": 2,
+          "excludedSessions": 0
+        },
+        "effectiveCostPerMillion": 1.664997048909256,
+        "spendRank": 1,
+        "tokenRank": 2,
+        "selectedBySpend": true,
+        "selectedByTokens": true,
+        "hasUnpricedCost": false
+      },
+      {
+        "model": "gpt-5.6-luna",
+        "provider": "openai",
+        "tier": "luna",
+        "tierRank": 3,
+        "generation": "5.6",
+        "spend": 5.079782000000002,
+        "processedInput": 25365301,
+        "sessionCost": {
+          "median": 5.079782000000002,
+          "sessions": 1,
+          "excludedSessions": 0
+        },
+        "effectiveCostPerMillion": 0.20026499981214502,
+        "spendRank": 2,
+        "tokenRank": 1,
+        "selectedBySpend": true,
+        "selectedByTokens": true,
+        "hasUnpricedCost": false
+      },
+      {
+        "model": "anthropic/claude-haiku-4.5",
+        "provider": "anthropic",
+        "tier": "haiku",
+        "tierRank": 3,
+        "generation": "4.5",
+        "spend": 0.17134655,
+        "processedInput": 209755,
+        "sessionCost": {
+          "median": 0.17134655,
+          "sessions": 1,
+          "excludedSessions": 0
+        },
+        "effectiveCostPerMillion": 0.8168889895354103,
+        "spendRank": 3,
+        "tokenRank": 3,
+        "selectedBySpend": true,
+        "selectedByTokens": true,
+        "hasUnpricedCost": false
+      }
+    ],
+    "days": [
+      {
+        "date": "2025-11-04",
+        "models": [],
+        "otherSpend": 0,
+        "otherProcessedInput": 0,
+        "otherHasUnpricedCost": false,
+        "otherModels": []
+      },
+      {
+        "date": "2025-11-05",
+        "models": [],
+        "otherSpend": 0,
+        "otherProcessedInput": 0,
+        "otherHasUnpricedCost": false,
+        "otherModels": []
+      },
+      {
+        "date": "2025-11-06",
+        "models": [],
+        "otherSpend": 0,
+        "otherProcessedInput": 0,
+        "otherHasUnpricedCost": false,
+        "otherModels": []
+      },
+      {
+        "date": "2025-11-07",
+        "models": [],
+        "otherSpend": 0,
+        "otherProcessedInput": 0,
+        "otherHasUnpricedCost": false,
+        "otherModels": []
+      },
+      {
+        "date": "2025-11-08",
+        "models": [],
+        "otherSpend": 0,
+        "otherProcessedInput": 0,
+        "otherHasUnpricedCost": false,
+        "otherModels": []
+      },
+      {
+        "date": "2025-11-09",
+        "models": [],
+        "otherSpend": 0,
+        "otherProcessedInput": 0,
+        "otherHasUnpricedCost": false,
+        "otherModels": []
+      },
+      {
+        "date": "2025-11-10",
+        "models": [],
+        "otherSpend": 0,
+        "otherProcessedInput": 0,
+        "otherHasUnpricedCost": false,
+        "otherModels": []
+      },
+      {
+        "date": "2025-11-11",
+        "models": [],
+        "otherSpend": 0,
+        "otherProcessedInput": 0,
+        "otherHasUnpricedCost": false,
+        "otherModels": []
+      },
+      {
+        "date": "2025-11-12",
+        "models": [],
+        "otherSpend": 0,
+        "otherProcessedInput": 0,
+        "otherHasUnpricedCost": false,
+        "otherModels": []
+      },
+      {
+        "date": "2025-11-13",
+        "models": [],
+        "otherSpend": 0,
+        "otherProcessedInput": 0,
+        "otherHasUnpricedCost": false,
+        "otherModels": []
+      },
+      {
+        "date": "2025-11-14",
+        "models": [],
+        "otherSpend": 0,
+        "otherProcessedInput": 0,
+        "otherHasUnpricedCost": false,
+        "otherModels": []
+      },
+      {
+        "date": "2025-11-15",
+        "models": [],
+        "otherSpend": 0,
+        "otherProcessedInput": 0,
+        "otherHasUnpricedCost": false,
+        "otherModels": []
+      },
+      {
+        "date": "2025-11-16",
+        "models": [],
+        "otherSpend": 0,
+        "otherProcessedInput": 0,
+        "otherHasUnpricedCost": false,
+        "otherModels": []
+      },
+      {
+        "date": "2025-11-17",
+        "models": [],
+        "otherSpend": 0,
+        "otherProcessedInput": 0,
+        "otherHasUnpricedCost": false,
+        "otherModels": []
+      },
+      {
+        "date": "2025-11-18",
+        "models": [],
+        "otherSpend": 0,
+        "otherProcessedInput": 0,
+        "otherHasUnpricedCost": false,
+        "otherModels": []
+      },
+      {
+        "date": "2025-11-19",
+        "models": [],
+        "otherSpend": 0,
+        "otherProcessedInput": 0,
+        "otherHasUnpricedCost": false,
+        "otherModels": []
+      },
+      {
+        "date": "2025-11-20",
+        "models": [],
+        "otherSpend": 0,
+        "otherProcessedInput": 0,
+        "otherHasUnpricedCost": false,
+        "otherModels": []
+      },
+      {
+        "date": "2025-11-21",
+        "models": [],
+        "otherSpend": 0,
+        "otherProcessedInput": 0,
+        "otherHasUnpricedCost": false,
+        "otherModels": []
+      },
+      {
+        "date": "2025-11-22",
+        "models": [],
+        "otherSpend": 0,
+        "otherProcessedInput": 0,
+        "otherHasUnpricedCost": false,
+        "otherModels": []
+      },
+      {
+        "date": "2025-11-23",
+        "models": [],
+        "otherSpend": 0,
+        "otherProcessedInput": 0,
+        "otherHasUnpricedCost": false,
+        "otherModels": []
+      },
+      {
+        "date": "2025-11-24",
+        "models": [],
+        "otherSpend": 0,
+        "otherProcessedInput": 0,
+        "otherHasUnpricedCost": false,
+        "otherModels": []
+      },
+      {
+        "date": "2025-11-25",
+        "models": [],
+        "otherSpend": 0,
+        "otherProcessedInput": 0,
+        "otherHasUnpricedCost": false,
+        "otherModels": []
+      },
+      {
+        "date": "2025-11-26",
+        "models": [],
+        "otherSpend": 0,
+        "otherProcessedInput": 0,
+        "otherHasUnpricedCost": false,
+        "otherModels": []
+      },
+      {
+        "date": "2025-11-27",
+        "models": [],
+        "otherSpend": 0,
+        "otherProcessedInput": 0,
+        "otherHasUnpricedCost": false,
+        "otherModels": []
+      },
+      {
+        "date": "2025-11-28",
+        "models": [],
+        "otherSpend": 0,
+        "otherProcessedInput": 0,
+        "otherHasUnpricedCost": false,
+        "otherModels": []
+      },
+      {
+        "date": "2025-11-29",
+        "models": [],
+        "otherSpend": 0,
+        "otherProcessedInput": 0,
+        "otherHasUnpricedCost": false,
+        "otherModels": []
+      },
+      {
+        "date": "2025-11-30",
+        "models": [],
+        "otherSpend": 0,
+        "otherProcessedInput": 0,
+        "otherHasUnpricedCost": false,
+        "otherModels": []
+      },
+      {
+        "date": "2025-12-01",
+        "models": [],
+        "otherSpend": 0,
+        "otherProcessedInput": 0,
+        "otherHasUnpricedCost": false,
+        "otherModels": []
+      },
+      {
+        "date": "2025-12-02",
+        "models": [],
+        "otherSpend": 0,
+        "otherProcessedInput": 0,
+        "otherHasUnpricedCost": false,
+        "otherModels": []
+      },
+      {
+        "date": "2025-12-03",
+        "models": [],
+        "otherSpend": 0,
+        "otherProcessedInput": 0,
+        "otherHasUnpricedCost": false,
+        "otherModels": []
+      },
+      {
+        "date": "2025-12-04",
+        "models": [],
+        "otherSpend": 0,
+        "otherProcessedInput": 0,
+        "otherHasUnpricedCost": false,
+        "otherModels": []
+      },
+      {
+        "date": "2025-12-05",
+        "models": [],
+        "otherSpend": 0,
+        "otherProcessedInput": 0,
+        "otherHasUnpricedCost": false,
+        "otherModels": []
+      },
+      {
+        "date": "2025-12-06",
+        "models": [],
+        "otherSpend": 0,
+        "otherProcessedInput": 0,
+        "otherHasUnpricedCost": false,
+        "otherModels": []
+      },
+      {
+        "date": "2025-12-07",
+        "models": [],
+        "otherSpend": 0,
+        "otherProcessedInput": 0,
+        "otherHasUnpricedCost": false,
+        "otherModels": []
+      },
+      {
+        "date": "2025-12-08",
+        "models": [],
+        "otherSpend": 0,
+        "otherProcessedInput": 0,
+        "otherHasUnpricedCost": false,
+        "otherModels": []
+      },
+      {
+        "date": "2025-12-09",
+        "models": [],
+        "otherSpend": 0,
+        "otherProcessedInput": 0,
+        "otherHasUnpricedCost": false,
+        "otherModels": []
+      },
+      {
+        "date": "2025-12-10",
+        "models": [],
+        "otherSpend": 0,
+        "otherProcessedInput": 0,
+        "otherHasUnpricedCost": false,
+        "otherModels": []
+      },
+      {
+        "date": "2025-12-11",
+        "models": [],
+        "otherSpend": 0,
+        "otherProcessedInput": 0,
+        "otherHasUnpricedCost": false,
+        "otherModels": []
+      },
+      {
+        "date": "2025-12-12",
+        "models": [],
+        "otherSpend": 0,
+        "otherProcessedInput": 0,
+        "otherHasUnpricedCost": false,
+        "otherModels": []
+      },
+      {
+        "date": "2025-12-13",
+        "models": [],
+        "otherSpend": 0,
+        "otherProcessedInput": 0,
+        "otherHasUnpricedCost": false,
+        "otherModels": []
+      },
+      {
+        "date": "2025-12-14",
+        "models": [],
+        "otherSpend": 0,
+        "otherProcessedInput": 0,
+        "otherHasUnpricedCost": false,
+        "otherModels": []
+      },
+      {
+        "date": "2025-12-15",
+        "models": [],
+        "otherSpend": 0,
+        "otherProcessedInput": 0,
+        "otherHasUnpricedCost": false,
+        "otherModels": []
+      },
+      {
+        "date": "2025-12-16",
+        "models": [],
+        "otherSpend": 0,
+        "otherProcessedInput": 0,
+        "otherHasUnpricedCost": false,
+        "otherModels": []
+      },
+      {
+        "date": "2025-12-17",
+        "models": [],
+        "otherSpend": 0,
+        "otherProcessedInput": 0,
+        "otherHasUnpricedCost": false,
+        "otherModels": []
+      },
+      {
+        "date": "2025-12-18",
+        "models": [],
+        "otherSpend": 0,
+        "otherProcessedInput": 0,
+        "otherHasUnpricedCost": false,
+        "otherModels": []
+      },
+      {
+        "date": "2025-12-19",
+        "models": [],
+        "otherSpend": 0,
+        "otherProcessedInput": 0,
+        "otherHasUnpricedCost": false,
+        "otherModels": []
+      },
+      {
+        "date": "2025-12-20",
+        "models": [],
+        "otherSpend": 0,
+        "otherProcessedInput": 0,
+        "otherHasUnpricedCost": false,
+        "otherModels": []
+      },
+      {
+        "date": "2025-12-21",
+        "models": [],
+        "otherSpend": 0,
+        "otherProcessedInput": 0,
+        "otherHasUnpricedCost": false,
+        "otherModels": []
+      },
+      {
+        "date": "2025-12-22",
+        "models": [],
+        "otherSpend": 0,
+        "otherProcessedInput": 0,
+        "otherHasUnpricedCost": false,
+        "otherModels": []
+      },
+      {
+        "date": "2025-12-23",
+        "models": [],
+        "otherSpend": 0,
+        "otherProcessedInput": 0,
+        "otherHasUnpricedCost": false,
+        "otherModels": []
+      },
+      {
+        "date": "2025-12-24",
+        "models": [],
+        "otherSpend": 0,
+        "otherProcessedInput": 0,
+        "otherHasUnpricedCost": false,
+        "otherModels": []
+      },
+      {
+        "date": "2025-12-25",
+        "models": [],
+        "otherSpend": 0,
+        "otherProcessedInput": 0,
+        "otherHasUnpricedCost": false,
+        "otherModels": []
+      },
+      {
+        "date": "2025-12-26",
+        "models": [],
+        "otherSpend": 0,
+        "otherProcessedInput": 0,
+        "otherHasUnpricedCost": false,
+        "otherModels": []
+      },
+      {
+        "date": "2025-12-27",
+        "models": [],
+        "otherSpend": 0,
+        "otherProcessedInput": 0,
+        "otherHasUnpricedCost": false,
+        "otherModels": []
+      },
+      {
+        "date": "2025-12-28",
+        "models": [],
+        "otherSpend": 0,
+        "otherProcessedInput": 0,
+        "otherHasUnpricedCost": false,
+        "otherModels": []
+      },
+      {
+        "date": "2025-12-29",
+        "models": [],
+        "otherSpend": 0,
+        "otherProcessedInput": 0,
+        "otherHasUnpricedCost": false,
+        "otherModels": []
+      },
+      {
+        "date": "2025-12-30",
+        "models": [],
+        "otherSpend": 0,
+        "otherProcessedInput": 0,
+        "otherHasUnpricedCost": false,
+        "otherModels": []
+      },
+      {
+        "date": "2025-12-31",
+        "models": [],
+        "otherSpend": 0,
+        "otherProcessedInput": 0,
+        "otherHasUnpricedCost": false,
+        "otherModels": []
+      },
+      {
+        "date": "2026-01-01",
+        "models": [],
+        "otherSpend": 0,
+        "otherProcessedInput": 0,
+        "otherHasUnpricedCost": false,
+        "otherModels": []
+      },
+      {
+        "date": "2026-01-02",
+        "models": [],
+        "otherSpend": 0,
+        "otherProcessedInput": 0,
+        "otherHasUnpricedCost": false,
+        "otherModels": []
+      },
+      {
+        "date": "2026-01-03",
+        "models": [],
+        "otherSpend": 0,
+        "otherProcessedInput": 0,
+        "otherHasUnpricedCost": false,
+        "otherModels": []
+      },
+      {
+        "date": "2026-01-04",
+        "models": [],
+        "otherSpend": 0,
+        "otherProcessedInput": 0,
+        "otherHasUnpricedCost": false,
+        "otherModels": []
+      },
+      {
+        "date": "2026-01-05",
+        "models": [],
+        "otherSpend": 0,
+        "otherProcessedInput": 0,
+        "otherHasUnpricedCost": false,
+        "otherModels": []
+      },
+      {
+        "date": "2026-01-06",
+        "models": [],
+        "otherSpend": 0,
+        "otherProcessedInput": 0,
+        "otherHasUnpricedCost": false,
+        "otherModels": []
+      },
+      {
+        "date": "2026-01-07",
+        "models": [],
+        "otherSpend": 0,
+        "otherProcessedInput": 0,
+        "otherHasUnpricedCost": false,
+        "otherModels": []
+      },
+      {
+        "date": "2026-01-08",
+        "models": [],
+        "otherSpend": 0,
+        "otherProcessedInput": 0,
+        "otherHasUnpricedCost": false,
+        "otherModels": []
+      },
+      {
+        "date": "2026-01-09",
+        "models": [],
+        "otherSpend": 0,
+        "otherProcessedInput": 0,
+        "otherHasUnpricedCost": false,
+        "otherModels": []
+      },
+      {
+        "date": "2026-01-10",
+        "models": [],
+        "otherSpend": 0,
+        "otherProcessedInput": 0,
+        "otherHasUnpricedCost": false,
+        "otherModels": []
+      },
+      {
+        "date": "2026-01-11",
+        "models": [],
+        "otherSpend": 0,
+        "otherProcessedInput": 0,
+        "otherHasUnpricedCost": false,
+        "otherModels": []
+      },
+      {
+        "date": "2026-01-12",
+        "models": [],
+        "otherSpend": 0,
+        "otherProcessedInput": 0,
+        "otherHasUnpricedCost": false,
+        "otherModels": []
+      },
+      {
+        "date": "2026-01-13",
+        "models": [],
+        "otherSpend": 0,
+        "otherProcessedInput": 0,
+        "otherHasUnpricedCost": false,
+        "otherModels": []
+      },
+      {
+        "date": "2026-01-14",
+        "models": [],
+        "otherSpend": 0,
+        "otherProcessedInput": 0,
+        "otherHasUnpricedCost": false,
+        "otherModels": []
+      },
+      {
+        "date": "2026-01-15",
+        "models": [
+          {
+            "model": "gpt-5.6-luna",
+            "spend": 5.079782000000002,
+            "processedInput": 25365301,
+            "hasUnpricedCost": false
+          },
+          {
+            "model": "anthropic/claude-haiku-4.5",
+            "spend": 0.17134655,
+            "processedInput": 209755,
+            "hasUnpricedCost": false
+          },
+          {
+            "model": "gpt-6-astra",
+            "spend": 7.872698,
+            "processedInput": 4773660,
+            "hasUnpricedCost": false
+          }
+        ],
+        "otherSpend": 0,
+        "otherProcessedInput": 0,
+        "otherHasUnpricedCost": false,
+        "otherModels": []
+      },
+      {
+        "date": "2026-01-16",
+        "models": [],
+        "otherSpend": 0,
+        "otherProcessedInput": 0,
+        "otherHasUnpricedCost": false,
+        "otherModels": []
+      },
+      {
+        "date": "2026-01-17",
+        "models": [],
+        "otherSpend": 0,
+        "otherProcessedInput": 0,
+        "otherHasUnpricedCost": false,
+        "otherModels": []
+      },
+      {
+        "date": "2026-01-18",
+        "models": [],
+        "otherSpend": 0,
+        "otherProcessedInput": 0,
+        "otherHasUnpricedCost": false,
+        "otherModels": []
+      },
+      {
+        "date": "2026-01-19",
+        "models": [],
+        "otherSpend": 0,
+        "otherProcessedInput": 0,
+        "otherHasUnpricedCost": false,
+        "otherModels": []
+      },
+      {
+        "date": "2026-01-20",
+        "models": [
+          {
+            "model": "gpt-6-astra",
+            "spend": 5.367338000000001,
+            "processedInput": 3521618,
+            "hasUnpricedCost": false
+          }
+        ],
+        "otherSpend": 0,
+        "otherProcessedInput": 0,
+        "otherHasUnpricedCost": false,
+        "otherModels": []
+      },
+      {
+        "date": "2026-01-21",
+        "models": [
+          {
+            "model": "gpt-6-astra",
+            "spend": 1.118782,
+            "processedInput": 328652,
+            "hasUnpricedCost": false
+          }
+        ],
+        "otherSpend": 0,
+        "otherProcessedInput": 0,
+        "otherHasUnpricedCost": false,
+        "otherModels": []
+      },
+      {
+        "date": "2026-01-22",
+        "models": [],
+        "otherSpend": 0,
+        "otherProcessedInput": 0,
+        "otherHasUnpricedCost": false,
+        "otherModels": []
+      },
+      {
+        "date": "2026-01-23",
+        "models": [],
+        "otherSpend": 0,
+        "otherProcessedInput": 0,
+        "otherHasUnpricedCost": false,
+        "otherModels": []
+      },
+      {
+        "date": "2026-01-24",
+        "models": [],
+        "otherSpend": 0,
+        "otherProcessedInput": 0,
+        "otherHasUnpricedCost": false,
+        "otherModels": []
+      },
+      {
+        "date": "2026-01-25",
+        "models": [],
+        "otherSpend": 0,
+        "otherProcessedInput": 0,
+        "otherHasUnpricedCost": false,
+        "otherModels": []
+      },
+      {
+        "date": "2026-01-26",
+        "models": [],
+        "otherSpend": 0,
+        "otherProcessedInput": 0,
+        "otherHasUnpricedCost": false,
+        "otherModels": []
+      },
+      {
+        "date": "2026-01-27",
+        "models": [],
+        "otherSpend": 0,
+        "otherProcessedInput": 0,
+        "otherHasUnpricedCost": false,
+        "otherModels": []
+      },
+      {
+        "date": "2026-01-28",
+        "models": [],
+        "otherSpend": 0,
+        "otherProcessedInput": 0,
+        "otherHasUnpricedCost": false,
+        "otherModels": []
+      },
+      {
+        "date": "2026-01-29",
+        "models": [],
+        "otherSpend": 0,
+        "otherProcessedInput": 0,
+        "otherHasUnpricedCost": false,
+        "otherModels": []
+      },
+      {
+        "date": "2026-01-30",
+        "models": [],
+        "otherSpend": 0,
+        "otherProcessedInput": 0,
+        "otherHasUnpricedCost": false,
+        "otherModels": []
+      },
+      {
+        "date": "2026-01-31",
+        "models": [],
+        "otherSpend": 0,
+        "otherProcessedInput": 0,
+        "otherHasUnpricedCost": false,
+        "otherModels": []
+      },
+      {
+        "date": "2026-02-01",
+        "models": [],
+        "otherSpend": 0,
+        "otherProcessedInput": 0,
+        "otherHasUnpricedCost": false,
+        "otherModels": []
+      }
+    ]
   },
+  "days": [
+    {
+      "date": "2026-01-15",
+      "processedInput": 30348716,
+      "spend": 13.12382655,
+      "hasUnpricedCost": false,
+      "sessions": 4,
+      "turns": 59,
+      "estimatedActiveMs": 4655841,
+      "models": [
+        {
+          "model": "gpt-6-astra",
+          "input": 4773660,
+          "spend": 7.872698
+        },
+        {
+          "model": "gpt-5.6-luna",
+          "input": 25365301,
+          "spend": 5.079782000000002
+        },
+        {
+          "model": "anthropic/claude-haiku-4.5",
+          "input": 209755,
+          "spend": 0.17134655
+        }
+      ],
+      "topSessions": [
+        {
+          "id": 1,
+          "title": "Example attachment: /workspace/example/image.png",
+          "harness": "pi",
+          "models": [
+            "gpt-5.6-luna"
+          ],
+          "turns": 8,
+          "processedInput": 25365301,
+          "spend": 5.079782000000002,
+          "hasUnpricedCost": false
+        },
+        {
+          "id": 4,
+          "title": "Example session content.",
+          "harness": "pi",
+          "models": [
+            "gpt-6-astra"
+          ],
+          "turns": 24,
+          "processedInput": 3159445,
+          "spend": 4.632378,
+          "hasUnpricedCost": false
+        },
+        {
+          "id": 3,
+          "title": "Example session content.",
+          "harness": "pi",
+          "models": [
+            "gpt-6-astra"
+          ],
+          "turns": 18,
+          "processedInput": 1614215,
+          "spend": 3.24032,
+          "hasUnpricedCost": false
+        }
+      ]
+    },
+    {
+      "date": "2026-01-20",
+      "processedInput": 3521618,
+      "spend": 5.367338000000001,
+      "hasUnpricedCost": false,
+      "sessions": 1,
+      "turns": 19,
+      "estimatedActiveMs": 3208655,
+      "models": [
+        {
+          "model": "gpt-6-astra",
+          "input": 3521618,
+          "spend": 5.367338000000001
+        }
+      ],
+      "topSessions": [
+        {
+          "id": 3,
+          "title": "Example session content.",
+          "harness": "pi",
+          "models": [
+            "gpt-6-astra"
+          ],
+          "turns": 19,
+          "processedInput": 3521618,
+          "spend": 5.367338000000001,
+          "hasUnpricedCost": false
+        }
+      ]
+    },
+    {
+      "date": "2026-01-21",
+      "processedInput": 328652,
+      "spend": 1.118782,
+      "hasUnpricedCost": false,
+      "sessions": 1,
+      "turns": 4,
+      "estimatedActiveMs": 1162684,
+      "models": [
+        {
+          "model": "gpt-6-astra",
+          "input": 328652,
+          "spend": 1.118782
+        }
+      ],
+      "topSessions": [
+        {
+          "id": 3,
+          "title": "Example session content.",
+          "harness": "pi",
+          "models": [
+            "gpt-6-astra"
+          ],
+          "turns": 4,
+          "processedInput": 328652,
+          "spend": 1.118782,
+          "hasUnpricedCost": false
+        }
+      ]
+    }
+  ]
 }
 `;
 
