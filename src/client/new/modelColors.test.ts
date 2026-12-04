@@ -47,6 +47,30 @@ test("older generations within the same tier step lighter", () => {
   if (!(lightness("claude-fable-5-2") < lightness("claude-fable-5-1"))) {
     throw new Error("Older Claude Fable generation must be lighter than newer");
   }
+  if (
+    !(lightness("claude-opus-4-7") < lightness("claude-opus-4-6")) ||
+    !(lightness("claude-opus-4-6") < lightness("claude-opus-4-5"))
+  ) {
+    throw new Error("Multiple older Opus generations must remain distinct");
+  }
+  if (!(lightness("kimi-k3") < lightness("kimi-k2.7-code"))) {
+    throw new Error("Kimi K3 must parse as newer and darker than K2.7");
+  }
+});
+
+test("budget models at different price points remain distinct", () => {
+  const budgetModels = [
+    "gpt-6.1-terra",
+    "gpt-5.4-mini",
+    "gpt-5.4-nano",
+    "gpt-6-luna",
+  ];
+  const uniqueColors = new Set(budgetModels.map(color));
+  if (uniqueColors.size !== budgetModels.length) {
+    throw new Error(
+      "Budget OpenAI models must not collapse to identical shades",
+    );
+  }
 });
 
 test("Google Gemini models use the green provider hue family", () => {

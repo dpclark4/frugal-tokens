@@ -20,11 +20,15 @@ const providers = {
   { hue: number; chroma: number; hueDrift: number }
 >;
 
-const ageLightnessSteps = [0, 0.1, 0.14, 0.17] as const;
+const kneeDoublings = Math.log2(18 / 4);
+const cheapSpanDoublings = Math.log2(4 / 0.1);
 
 function parseGeneration(generation?: string): number[] {
   if (!generation) return [0];
-  return generation.split(".").map((part) => Number.parseInt(part, 10) || 0);
+  return generation.split(".").map((part) => {
+    const match = part.match(/\d+/);
+    return match ? Number.parseInt(match[0], 10) : 0;
+  });
 }
 
 function compareGenerationDesc(a?: string, b?: string): number {
@@ -86,15 +90,17 @@ export function modelColor(model: ModelColorIdentity) {
 
   const price = Math.max(0.1, 0.75 * rates.input + 0.25 * rates.output);
   const doublingsBelowPeak = Math.max(0, Math.log2(18 / price));
-  const baseLightness = Math.min(0.86, 0.55 + doublingsBelowPeak * 0.1);
-  const age = Math.min(
-    ageLightnessSteps.length - 1,
-    generationAge(model.model),
-  );
-  const lightness = age === 0 ? baseLightness : Math.max(
-    baseLightness,
-    Math.min(0.84, baseLightness + ageLightnessSteps[age]),
-  );
+  // Steep ramp above $4/M (0.55 -> 0.75) for clear frontier separation,
+  // then a gentler ramp down to $0.10/M (0.75 -> 0.86) so cheap tiers stay distinct.
+  const baseLightness = doublingsBelowPeak <= kneeDoublings
+    ? 0.55 + doublingsBelowPeak * (0.2 / kneeDoublings)
+    : 0.75 +
+      Math.min(1, (doublingsBelowPeak - kneeDoublings) / cheapSpanDoublings) *
+        0.11;
+  const age = generationAge(model.model);
+  const lightness = age === 0
+    ? baseLightness
+    : baseLightness + (0.86 - baseLightness) * (1 - Math.pow(0.7, age));
   const t = Math.max(0, Math.min(1, (lightness - 0.55) / (0.86 - 0.55)));
   const chroma = palette.chroma * (1 - t * 0.34);
   const hue = palette.hue + t * palette.hueDrift;
