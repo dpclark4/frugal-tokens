@@ -3,6 +3,7 @@ import { canonicalModelId } from "./modelNames.ts";
 export const modelProviderValues = [
   "anthropic",
   "openai",
+  "google",
   "xai",
   "moonshot",
   "other",
@@ -39,14 +40,35 @@ function anthropicTierRank(family?: string) {
 function openAITierRank(tier: string) {
   switch (tier) {
     case "pro":
+    case "astra":
+      return 0;
     case "sol":
     case "max":
-      return 0;
-    case "luna":
+    case "codex":
+    case "standard":
+      return 1;
+    case "terra":
     case "mini":
       return 2;
+    case "luna":
     case "nano":
       return 3;
+    default:
+      return 1;
+  }
+}
+
+function googleTierRank(tier?: string) {
+  switch (tier) {
+    case "neon":
+    case "pro":
+      return 0;
+    case "carbon":
+    case "argon":
+      return 1;
+    case "hydrogen":
+    case "flash":
+      return 2;
     default:
       return 1;
   }
@@ -70,7 +92,7 @@ export function modelMetadata(model: string): ModelMetadata {
   }
 
   if (/^(?:gpt|o\d|chatgpt)-/.test(id)) {
-    const namedTier = id.match(/-(sol|terra|luna)(?:-|$)/)?.[1];
+    const namedTier = id.match(/-(astra|sol|terra|luna)(?:-|$)/)?.[1];
     const variant = id.match(/-(pro|max|mini|nano)(?:-|$)/)?.[1];
     const tier = namedTier ?? variant ??
       (id.includes("codex") ? "codex" : "standard");
@@ -80,6 +102,17 @@ export function modelMetadata(model: string): ModelMetadata {
       tierRank: openAITierRank(tier),
       generation: versionAfter(id, /^(?:gpt|o|chatgpt)-?(\d+(?:[.-]\d+)?)/),
       variant,
+    };
+  }
+
+  if (id.startsWith("gemini-")) {
+    const tier = id.match(/-(neon|carbon|argon|hydrogen|pro|flash)(?:-|$)/)
+      ?.[1];
+    return {
+      provider: "google",
+      tier: tier ?? "other",
+      tierRank: googleTierRank(tier),
+      generation: versionAfter(id, /^gemini-(\d+(?:[.-]\d+)?)/),
     };
   }
 

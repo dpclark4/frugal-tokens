@@ -10,6 +10,10 @@ function lightness(model: string) {
   return Number(color(model).match(/^oklch\((\S+)/)?.[1]);
 }
 
+function hue(model: string) {
+  return Number(color(model).match(/^oklch\(\S+\s+\S+\s+(\S+)\)$/)?.[1]);
+}
+
 test("reference pricing makes Astra darker than Sol and Sol darker than Luna", () => {
   if (
     !(lightness("gpt-6-astra") < lightness("gpt-6-sol")) ||
@@ -18,28 +22,40 @@ test("reference pricing makes Astra darker than Sol and Sol darker than Luna", (
 });
 
 test("Astra and Sol have a stronger lightness separation", () => {
-  if (lightness("gpt-6-sol") - lightness("gpt-6-astra") < 0.12) {
+  if (lightness("gpt-6.2-sol") - lightness("gpt-6.2-astra") < 0.12) {
     throw new Error("Astra and Sol need distinct lightness levels");
   }
-  if (Math.abs(lightness("gpt-5.5-pro") - 0.42) > 1e-10) {
-    throw new Error("Prices above $30 must clamp to the darkest shade");
-  }
-});
-
-test("reference pricing compares Anthropic families regardless of generation", () => {
-  if (!(lightness("claude-fable-5-1") < lightness("claude-opus-5-5"))) {
+  if (Math.abs(lightness("gpt-5.5-pro") - 0.55) > 1e-10) {
     throw new Error(
-      "Fable's higher reference price must produce a darker shade",
+      "Prices at or above the peak must clamp to the darkest shade",
     );
   }
 });
 
-test("equal prices have equal shades regardless of name and age", () => {
-  if (color("gpt-5.1-codex-max") !== color("gpt-5.1-codex")) {
-    throw new Error("Max must not imply a higher price");
+test("reference pricing compares Anthropic families with visible separation", () => {
+  if (lightness("claude-opus-5-5") - lightness("claude-fable-5-2") < 0.08) {
+    throw new Error(
+      "Fable and Opus must have a clearly visible lightness separation",
+    );
   }
-  if (color("claude-fable-5") !== color("claude-fable-5-1")) {
-    throw new Error("Generation must not alter equal-price shades");
+});
+
+test("older generations within the same tier step lighter", () => {
+  if (!(lightness("gpt-6.2-astra") < lightness("gpt-6-astra"))) {
+    throw new Error("Older GPT Astra generation must be lighter than newer");
+  }
+  if (!(lightness("claude-fable-5-2") < lightness("claude-fable-5-1"))) {
+    throw new Error("Older Claude Fable generation must be lighter than newer");
+  }
+});
+
+test("Google Gemini models use the green provider hue family", () => {
+  const neonHue = hue("gemini-4-neon");
+  if (!(neonHue >= 135 && neonHue <= 165)) {
+    throw new Error(`Expected Gemini to use green hue, got ${neonHue}`);
+  }
+  if (color("gemini-4-neon") === "oklch(0.68 0.025 210)") {
+    throw new Error("Gemini must not fall back to the neutral Other palette");
   }
 });
 
@@ -51,13 +67,13 @@ test("Cursor routing and quality aliases use the base model shade", () => {
       }
     }
   }
-  if (color("gpt-99-unknown-high") !== "oklch(0.68 0.025 250)") {
+  if (color("gpt-99-unknown-high") !== "oklch(0.68 0.025 254)") {
     throw new Error("Unsupported Cursor aliases must keep the fallback shade");
   }
 });
 
 test("unknown rates use a muted provider hue", () => {
-  if (color("gpt-99-unknown") !== "oklch(0.68 0.025 250)") {
+  if (color("gpt-99-unknown") !== "oklch(0.68 0.025 254)") {
     throw new Error("Unknown OpenAI models must retain a muted blue hue");
   }
 });
@@ -68,7 +84,7 @@ test("free and expensive models remain on the bounded scale", () => {
   }
   for (const model of ["gpt-6-luna", "gpt-6-astra", "gpt-5.5-pro"]) {
     const value = lightness(model);
-    if (!(value >= 0.42 && value <= 0.86)) {
+    if (!(value >= 0.55 && value <= 0.86)) {
       throw new Error(`${model} is outside the fixed lightness range`);
     }
   }
