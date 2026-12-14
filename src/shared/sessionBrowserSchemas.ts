@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { canonicalModelId } from "./modelNames.ts";
 
 export const sessionModelSelectionLimit = 100;
 export const sessionDirectorySelectionLimit = 100;
@@ -17,7 +18,9 @@ export function isHerdrProjectDirectory(path: string): boolean {
 }
 
 export const sessionModelSelectionSchema = z.array(z.string().min(1).max(512))
-  .max(sessionModelSelectionLimit);
+  .max(sessionModelSelectionLimit).transform(
+    (ids) => [...new Set(ids.map(canonicalModelId))],
+  );
 
 export const sessionFilterOptionsSchema = z.object({
   directories: z.array(z.object({

@@ -100,7 +100,7 @@ export function parseSessionBrowserQuery(
       pageSize,
       harness: parsedHarness.success ? parsedHarness.data : "all",
       missFilters,
-      models: [...new Set(parsedModels.data)],
+      models: parsedModels.data,
       directories: [
         ...new Set(parsedDirectories.data.map(sessionDirectoryGroup)),
       ],

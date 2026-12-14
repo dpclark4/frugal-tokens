@@ -3,9 +3,9 @@ import type {
   WorkRhythmOverviewResponse,
 } from "../shared/sessionSchemas.ts";
 import type { StoredOverviewRollup } from "./overviewAnalytics.ts";
-import { aggregateWorkRhythm } from "./workRhythm.ts";
+import { aggregateWorkRhythm, primaryModel } from "./workRhythm.ts";
 import { modelMetadata } from "../shared/modelMetadata.ts";
-import { modelGroupingId } from "../shared/modelNames.ts";
+import { canonicalModelId } from "../shared/modelNames.ts";
 import {
   estimatedWorkIntervals,
   mergeWorkIntervals,
@@ -226,28 +226,13 @@ function sessionDiagnostics(
       start,
       end,
     );
-    const models = new Map<string, { input: number; spend: number }>();
-    for (const day of days) {
-      for (const model of day.models) {
-        const id = modelGroupingId(model.model);
-        const total = models.get(id) ?? { input: 0, spend: 0 };
-        total.input += model.input;
-        total.spend += model.cost;
-        models.set(id, total);
-      }
-    }
-    const primaryModel = [...models.entries()].toSorted(([, a], [, b]) =>
-      b.spend - a.spend || b.input - a.input
-    )[0]?.[0] ?? null;
-
     const session:
       WorkRhythmOverviewResponse["sessionDiagnostics"]["sessions"][number] = {
         id: root.sessionID ?? String(root.rootSessionID),
-        dates: days.map((day) =>
-          day.date
-        ),
+        dates: days.map((day) => day.date),
         title: root.title ?? `Session ${root.rootSessionID}`,
-        primaryModel,
+        primaryModel: primaryModel(days.flatMap((day) => day.models))?.model ??
+          null,
         estimatedActiveMinutes: intervals.reduce(
           (sum, interval) => sum + interval.end - interval.start,
           0,
@@ -312,7 +297,7 @@ export function aggregateActivityOverview(
     >();
     for (const day of rangedDays) {
       for (const model of day.models) {
-        const id = modelGroupingId(model.model);
+        const id = canonicalModelId(model.model);
         const total = sessionModels.get(id) ??
           { cost: 0, unpriced: false, priced: false };
         total.cost += model.cost;
@@ -367,7 +352,7 @@ export function aggregateActivityOverview(
       bucket.turns += day.turns;
 
       for (const model of day.models) {
-        const id = modelGroupingId(model.model);
+        const id = canonicalModelId(model.model);
         const modelBucket = bucket.models.get(id) ?? {
           model: id,
           input: 0,
@@ -385,7 +370,7 @@ export function aggregateActivityOverview(
         title: root.title ?? `Session ${root.rootSessionID}`,
         harness: root.harness,
         models: [
-          ...new Set(day.models.map(({ model }) => modelGroupingId(model))),
+          ...new Set(day.models.map(({ model }) => canonicalModelId(model))),
         ],
         turns: day.turns,
         processedInput: day.input,

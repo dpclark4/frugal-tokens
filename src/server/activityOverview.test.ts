@@ -182,7 +182,7 @@ test("model session medians combine days, split models, and exclude missing pric
             model("fable", 100),
           ]),
           day("2026-07-02", at + 86_400_000, 100, 0, 4, false, [
-            model("gemini-4-neon@1m", 4),
+            model("google/gemini-4-neon@1m", 4),
           ]),
           day("2026-07-03", at + 172_800_000, 100, 0, 999, false, [
             model("gemini-4-neon@1m", 999),

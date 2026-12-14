@@ -1,6 +1,6 @@
 import type { DatabaseSync } from "node:sqlite";
 import { z } from "zod";
-import { modelGroupingId } from "../../../shared/modelNames.ts";
+import { canonicalModelId } from "../../../shared/modelNames.ts";
 import {
   type CacheIssue,
   sessionListItemSchema,
@@ -76,7 +76,7 @@ export class SessionBrowserRepository {
     db.function(
       "session_model_group",
       { deterministic: true },
-      (model) => modelGroupingId(modelIDSchema.parse(model)),
+      (model) => canonicalModelId(modelIDSchema.parse(model)),
     );
   }
 
@@ -231,7 +231,7 @@ export class SessionBrowserRepository {
     return {
       cte: predicates.length > 0 || models.length > 0 ? sessionTree : "",
       clause: missClause + modelClause + directoryClause,
-      params: [...models.map(modelGroupingId), ...directoryParams],
+      params: [...models.map(canonicalModelId), ...directoryParams],
     };
   }
 

@@ -278,6 +278,7 @@ test("falls back to reported cost when a computed price is unavailable", () => {
   priced.computedCost = 2;
   const reported = usageCall("reported", startedAt, 100);
   reported.reportedCost = 3;
+  reported.model = "anthropic/claude-sonnet-4.5";
 
   const response = aggregateUsage([priced, reported]).response;
 

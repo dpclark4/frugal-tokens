@@ -577,7 +577,7 @@ test("model options count distinct root sessions including switches and subagent
       {
         ...first,
         id: "neon-large",
-        model: "gemini-4-neon@1m",
+        model: "google/gemini-4-neon@1m",
         callWithinTurn: 5,
       },
     );
@@ -614,7 +614,14 @@ test("model options count distinct root sessions including switches and subagent
     ]);
     deepStrictEqual(browser.listModels("opencode"), []);
     const all = browser.listSessions(1, 100, "pi");
-    for (const model of ["child-only", "gemini-4-neon", "gpt-5.6-luna"]) {
+    for (
+      const model of [
+        "child-only",
+        "gemini-4-neon",
+        "google/gemini-4-neon@1m",
+        "gpt-5.6-luna",
+      ]
+    ) {
       const filtered = browser.listSessions(
         1,
         100,

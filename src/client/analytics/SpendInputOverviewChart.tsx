@@ -1,8 +1,5 @@
 import { useMemo, useState } from "react";
-import {
-  canonicalModelId,
-  displayModelName,
-} from "../../shared/modelNames.ts";
+import { displayModelName } from "../../shared/modelNames.ts";
 import type { UsageResponse } from "../../shared/sessionSchemas.ts";
 
 type Range = 7 | 30 | 90 | "all";
@@ -92,9 +89,7 @@ function buildDays(usage: UsageResponse, range: Range): DailyUsage[] {
   const source = new Map(usage.days.map((entry) => [entry.date, entry]));
   const sourceDates = usage.days.map((entry) => parseDate(entry.date));
   const latestSource = sourceDates.at(-1);
-  const end = range === "all"
-    ? latestSource
-    : new Date();
+  const end = range === "all" ? latestSource : new Date();
   const start = range === "all"
     ? sourceDates[0]
     : end
@@ -106,15 +101,11 @@ function buildDays(usage: UsageResponse, range: Range): DailyUsage[] {
   for (let date = start; date <= end; date = addDays(date, 1)) {
     const dateKey = localDateKey(date);
     const entry = source.get(dateKey);
-    const grouped = new Map<string, DailyModel>();
-    for (const item of entry?.models ?? []) {
-      const model = canonicalModelId(item.model);
-      const bucket = grouped.get(model) ?? { model, input: 0, cost: 0 };
-      bucket.input += item.input;
-      bucket.cost += item.cost ?? 0;
-      grouped.set(model, bucket);
-    }
-    const models = [...grouped.values()];
+    const models = (entry?.models ?? []).map(({ model, input, cost }) => ({
+      model,
+      input,
+      cost: cost ?? 0,
+    }));
     result.push({
       date: dateKey,
       timestamp: date.getTime(),
@@ -134,7 +125,9 @@ function ChartTooltip({ entry, modelColors, alignRight }: {
   const effectiveRate = entry.input === 0
     ? undefined
     : entry.cost / (entry.input / 1_000_000);
-  const models = entry.models.toSorted((a, b) => b.cost - a.cost || b.input - a.input);
+  const models = entry.models.toSorted((a, b) =>
+    b.cost - a.cost || b.input - a.input
+  );
   return (
     <div
       className={`tooltip-surface combined-usage-tooltip${
@@ -143,18 +136,31 @@ function ChartTooltip({ entry, modelColors, alignRight }: {
     >
       <p>{day.format(new Date(entry.timestamp))}</p>
       <div className="combined-tooltip-totals">
-        <div><strong>{money.format(entry.cost)}</strong><span>spend</span></div>
-        <div><strong>{compact.format(entry.input)}</strong><span>input processed</span></div>
+        <div>
+          <strong>{money.format(entry.cost)}</strong>
+          <span>spend</span>
+        </div>
+        <div>
+          <strong>{compact.format(entry.input)}</strong>
+          <span>input processed</span>
+        </div>
       </div>
       {effectiveRate !== undefined && (
-        <p className="effective-rate">{money.format(effectiveRate)} per 1M processed tokens</p>
+        <p className="effective-rate">
+          {money.format(effectiveRate)} per 1M processed tokens
+        </p>
       )}
       {models.length > 0 && (
         <div className="combined-tooltip-models">
           {models.slice(0, 6).map((model) => (
             <div key={model.model}>
-              <span><i style={{ background: modelColors.get(model.model) }} />{displayModelName(model.model)}</span>
-              <span>{money.format(model.cost)} · {compact.format(model.input)}</span>
+              <span>
+                <i style={{ background: modelColors.get(model.model) }} />
+                {displayModelName(model.model)}
+              </span>
+              <span>
+                {money.format(model.cost)} · {compact.format(model.input)}
+              </span>
             </div>
           ))}
           {models.length > 6 && <small>+{models.length - 6} more models</small>}
@@ -194,8 +200,12 @@ export function SpendInputOverviewChart({ usage, range }: {
   );
   const totalCost = data.reduce((sum, entry) => sum + entry.cost, 0);
   const totalInput = data.reduce((sum, entry) => sum + entry.input, 0);
-  const spendMaximum = niceMaximum(Math.max(...data.map((entry) => entry.cost), 0));
-  const inputMaximum = niceMaximum(Math.max(...data.map((entry) => entry.input), 0));
+  const spendMaximum = niceMaximum(
+    Math.max(...data.map((entry) => entry.cost), 0),
+  );
+  const inputMaximum = niceMaximum(
+    Math.max(...data.map((entry) => entry.input), 0),
+  );
   const step = data.length === 0 ? PLOT_WIDTH : PLOT_WIDTH / data.length;
   const barWidth = Math.max(2, Math.min(32, step * .72));
   const x = (index: number) => LEFT + step * (index + .5);
@@ -206,16 +216,22 @@ export function SpendInputOverviewChart({ usage, range }: {
   const inputPath = data.map((entry, index) =>
     `${index === 0 ? "M" : "L"}${x(index)},${inputY(entry.input)}`
   ).join(" ");
-  const tickIndexes = data.length <= 8
-    ? data.map((_, index) => index)
-    : [0, Math.floor((data.length - 1) / 3), Math.floor((data.length - 1) * 2 / 3), data.length - 1];
+  const tickIndexes = data.length <= 8 ? data.map((_, index) => index) : [
+    0,
+    Math.floor((data.length - 1) / 3),
+    Math.floor((data.length - 1) * 2 / 3),
+    data.length - 1,
+  ];
   const hoveredEntry = hovered === undefined ? undefined : data[hovered];
 
   function updateHover(clientX: number, target: SVGSVGElement) {
     if (data.length === 0) return;
     const bounds = target.getBoundingClientRect();
     const chartX = (clientX - bounds.left) / bounds.width * WIDTH;
-    const index = Math.max(0, Math.min(data.length - 1, Math.floor((chartX - LEFT) / step)));
+    const index = Math.max(
+      0,
+      Math.min(data.length - 1, Math.floor((chartX - LEFT) / step)),
+    );
     setHovered(index);
   }
 
@@ -241,7 +257,10 @@ export function SpendInputOverviewChart({ usage, range }: {
             ))}
             {models.length > 5 && (
               <span className="model-overflow combined-model-overflow">
-                <button type="button" aria-label={`Show ${models.length - 5} more models`}>
+                <button
+                  type="button"
+                  aria-label={`Show ${models.length - 5} more models`}
+                >
                   +{models.length - 5} models
                 </button>
                 <span
@@ -251,7 +270,9 @@ export function SpendInputOverviewChart({ usage, range }: {
                   {models.slice(5).map((model) => (
                     <span key={model.model} className="model-summary-item">
                       <i style={{ background: model.color }} />
-                      <span title={model.model}>{displayModelName(model.model)}</span>
+                      <span title={model.model}>
+                        {displayModelName(model.model)}
+                      </span>
                       <strong>{money.format(model.cost)}</strong>
                     </span>
                   ))}
@@ -270,7 +291,8 @@ export function SpendInputOverviewChart({ usage, range }: {
                 viewBox={`0 0 ${WIDTH} 492`}
                 role="img"
                 aria-label="Daily spend bars by model above a line showing total processed input"
-                onPointerMove={(event) => updateHover(event.clientX, event.currentTarget)}
+                onPointerMove={(event) =>
+                  updateHover(event.clientX, event.currentTarget)}
                 onPointerLeave={() => setHovered(undefined)}
               >
                 {[0, .5, 1].map((ratio) => {
@@ -278,20 +300,37 @@ export function SpendInputOverviewChart({ usage, range }: {
                   const y = SPEND_TOP + (SPEND_BOTTOM - SPEND_TOP) * ratio;
                   return (
                     <g key={`spend-${ratio}`}>
-                      <line className="combined-grid" x1={LEFT} y1={y} x2={WIDTH - RIGHT} y2={y} />
-                      <text className="combined-axis-label" x={LEFT - 10} y={y + 3} textAnchor="end">
+                      <line
+                        className="combined-grid"
+                        x1={LEFT}
+                        y1={y}
+                        x2={WIDTH - RIGHT}
+                        y2={y}
+                      />
+                      <text
+                        className="combined-axis-label"
+                        x={LEFT - 10}
+                        y={y + 3}
+                        textAnchor="end"
+                      >
                         ${compact.format(spendValue)}
                       </text>
                     </g>
                   );
                 })}
-                <text className="combined-panel-label" x="8" y={SPEND_TOP + 3}>SPEND</text>
-                <text className="combined-panel-unit" x="8" y={SPEND_TOP + 18}>daily · USD</text>
+                <text className="combined-panel-label" x="8" y={SPEND_TOP + 3}>
+                  SPEND
+                </text>
+                <text className="combined-panel-unit" x="8" y={SPEND_TOP + 18}>
+                  daily · USD
+                </text>
 
                 {data.map((entry, index) => {
                   let accumulated = 0;
                   return models.map((model) => {
-                    const value = entry.models.find((item) => item.model === model.model)?.cost ?? 0;
+                    const value = entry.models.find((item) =>
+                      item.model === model.model
+                    )?.cost ?? 0;
                     const bottom = spendY(accumulated);
                     accumulated += value;
                     const top = spendY(accumulated);
@@ -313,19 +352,42 @@ export function SpendInputOverviewChart({ usage, range }: {
                   const y = INPUT_TOP + (INPUT_BOTTOM - INPUT_TOP) * ratio;
                   return (
                     <g key={`input-${ratio}`}>
-                      <line className="combined-grid" x1={LEFT} y1={y} x2={WIDTH - RIGHT} y2={y} />
-                      <text className="combined-axis-label" x={LEFT - 10} y={y + 3} textAnchor="end">
+                      <line
+                        className="combined-grid"
+                        x1={LEFT}
+                        y1={y}
+                        x2={WIDTH - RIGHT}
+                        y2={y}
+                      />
+                      <text
+                        className="combined-axis-label"
+                        x={LEFT - 10}
+                        y={y + 3}
+                        textAnchor="end"
+                      >
                         {compact.format(inputValue)}
                       </text>
                     </g>
                   );
                 })}
-                <text className="combined-panel-label" x="8" y={INPUT_TOP + 3}>INPUT</text>
-                <text className="combined-panel-unit" x="8" y={INPUT_TOP + 18}>processed</text>
+                <text className="combined-panel-label" x="8" y={INPUT_TOP + 3}>
+                  INPUT
+                </text>
+                <text className="combined-panel-unit" x="8" y={INPUT_TOP + 18}>
+                  processed
+                </text>
                 <path className="combined-input-line" d={inputPath} />
-                {data.map((entry, index) => entry.input > 0 && (
-                  <circle key={entry.date} className="combined-input-point" cx={x(index)} cy={inputY(entry.input)} r="2.2" />
-                ))}
+                {data.map((entry, index) =>
+                  entry.input > 0 && (
+                    <circle
+                      key={entry.date}
+                      className="combined-input-point"
+                      cx={x(index)}
+                      cy={inputY(entry.input)}
+                      r="2.2"
+                    />
+                  )
+                )}
 
                 {tickIndexes.map((index) => (
                   <text
@@ -333,7 +395,11 @@ export function SpendInputOverviewChart({ usage, range }: {
                     className="combined-axis-label"
                     x={x(index)}
                     y={AXIS_Y}
-                    textAnchor={index === 0 ? "start" : index === data.length - 1 ? "end" : "middle"}
+                    textAnchor={index === 0
+                      ? "start"
+                      : index === data.length - 1
+                      ? "end"
+                      : "middle"}
                   >
                     {day.format(new Date(data[index].timestamp))}
                   </text>
@@ -341,15 +407,39 @@ export function SpendInputOverviewChart({ usage, range }: {
 
                 {hoveredEntry && hovered !== undefined && (
                   <g aria-hidden="true">
-                    <rect className="combined-hover-band" x={x(hovered) - step / 2} y={SPEND_TOP} width={step} height={INPUT_BOTTOM - SPEND_TOP} />
-                    <line className="combined-hover-line" x1={x(hovered)} y1={SPEND_TOP} x2={x(hovered)} y2={INPUT_BOTTOM} />
-                    <circle className="combined-hover-point" cx={x(hovered)} cy={inputY(hoveredEntry.input)} r="4" />
+                    <rect
+                      className="combined-hover-band"
+                      x={x(hovered) - step / 2}
+                      y={SPEND_TOP}
+                      width={step}
+                      height={INPUT_BOTTOM - SPEND_TOP}
+                    />
+                    <line
+                      className="combined-hover-line"
+                      x1={x(hovered)}
+                      y1={SPEND_TOP}
+                      x2={x(hovered)}
+                      y2={INPUT_BOTTOM}
+                    />
+                    <circle
+                      className="combined-hover-point"
+                      cx={x(hovered)}
+                      cy={inputY(hoveredEntry.input)}
+                      r="4"
+                    />
                   </g>
                 )}
               </svg>
               {hoveredEntry && hovered !== undefined && (
-                <div className="combined-tooltip-position" style={{ left: `${x(hovered) / WIDTH * 100}%` }}>
-                  <ChartTooltip entry={hoveredEntry} modelColors={modelColors} alignRight={hovered > data.length * .62} />
+                <div
+                  className="combined-tooltip-position"
+                  style={{ left: `${x(hovered) / WIDTH * 100}%` }}
+                >
+                  <ChartTooltip
+                    entry={hoveredEntry}
+                    modelColors={modelColors}
+                    alignRight={hovered > data.length * .62}
+                  />
                 </div>
               )}
             </div>

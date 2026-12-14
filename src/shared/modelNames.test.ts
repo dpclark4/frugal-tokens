@@ -1,8 +1,39 @@
+import { strictEqual } from "node:assert/strict";
 import { test } from "vitest";
 import { canonicalModelId, displayModelName } from "./modelNames.ts";
 
-test("formats known model IDs consistently", () => {
+test("normalizes aliases without merging distinct variants", () => {
   const cases = {
+    "us.anthropic.claude-opus-4-7-v1:0": "claude-opus-4-7",
+    "anthropic/claude-opus-4.7": "claude-opus-4-7",
+    "claude-opus-4-7-20260101": "claude-opus-4-7",
+    "openai/gpt-6.3-astra": "gpt-6.3-astra",
+    "google/gemini-4-neon@1m": "gemini-4-neon",
+    "gemini-3.1-pro-preview": "gemini-3.1-pro-preview",
+    "xai/grok-4.6": "grok-4-6",
+    "grok-build-0.1": "grok-build-0.1",
+    "custom/Future-v1": "custom/Future-v1",
+    "gpt-5.1-codex-max": "gpt-5.1-codex-max",
+  };
+  for (const [alias, id] of Object.entries(cases)) {
+    strictEqual(canonicalModelId(alias), id, alias);
+    strictEqual(canonicalModelId(id), id);
+    strictEqual(displayModelName(alias), displayModelName(id));
+  }
+});
+
+test("formats model families and unseen generations without a registry", () => {
+  const cases = {
+    all: "All models",
+    Other: "Other",
+    "gpt-6.3-astra": "GPT 6.3 Astra",
+    "openai/gpt-6.3-astra": "GPT 6.3 Astra",
+    "gpt-9.1-future": "GPT 9.1 Future",
+    "claude-opus-9-12": "Claude Opus 9.12",
+    "grok-8-10": "Grok 8.10",
+    "us.anthropic.claude-opus-4-7-v1:0": "Claude Opus 4.7",
+    "anthropic/claude-opus-4.8": "Claude Opus 4.8",
+    "z-ai/glm-5.1": "GLM 5.1",
     "claude-opus-5-5": "Claude Opus 5.5",
     "claude-opus-5": "Claude Opus 5",
     "claude-fable-5.2": "Claude Fable 5.2",
@@ -57,43 +88,7 @@ test("formats known model IDs consistently", () => {
     "gemini-3.1-pro": "Gemini 3.1 Pro",
     "grok-4.7@500k": "Grok 4.7@500k",
   };
-
-  for (const [model, expected] of Object.entries(cases)) {
-    if (displayModelName(model) !== expected) {
-      throw new Error(
-        `${model} formatted as ${
-          displayModelName(model)
-        }, expected ${expected}`,
-      );
-    }
-  }
-});
-
-test("formats unknown IDs without losing their identity", () => {
-  if (displayModelName("gpt-9.1-future") !== "GPT 9.1 Future") {
-    throw new Error("unknown model IDs should receive a readable fallback");
-  }
-});
-
-test("formats Bedrock Anthropic IDs as their base model", () => {
-  const cases = {
-    "anthropic.claude-opus-4-7": "Claude Opus 4.7",
-    "us.anthropic.claude-opus-4-8": "Claude Opus 4.8",
-    "us.anthropic.claude-opus-4-7-v1:0": "Claude Opus 4.7",
-    "anthropic/claude-opus-4.8": "Claude Opus 4.8",
-  };
-
-  for (const [model, expected] of Object.entries(cases)) {
-    if (displayModelName(model) !== expected) {
-      throw new Error(
-        `${model} formatted as ${
-          displayModelName(model)
-        }, expected ${expected}`,
-      );
-    }
-  }
-
-  if (canonicalModelId("us.anthropic.claude-opus-4-7") !== "claude-opus-4-7") {
-    throw new Error("Bedrock IDs should canonicalize to the base model ID");
+  for (const [id, expected] of Object.entries(cases)) {
+    strictEqual(displayModelName(id), expected, id);
   }
 });

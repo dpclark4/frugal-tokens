@@ -23,7 +23,7 @@ snapshot[`dashboard endpoints aggregate imported sessions > usage 1`] = `
         {
           cost: 0.17134655,
           input: 209755,
-          model: "anthropic/claude-haiku-4.5",
+          model: "claude-haiku-4-5",
         },
         {
           cost: 7.872698,
@@ -234,7 +234,7 @@ snapshot[`dashboard endpoints aggregate imported sessions > activity overview 1`
         "hasUnpricedCost": false
       },
       {
-        "model": "anthropic/claude-haiku-4.5",
+        "model": "claude-haiku-4-5",
         "provider": "anthropic",
         "tier": "haiku",
         "tierRank": 3,
@@ -401,7 +401,7 @@ snapshot[`dashboard endpoints aggregate imported sessions > activity overview 1`
             "hasUnpricedCost": false
           },
           {
-            "model": "anthropic/claude-haiku-4.5",
+            "model": "claude-haiku-4-5",
             "spend": 0.17134655,
             "processedInput": 209755,
             "hasUnpricedCost": false
@@ -603,7 +603,7 @@ snapshot[`dashboard endpoints aggregate imported sessions > activity overview 1`
           "spend": 5.079782000000002
         },
         {
-          "model": "anthropic/claude-haiku-4.5",
+          "model": "claude-haiku-4-5",
           "input": 209755,
           "spend": 0.17134655
         }
@@ -740,7 +740,7 @@ snapshot[`dashboard endpoints aggregate imported sessions > work rhythm 1`] = `
         hasUnpricedSpend: false,
         id: "haiku-thinking2-full1",
         observedSessionMinutes: 2.0033666666666665,
-        primaryModel: "anthropic/claude-haiku-4.5",
+        primaryModel: "claude-haiku-4-5",
         processedInput: 209755,
         spend: 0.17134655,
         title: "Example session content.",
@@ -1158,7 +1158,7 @@ snapshot[`dashboard endpoints aggregate imported sessions > work rhythm 1`] = `
                 start: 1768478119210,
               },
             ],
-            model: "anthropic/claude-haiku-4.5",
+            model: "claude-haiku-4-5",
             spend: 0.17134655,
             startTime: "2026-01-15T11:55:19.210Z",
             title: "Example session content.",
@@ -2147,18 +2147,18 @@ snapshot[`dashboard endpoints aggregate imported sessions > session shape 1`] = 
 snapshot[`dashboard endpoints aggregate imported sessions > performance 1`] = `
 {
   anthropic: {
-    eligibleModelCalls: 0,
-    eligibleSessions: 0,
-    eligibleTurns: 0,
-    modelCalls: 0,
-    modelCallsWithMiss: 0,
+    eligibleModelCalls: 6,
+    eligibleSessions: 1,
+    eligibleTurns: 4,
+    modelCalls: 14,
+    modelCallsWithMiss: 1,
     provider: "anthropic",
-    reusableTokensAtRisk: 0,
+    reusableTokensAtRisk: 91527,
     selectedModel: "all",
-    sessions: 0,
-    sessionsWithMiss: 0,
-    turns: 0,
-    turnsWithMiss: 0,
+    sessions: 1,
+    sessionsWithMiss: 1,
+    turns: 9,
+    turnsWithMiss: 1,
     weeks: [
       {
         date: "2025-11-03",
@@ -2311,19 +2311,25 @@ snapshot[`dashboard endpoints aggregate imported sessions > performance 1`] = `
         turnsWithMiss: 0,
       },
       {
+        cacheLossBuckets: [
+          { bucket: "0-16k", requests: 1, unretainedTokens: 9637 },
+          { bucket: "16-64k", requests: 0, unretainedTokens: 0 },
+          { bucket: "64-128k", requests: 0, unretainedTokens: 0 },
+          { bucket: "128k+", requests: 0, unretainedTokens: 0 },
+        ],
         date: "2026-01-12",
-        eligibleModelCalls: 0,
-        eligibleSessions: 0,
-        eligibleTurns: 0,
+        eligibleModelCalls: 6,
+        eligibleSessions: 1,
+        eligibleTurns: 4,
         endDate: "2026-01-18",
-        modelCalls: 0,
-        modelCallsWithMiss: 0,
-        reusableTokensAtRisk: 0,
-        reuseOpportunities: 0,
-        sessions: 0,
-        sessionsWithMiss: 0,
-        turns: 0,
-        turnsWithMiss: 0,
+        modelCalls: 14,
+        modelCallsWithMiss: 1,
+        reusableTokensAtRisk: 91527,
+        reuseOpportunities: 6,
+        sessions: 1,
+        sessionsWithMiss: 1,
+        turns: 9,
+        turnsWithMiss: 1,
       },
       {
         date: "2026-01-19",
@@ -2359,33 +2365,59 @@ snapshot[`dashboard endpoints aggregate imported sessions > performance 1`] = `
   },
   models: {
     anthropic: [
-      "claude-fable-5-1",
+      "claude-fable-5-2",
       "claude-fable-5",
+      "claude-fable-5-1",
+      "claude-mythos-5",
+      "claude-mythos-5-1",
       "claude-opus-5-5",
       "claude-opus-5",
       "claude-opus-4-8",
       "claude-opus-4-7",
       "claude-opus-4-6",
       "claude-opus-4-5",
+      "claude-opus-4-1",
+      "claude-opus-4",
+      "claude-sonnet-5-5",
       "claude-sonnet-5",
+      "claude-sonnet-4-6",
       "claude-sonnet-4-5",
-      "claude-sonnet-4-5-20250929",
+      "claude-sonnet-4",
+      "claude-haiku-5-5",
       "claude-haiku-4-5",
-      "claude-haiku-4-5-20251001",
+      "claude-haiku-3-5",
     ],
     openai: [
+      "gpt-6.3-astra",
+      "gpt-6.2-astra",
+      "gpt-6.2-sol",
       "gpt-6-astra",
+      "gpt-6.1-sol",
+      "gpt-6.1-terra",
       "gpt-6-sol",
       "gpt-6-luna",
       "gpt-5.6-sol",
       "gpt-5.6-terra",
       "gpt-5.6-luna",
       "gpt-5.5",
+      "gpt-5.5-pro",
       "gpt-5.4",
+      "gpt-5.4-mini",
+      "gpt-5.4-nano",
+      "gpt-5.4-pro",
       "gpt-5.3-codex",
+      "gpt-5.2",
+      "gpt-5.2-codex",
+      "gpt-5.1",
+      "gpt-5.1-codex-max",
+      "gpt-5.1-codex",
+      "gpt-5.1-codex-mini",
+      "gpt-5",
+      "gpt-5-codex",
+      "gpt-5-mini",
+      "gpt-5-nano",
       "gpt-5.2-codex-medium",
       "gpt-5.2-codex-low",
-      "gpt-5.2-codex",
     ],
   },
   openai: {
@@ -2889,7 +2921,7 @@ snapshot[`dashboard endpoints aggregate imported sessions > Pi activity over 90 
         "hasUnpricedCost": false
       },
       {
-        "model": "anthropic/claude-haiku-4.5",
+        "model": "claude-haiku-4-5",
         "provider": "anthropic",
         "tier": "haiku",
         "tierRank": 3,
@@ -3496,7 +3528,7 @@ snapshot[`dashboard endpoints aggregate imported sessions > Pi activity over 90 
             "hasUnpricedCost": false
           },
           {
-            "model": "anthropic/claude-haiku-4.5",
+            "model": "claude-haiku-4-5",
             "spend": 0.17134655,
             "processedInput": 209755,
             "hasUnpricedCost": false
@@ -3686,7 +3718,7 @@ snapshot[`dashboard endpoints aggregate imported sessions > Pi activity over 90 
           "spend": 5.079782000000002
         },
         {
-          "model": "anthropic/claude-haiku-4.5",
+          "model": "claude-haiku-4-5",
           "input": 209755,
           "spend": 0.17134655
         }

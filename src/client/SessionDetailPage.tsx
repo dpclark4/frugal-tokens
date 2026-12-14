@@ -46,7 +46,8 @@ import { rollupCosts } from "../shared/costMetrics.ts";
 import { summarizeWorkTime } from "../shared/workTime.ts";
 import {
   computeModelCallCost,
-  counterfactualModelIDs,
+  modelGroups,
+  pricedModelIDs,
 } from "../shared/modelPricing.ts";
 import {
   getSession,
@@ -1685,7 +1686,11 @@ function SubagentDisclosure({
     >
       <div className="sd-subagent-heading">
         <strong>{session.title}</strong>
-        <span>{session.models.map(displayModelName).join(" · ")}</span>
+        <span>
+          {[...new Set(session.models.map(canonicalModelId))].map(
+            displayModelName,
+          ).join(" · ")}
+        </span>
       </div>
       <SessionTranscript
         session={session}
@@ -2288,43 +2293,28 @@ function Metadata({
       call.cacheAssessment?.status === "partial-hit" ||
       call.cacheAssessment?.status === "full-miss"
     ).length;
-  const directModels = new Set([
-    ...session.models,
-    ...session.turns.flatMap((turn) => turn.calls.map((call) => call.model)),
-  ]);
-  const models = [
-    ...new Set([
-      ...directModels,
-      ...sessionTree(session).slice(1).flatMap((subagent) => [
-        ...subagent.models,
-        ...subagent.turns.flatMap((turn) =>
-          turn.calls.map((call) => call.model)
-        ),
-      ]),
-    ]),
-  ];
-  const thinkingByModel = new Map<string, string[]>();
+  const directModels = new Set<string>();
+  const models = new Set<string>();
+  const thinkingByModel = new Map<string, Set<string>>();
   for (const item of sessionTree(session)) {
+    const ids = new Set(item.models.map(canonicalModelId));
     for (const turn of item.turns) {
       for (const call of turn.calls) {
+        const id = canonicalModelId(call.model);
+        ids.add(id);
         const value = call.reasoningSetting?.settingValue ??
           turn.reasoningSetting?.settingValue;
         if (value === undefined) continue;
-        const values = thinkingByModel.get(call.model) ?? [];
-        if (!values.includes(value)) values.push(value);
-        thinkingByModel.set(call.model, values);
+        const values = thinkingByModel.get(id) ?? new Set<string>();
+        values.add(value);
+        thinkingByModel.set(id, values);
       }
     }
+    for (const id of ids) {
+      models.add(id);
+      if (item === session) directModels.add(id);
+    }
   }
-  const openAIModels = counterfactualModelIDs.filter((value) =>
-    value.startsWith("gpt-")
-  );
-  const anthropicModels = counterfactualModelIDs.filter((value) =>
-    value.startsWith("claude-")
-  );
-  const otherModels = counterfactualModelIDs.filter((value) =>
-    !value.startsWith("gpt-") && !value.startsWith("claude-")
-  );
   const delta = scenario === undefined || actualCost === undefined
     ? undefined
     : scenario.cost - actualCost;
@@ -2366,8 +2356,8 @@ function Metadata({
       <section>
         <h2>Models</h2>
         <div className="sd-model-list">
-          {models.map((model) => {
-            const thinkingValues = thinkingByModel.get(model) ?? [];
+          {[...models].map((model) => {
+            const thinkingValues = [...(thinkingByModel.get(model) ?? [])];
             return (
               <div className="sd-model-row" key={model}>
                 <span className="sd-model-identity">
@@ -2526,27 +2516,15 @@ function Metadata({
             onChange={(event) => onModelChange(event.target.value)}
           >
             <option value="recorded">Select a model</option>
-            <optgroup label="OpenAI">
-              {openAIModels.map((value) => (
-                <option key={value} value={value}>
-                  {displayModelName(value)}
-                </option>
-              ))}
-            </optgroup>
-            <optgroup label="Anthropic">
-              {anthropicModels.map((value) => (
-                <option key={value} value={value}>
-                  {displayModelName(value)}
-                </option>
-              ))}
-            </optgroup>
-            <optgroup label="Other">
-              {otherModels.map((value) => (
-                <option key={value} value={value}>
-                  {displayModelName(value)}
-                </option>
-              ))}
-            </optgroup>
+            {Object.entries(modelGroups).map(([label, ids]) => (
+              <optgroup key={label} label={label}>
+                {ids.map((value) => (
+                  <option key={value} value={value}>
+                    {displayModelName(value)}
+                  </option>
+                ))}
+              </optgroup>
+            ))}
           </select>
         </label>
         {isAnthropicScenario && (
@@ -2680,14 +2658,8 @@ export function SessionDetailPage() {
   const { harness, sessionId } = route.useParams();
   const { misses, paths, color, model, cacheTtl, branch } = route.useSearch();
   const navigate = route.useNavigate();
-  const selectedModel = model === "recorded" ||
-      counterfactualModelIDs.includes(
-        /* SAFETY: The model value comes from counterfactualModelIDs options. */ model as typeof counterfactualModelIDs[
-          number
-        ],
-      )
-    ? model
-    : "recorded";
+  const id = canonicalModelId(model);
+  const selectedModel = pricedModelIDs.includes(id) ? id : "recorded";
   const thinking = "recorded";
   const selectedCacheTtl = cacheTtl ?? "5m";
   const [session, setSession] = useState<SessionDetail>();

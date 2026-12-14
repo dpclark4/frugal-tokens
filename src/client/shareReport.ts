@@ -1,4 +1,4 @@
-import { canonicalModelId, displayModelName } from "../shared/modelNames.ts";
+import { displayModelName } from "../shared/modelNames.ts";
 import type {
   OverviewResponse,
   TtlMissMetrics,
@@ -95,7 +95,7 @@ function modelTotals(usage: UsageResponse) {
   const totals = new Map<string, ModelTotal>();
   for (const day of usage.days) {
     for (const item of day.models) {
-      const model = canonicalModelId(item.model);
+      const { model } = item;
       const total = totals.get(model) ?? { model, input: 0, spend: 0 };
       total.input += item.input;
       total.spend += item.cost ?? 0;

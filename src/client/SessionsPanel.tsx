@@ -24,7 +24,7 @@ import type {
   TurnInput,
 } from "../shared/sessionSchemas.ts";
 import { contextRange, contextSize } from "../shared/contextMetrics.ts";
-import { displayModelName } from "../shared/modelNames.ts";
+import { canonicalModelId, displayModelName } from "../shared/modelNames.ts";
 import { rollupCosts } from "../shared/costMetrics.ts";
 import { getTitleGenerationSetting, setTitleGenerationSetting } from "./api.ts";
 import { harnessIcon, harnessName, parseHarnessFilter } from "./harness.ts";
@@ -140,7 +140,9 @@ function ContextMetric({
 
 function ModelSummary({ models }: { models: string[] }) {
   const primary = models.at(-1) ?? "unknown";
-  const others = models.slice(0, -1);
+  const ids = new Set(models.map(canonicalModelId));
+  ids.delete(canonicalModelId(primary));
+  const others = [...ids];
   return (
     <span className="session-model-summary">
       <span className="session-model-name" title={primary}>

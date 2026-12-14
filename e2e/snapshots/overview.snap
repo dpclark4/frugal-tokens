@@ -54,7 +54,7 @@ snapshot[`overview aggregates imported sessions 1`] = `
       hasUnpricedCost: false,
       input: 209755,
       isOther: false,
-      model: "anthropic/claude-haiku-4.5",
+      model: "claude-haiku-4-5",
       sessions: 1,
       spend: 0.17134655,
       spendShare: 0.008662671657979331,

@@ -9,6 +9,7 @@ import {
   RouterProvider,
 } from "@tanstack/react-router";
 import { z } from "zod";
+import { canonicalModelId } from "../shared/modelNames.ts";
 import {
   sessionSortDirectionSchema,
   sessionSortKeySchema,
@@ -160,7 +161,7 @@ const performanceRoute = createRoute({
       "codex",
       "cursor",
     ]).catch("all"),
-    leftModel: z.string().catch("all"),
+    leftModel: z.string().catch("all").transform(canonicalModelId),
     rightLab: z.enum(["openai", "anthropic"]).catch("openai"),
     rightHarness: z.enum([
       "all",
@@ -170,7 +171,7 @@ const performanceRoute = createRoute({
       "codex",
       "cursor",
     ]).catch("pi"),
-    rightModel: z.string().catch("all"),
+    rightModel: z.string().catch("all").transform(canonicalModelId),
   }),
   component: PerformancePage,
 });
