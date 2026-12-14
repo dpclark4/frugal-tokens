@@ -1,10 +1,12 @@
 import { test } from "vitest";
-import { deepStrictEqual, strictEqual } from "node:assert/strict";
+import { deepStrictEqual, ok, strictEqual } from "node:assert/strict";
 import type { TokenUsage } from "../shared/sessionSchemas.ts";
 import {
-  counterfactualModelIDs,
+  type ModelRateCard,
   modelRateCard,
+  pricedModelIDs,
 } from "../shared/modelPricing.ts";
+import { canonicalModelId } from "../shared/modelNames.ts";
 import { computeModelCallCost, estimateModelCacheMissCost } from "./pricing.ts";
 
 const timestamp = Date.parse("2026-07-15T00:00:00Z");
@@ -71,86 +73,46 @@ test("free model markers have zero cost regardless of case or token coverage", (
   }
 });
 
-test("switches GPT pricing at the long-context boundary", () => {
-  closeTo(
-    computeModelCallCost(
-      tokens({ uncachedInput: 271_999 }),
-      "gpt-5.6-sol",
-      timestamp,
-    ),
-    271_999 * 5 / 1_000_000,
-  );
-  closeTo(
-    computeModelCallCost(
-      tokens({ uncachedInput: 272_000 }),
-      "gpt-5.6-sol",
-      timestamp,
-    ),
-    272_000 * 10 / 1_000_000,
-  );
-});
-
-test("uses long-context rates for every priced token category", () => {
-  closeTo(
-    computeModelCallCost(
-      tokens({
-        uncachedInput: 100_000,
-        cacheRead: 100_000,
-        cacheWrite: 72_000,
-        output: 8_000,
-        reasoning: 2_000,
-      }),
-      "gpt-5.6-sol",
-      timestamp,
-    ),
-    2.45,
-  );
-});
-
-test("prices GPT-6 Sol, Terra, and Luna at their short and long context rates", () => {
-  const models = [
-    ["gpt-6.1-sol", 14.6, 24.2],
-    ["gpt-6.1-terra", 7.3, 12.1],
-    ["gpt-6-sol", 14.7, 24.4],
-    ["gpt-6-luna", 0.735, 1.22],
-  ] as const;
-  for (const [model, shortCost, longCost] of models) {
-    closeTo(
-      computeModelCallCost(
-        tokens({
-          uncachedInput: 1_000,
-          cacheRead: 1_000,
-          cacheWrite: 1_000,
-          output: 1_000,
-        }),
-        model,
-        timestamp,
-      ),
-      shortCost / 1_000,
-    );
-    closeTo(
-      computeModelCallCost(
-        tokens({
-          uncachedInput: 1_000_000,
-          cacheRead: 1_000_000,
-          cacheWrite: 1_000_000,
-          output: 1_000_000,
-        }),
-        model,
-        timestamp,
-      ),
-      longCost,
+test("each comparison model is canonical and priced through provider aliases", () => {
+  for (const model of pricedModelIDs) {
+    strictEqual(canonicalModelId(model), model);
+    const rates = modelRateCard(model, timestamp, 0);
+    ok(rates, model);
+    deepStrictEqual(
+      modelRateCard(`provider/${model}`, timestamp, 0),
+      rates,
+      model,
     );
   }
+  for (
+    const id of ["claude-sonnet-4", "claude-opus-4", "gemini-3.1-pro-preview"]
+  ) {
+    strictEqual(pricedModelIDs.includes(id), true);
+  }
+  strictEqual(pricedModelIDs.includes("grok-4.6"), false);
+  strictEqual(modelRateCard("constructor", timestamp, 0), undefined);
 });
 
-test("prices GPT-6.2 models at their published standard short-context rates", () => {
-  const models = [
-    ["gpt-6.2-astra", { input: 8, cacheRead: 0.4, cacheWrite: 10, output: 40 }],
-    ["gpt-6.2-sol", { input: 2, cacheRead: 0.1, cacheWrite: 2.5, output: 10 }],
-  ] as const;
-  for (const [model, rates] of models) {
-    strictEqual(counterfactualModelIDs.includes(model), true);
+test("Cursor routing suffixes never override an exact match", () => {
+  const id = "gpt-5.1-codex-max";
+  for (const model of [id, `${id}-high`]) {
+    strictEqual(modelRateCard(model, timestamp, 0, "cursor")?.cacheRead, 0.125);
+  }
+  strictEqual(modelRateCard("gpt-6.3-astra-high", timestamp, 0), undefined);
+  strictEqual(
+    modelRateCard("claude-opus-4.7-high", timestamp, 0, "cursor")?.input,
+    5,
+  );
+});
+
+test("GPT short-only cards stop at 272k, including provider aliases", () => {
+  const expected = {
+    "gpt-6.3-astra": { input: 8, cacheRead: 0.4, cacheWrite: 10, output: 40 },
+    "gpt-6.2-astra": { input: 8, cacheRead: 0.4, cacheWrite: 10, output: 40 },
+    "gpt-6.2-sol": { input: 2, cacheRead: 0.1, cacheWrite: 2.5, output: 10 },
+  } satisfies Record<string, ModelRateCard>;
+  for (const [model, rates] of Object.entries(expected)) {
+    strictEqual(pricedModelIDs.includes(model), true);
     for (const id of [model, `openai/${model}`]) {
       deepStrictEqual(modelRateCard(id, timestamp, 271_999), rates);
       closeTo(
@@ -177,6 +139,60 @@ test("prices GPT-6.2 models at their published standard short-context rates", ()
   }
 });
 
+test("uses the first long-context token for each model", () => {
+  const cases = [
+    { model: "gpt-5.6-sol", from: 272_000, short: 5, long: 10 },
+    { model: "gemini-3.1-pro", from: 200_001, short: 2, long: 4 },
+    { model: "gemini-3.1-pro-preview", from: 200_001, short: 2, long: 4 },
+    { model: "grok-4.5", from: 200_000, short: 2, long: 4 },
+    { model: "grok-4.6", from: 200_000, short: 2, long: 4 },
+    { model: "xai/grok-build-0.1", from: 200_000, short: 1, long: 2 },
+    { model: "minimax/minimax-m3", from: 512_000, short: 0.3, long: 0.6 },
+  ];
+  for (const { model, from, short, long } of cases) {
+    strictEqual(modelRateCard(model, timestamp, from - 1)?.input, short, model);
+    strictEqual(modelRateCard(model, timestamp, from)?.input, long, model);
+  }
+});
+
+function cost(model: string, usage: Partial<TokenUsage>, at = timestamp) {
+  return computeModelCallCost(tokens(usage), model, at);
+}
+
+function equalUsage(count: number) {
+  return { uncachedInput: count, cacheRead: count, output: count };
+}
+
+test("charges input, reads, writes, and output at the applicable tier", () => {
+  const cases = {
+    "gpt-6-astra": { short: 73.5, long: 122 },
+    "gpt-6.1-sol": { short: 14.6, long: 24.2 },
+    "gpt-6.1-terra": { short: 7.3, long: 12.1 },
+    "gpt-6-sol": { short: 14.7, long: 24.4 },
+    "gpt-6-luna": { short: 0.735, long: 1.22 },
+  };
+  for (const [model, expected] of Object.entries(cases)) {
+    closeTo(
+      cost(model, { ...equalUsage(50_000), cacheWrite: 50_000 }),
+      expected.short / 20,
+    );
+    closeTo(
+      cost(model, { ...equalUsage(1_000_000), cacheWrite: 1_000_000 }),
+      expected.long,
+    );
+  }
+  closeTo(
+    cost("gpt-5.6-sol", {
+      uncachedInput: 100_000,
+      cacheRead: 100_000,
+      cacheWrite: 72_000,
+      output: 8_000,
+      reasoning: 2_000,
+    }),
+    2.45,
+  );
+});
+
 test("switches GPT-6.1 Sol rates at the long-context boundary", () => {
   for (const model of ["gpt-6.1-sol", "openai/gpt-6.1-sol"]) {
     deepStrictEqual(modelRateCard(model, timestamp, 271_999), {
@@ -194,119 +210,66 @@ test("switches GPT-6.1 Sol rates at the long-context boundary", () => {
   }
 });
 
-test("prices GPT-6 Astra at its short and long context rates", () => {
-  closeTo(
-    computeModelCallCost(
-      tokens({
-        uncachedInput: 50_000,
-        cacheRead: 50_000,
-        cacheWrite: 50_000,
-        output: 50_000,
-      }),
-      "gpt-6-astra",
-      timestamp,
-    ),
-    3.675,
-  );
-  closeTo(
-    computeModelCallCost(
-      tokens({
-        uncachedInput: 1_000_000,
-        cacheRead: 1_000_000,
-        cacheWrite: 1_000_000,
-        output: 1_000_000,
-      }),
-      "gpt-6-astra",
-      timestamp,
-    ),
-    122,
-  );
-});
-
-test("uses the published long-context model rates", () => {
-  const expected = new Map([
-    ["gpt-5.6-sol", 55],
-    ["gpt-5.6-terra", 27.5],
-    ["gpt-5.6-luna", 11],
-    ["gpt-5.5", 55],
-    ["gpt-5.5-pro", 330],
-    ["gpt-5.4", 27.5],
-    ["gpt-5.4-pro", 330],
-  ]);
-  for (const [model, cost] of expected) {
+test("uses published long-context input and output rates", () => {
+  const expected = {
+    "gpt-5.6-sol": 55,
+    "gpt-5.6-terra": 27.5,
+    "gpt-5.6-luna": 11,
+    "gpt-5.5": 55,
+    "gpt-5.5-pro": 330,
+    "gpt-5.4": 27.5,
+    "gpt-5.4-pro": 330,
+    "gemini-3.1-pro": 22,
+    "gemini-3.1-pro-preview": 22,
+  };
+  for (const [model, total] of Object.entries(expected)) {
     closeTo(
-      computeModelCallCost(
-        tokens({ uncachedInput: 1_000_000, output: 1_000_000 }),
-        model,
-        timestamp,
-      ),
-      cost,
+      cost(model, { uncachedInput: 1_000_000, output: 1_000_000 }),
+      total,
     );
   }
 });
 
-test("uses Luna and Terra prices effective July 30 at 4 PM Eastern", () => {
-  const before = Date.parse("2026-07-30T19:59:59.999Z");
-  const effectiveAt = Date.parse("2026-07-30T20:00:00Z");
+test("applies historical GPT price cuts at the exact instant in both tiers", () => {
   const cases = [
-    ["gpt-5.6-terra", 2.5, 2, 5, 4],
-    ["gpt-5.6-luna", 1, 0.2, 2, 0.4],
-  ] as const;
-
-  for (const [model, oldShort, newShort, oldLong, newLong] of cases) {
-    closeTo(
-      computeModelCallCost(tokens({ uncachedInput: 100_000 }), model, before),
-      oldShort / 10,
-    );
-    closeTo(
-      computeModelCallCost(
-        tokens({ uncachedInput: 100_000 }),
-        model,
-        effectiveAt,
-      ),
-      newShort / 10,
-    );
-    closeTo(
-      computeModelCallCost(tokens({ uncachedInput: 1_000_000 }), model, before),
-      oldLong,
-    );
-    closeTo(
-      computeModelCallCost(
-        tokens({ uncachedInput: 1_000_000 }),
-        model,
-        effectiveAt,
-      ),
-      newLong,
-    );
+    {
+      model: "gpt-5.6-terra",
+      from: "2026-07-30T20:00:00Z",
+      before: { short: 2.5, long: 5 },
+      after: { short: 2, long: 4 },
+    },
+    {
+      model: "gpt-5.6-luna",
+      from: "2026-07-30T20:00:00Z",
+      before: { short: 1, long: 2 },
+      after: { short: 0.2, long: 0.4 },
+    },
+    {
+      model: "gpt-5.6-sol",
+      from: "2026-08-21T21:00:00Z",
+      before: { short: 5, long: 10 },
+      after: { short: 4, long: 8 },
+    },
+  ];
+  for (const { model, from, before, after } of cases) {
+    const at = Date.parse(from);
+    strictEqual(modelRateCard(model, at - 1, 0)?.input, before.short);
+    strictEqual(modelRateCard(model, at, 0)?.input, after.short);
+    strictEqual(modelRateCard(model, at - 1, 272_000)?.input, before.long);
+    strictEqual(modelRateCard(model, at, 272_000)?.input, after.long);
   }
-});
-
-test("uses Sol prices effective August 21 at 5 PM Eastern", () => {
-  const before = Date.parse("2026-08-21T20:59:59.999Z");
-  const effectiveAt = Date.parse("2026-08-21T21:00:00Z");
-  const shortTokens = tokens({
+  const at = Date.parse("2026-08-21T21:00:00Z");
+  const short = {
     uncachedInput: 100_000,
     cacheRead: 50_000,
     cacheWrite: 50_000,
     output: 100_000,
-  });
-  const longTokens = tokens({
-    uncachedInput: 300_000,
-    cacheRead: 50_000,
-    cacheWrite: 50_000,
-    output: 100_000,
-  });
-
-  closeTo(computeModelCallCost(shortTokens, "gpt-5.6-sol", before), 3.8375);
-  closeTo(
-    computeModelCallCost(shortTokens, "gpt-5.6-sol", effectiveAt),
-    2.67,
-  );
-  closeTo(computeModelCallCost(longTokens, "gpt-5.6-sol", before), 8.175);
-  closeTo(
-    computeModelCallCost(longTokens, "gpt-5.6-sol", effectiveAt),
-    5.94,
-  );
+  };
+  const long = { ...short, uncachedInput: 300_000 };
+  closeTo(cost("gpt-5.6-sol", short, at - 1), 3.8375);
+  closeTo(cost("gpt-5.6-sol", short, at), 2.67);
+  closeTo(cost("gpt-5.6-sol", long, at - 1), 8.175);
+  closeTo(cost("gpt-5.6-sol", long, at), 5.94);
 });
 
 test("prices Claude Sonnet 5.5 at its published rates through aliases", () => {
@@ -396,159 +359,77 @@ test("prices Haiku 5.5 aliases with higher rates only above 100k", () => {
   }
 });
 
-test("prices Claude Opus 5.5 at its published rates", () => {
-  closeTo(
-    computeModelCallCost(
-      tokens({
-        uncachedInput: 1_000_000,
-        cacheRead: 1_000_000,
+test("prices both Claude cache durations and provider aliases", () => {
+  const expected = {
+    "claude-opus-5-5": 37.2,
+    "claude-opus-5": 46.75,
+    "claude-fable-5-2": 74.2,
+    "anthropic/claude-fable-5.2": 74.2,
+    "claude-fable-5-1": 92.75,
+    "claude-mythos-5.1": 92.75,
+  };
+  for (const [model, total] of Object.entries(expected)) {
+    closeTo(
+      cost(model, {
+        ...equalUsage(1_000_000),
         cacheWrite: 2_000_000,
         cacheWrite5m: 1_000_000,
         cacheWrite1h: 1_000_000,
-        output: 1_000_000,
       }),
-      "claude-opus-5-5",
-      timestamp,
-    ),
-    37.2,
-  );
-});
-
-test("prices Claude Opus 5 at its published rates", () => {
+      total,
+    );
+  }
   closeTo(
-    computeModelCallCost(
-      tokens({
-        uncachedInput: 1_000_000,
-        cacheRead: 1_000_000,
-        cacheWrite: 2_000_000,
-        cacheWrite5m: 1_000_000,
-        cacheWrite1h: 1_000_000,
-        output: 1_000_000,
-      }),
-      "claude-opus-5",
-      timestamp,
-    ),
-    46.75,
+    cost("openrouter/anthropic/claude-haiku-4.5", {
+      ...equalUsage(1_000_000),
+      cacheWrite: 1_000_000,
+      cacheWrite5m: 1_000_000,
+      cacheWrite1h: 0,
+    }),
+    7.35,
   );
-});
-
-test("prices Claude Fable 5.2 at published rates", () => {
-  for (const model of ["claude-fable-5-2", "anthropic/claude-fable-5.2"]) {
-    closeTo(
-      computeModelCallCost(
-        tokens({
-          uncachedInput: 1_000_000,
-          cacheRead: 1_000_000,
-          cacheWrite: 2_000_000,
-          cacheWrite5m: 1_000_000,
-          cacheWrite1h: 1_000_000,
-          output: 1_000_000,
-        }),
-        model,
-        timestamp,
-      ),
-      74.2,
-    );
-  }
-});
-
-test("prices Claude Fable and Mythos 5.1 at published rates", () => {
-  for (const model of ["claude-fable-5-1", "claude-mythos-5.1"]) {
-    closeTo(
-      computeModelCallCost(
-        tokens({
-          uncachedInput: 1_000_000,
-          cacheRead: 1_000_000,
-          cacheWrite: 2_000_000,
-          cacheWrite5m: 1_000_000,
-          cacheWrite1h: 1_000_000,
-          output: 1_000_000,
-        }),
-        model,
-        timestamp,
-      ),
-      92.75,
-    );
-  }
-});
-
-test("prices Gemini 4 Argon before and after the December 2026 rate change", () => {
-  const before = Date.parse("2026-11-30T23:59:59.999Z");
-  const effectiveAt = Date.parse("2026-12-01T00:00:00Z");
-  for (const model of ["gemini-4-argon", "google/gemini-4-argon"]) {
-    const usage = tokens({
+  closeTo(
+    cost("anthropic/claude-haiku-4-5-20251001", { uncachedInput: 1_000_000 }),
+    1,
+  );
+  closeTo(
+    cost("claude-haiku-4-5", {
       uncachedInput: 1_000_000,
-      cacheRead: 1_000_000,
+      cacheWrite: 1_000_000,
       output: 1_000_000,
-    });
-    closeTo(computeModelCallCost(usage, model, before), 12.1);
-    closeTo(computeModelCallCost(usage, model, effectiveAt), 24.2);
-  }
+    }),
+    7.25,
+  );
 });
 
-test("prices Gemini 4 Carbon before and after the December 2026 rate change", () => {
-  const usage = tokens({
-    uncachedInput: 1_000_000,
-    cacheRead: 1_000_000,
-    output: 1_000_000,
-  });
-  closeTo(
-    computeModelCallCost(
-      usage,
+test("changes only the affected Gemini models on each effective date", () => {
+  const usage = equalUsage(1_000_000);
+  const december = Date.parse("2026-12-01T00:00:00Z");
+  const january = Date.parse("2027-01-01T00:00:00Z");
+  for (
+    const model of [
+      "gemini-4-argon",
+      "google/gemini-4-argon",
       "gemini-4-carbon",
-      Date.parse("2026-11-30T23:59:59.999Z"),
-    ),
-    12.1,
-  );
-  closeTo(
-    computeModelCallCost(
-      usage,
-      "gemini-4-carbon",
-      Date.parse("2026-12-01T00:00:00Z"),
-    ),
-    24.2,
-  );
-});
-
-test("prices Gemini 4 Neon and Hydrogen at flat published rates", () => {
-  const usage = tokens({
-    uncachedInput: 1_000_000,
-    cacheRead: 1_000_000,
-    output: 1_000_000,
-  });
-  const later = Date.parse("2027-02-01T00:00:00Z");
-  for (const at of [timestamp, later]) {
-    closeTo(computeModelCallCost(usage, "gemini-4-neon", at), 18.15);
-    closeTo(computeModelCallCost(usage, "gemini-4-hydrogen", at), 9.075);
+    ]
+  ) {
+    closeTo(cost(model, usage, december - 1), 12.1);
+    closeTo(cost(model, usage, december), 24.2);
+    closeTo(cost(model, usage, january), 24.2);
   }
-  closeTo(
-    computeModelCallCost(
-      tokens({ uncachedInput: 900_000 }),
-      "gemini-4-neon",
-      timestamp,
-    ),
-    2.7,
-  );
-});
-
-test("prices Gemini 3.1 Pro above 200k prompts at long-context rates", () => {
-  for (const model of ["gemini-3.1-pro", "gemini-3.1-pro-preview"]) {
-    closeTo(
-      computeModelCallCost(
-        tokens({ uncachedInput: 200_000 }),
-        model,
-        timestamp,
-      ),
-      0.4,
-    );
-    closeTo(
-      computeModelCallCost(
-        tokens({ uncachedInput: 200_001, output: 1_000_000 }),
-        model,
-        timestamp,
-      ),
-      200_001 * 4 / 1_000_000 + 18,
-    );
+  for (
+    const model of [
+      "gemini-3.8-flash",
+      "google/gemini-3.7-flash",
+      "gemini-3.6-flash",
+    ]
+  ) {
+    closeTo(cost(model, usage, january - 1), 4.575);
+    closeTo(cost(model, usage, january), 9.15);
+  }
+  for (const at of [timestamp, january]) {
+    closeTo(cost("gemini-4-neon", usage, at), 18.15);
+    closeTo(cost("gemini-4-hydrogen", usage, at), 9.075);
   }
 });
 
@@ -559,292 +440,79 @@ test("ignores Cursor context selections that do not change the rate", () => {
   }
 });
 
-test("prices Gemini Flash models before and after the 2027 rate change", () => {
-  const before = Date.parse("2026-12-31T23:59:59.999Z");
-  const effectiveAt = Date.parse("2027-01-01T00:00:00Z");
-  for (
-    const model of [
-      "gemini-3.8-flash",
-      "google/gemini-3.7-flash",
-      "gemini-3.6-flash",
-    ]
-  ) {
-    const usage = tokens({
-      uncachedInput: 1_000_000,
-      cacheRead: 1_000_000,
-      output: 1_000_000,
-    });
-    closeTo(computeModelCallCost(usage, model, before), 4.575);
-    closeTo(computeModelCallCost(usage, model, effectiveAt), 9.15);
+test("prices standard GPT calls and flat-rate Codex calls", () => {
+  const standard = {
+    "gpt-5.2": 1.5925,
+    "gpt-5.1": 1.1375,
+    "gpt-5": 1.1375,
+    "gpt-5-mini": 0.2275,
+    "gpt-5-nano": 0.0455,
+  };
+  const flat = {
+    "gpt-5.3-codex": 15.925,
+    "gpt-5.2-codex": 15.925,
+    "gpt-5-codex": 11.375,
+    "gpt-5.1-codex-max": 11.375,
+    "gpt-5.1-codex": 11.38,
+    "gpt-5.1-codex-mini": 2.275,
+  };
+  for (const [model, total] of Object.entries(standard)) {
+    closeTo(cost(model, equalUsage(100_000)), total);
+  }
+  for (const [model, total] of Object.entries(flat)) {
+    closeTo(cost(model, equalUsage(1_000_000)), total);
+    closeTo(cost(model, equalUsage(100_000)), total / 10);
   }
 });
 
-test("normalizes OpenRouter Anthropic model IDs for pricing", () => {
-  closeTo(
-    computeModelCallCost(
-      tokens({
-        uncachedInput: 1_000_000,
-        cacheRead: 1_000_000,
-        cacheWrite: 1_000_000,
-        cacheWrite5m: 1_000_000,
-        cacheWrite1h: 0,
-        output: 1_000_000,
-      }),
-      "openrouter/anthropic/claude-haiku-4.5",
-      timestamp,
-    ),
-    7.35,
-  );
-  closeTo(
-    computeModelCallCost(
-      tokens({ uncachedInput: 1_000_000 }),
-      "anthropic/claude-haiku-4-5-20251001",
-      timestamp,
-    ),
-    1,
-  );
-  closeTo(
-    computeModelCallCost(
-      tokens({
-        uncachedInput: 1_000_000,
-        cacheWrite: 1_000_000,
-        output: 1_000_000,
-      }),
-      "claude-haiku-4-5",
-      timestamp,
-    ),
-    7.25,
-  );
-});
-
-test("prices GLM 5.2 through provider aliases", () => {
-  for (const model of ["glm-5.2", "z-ai/glm-5.2"]) {
+test("prices input, cached input, output and supported writes", () => {
+  const expected = {
+    "glm-5": 4.4,
+    "z-ai/glm-5.1": 6.06,
+    "glm-5.2": 6.06,
+    "z-ai/glm-5.2": 6.06,
+    "glm-5.3": 6.06,
+    "kimi-k2.6": 5.11,
+    "kimi-k2.5": 3.7,
+    "muse-spark-1.2": 5.65,
+    "grok-4.6": 17,
+  };
+  for (const [model, total] of Object.entries(expected)) {
+    closeTo(cost(model, equalUsage(1_000_000)), total);
+  }
+  const withWrites = {
+    "moonshotai/kimi-k3": 21.3,
+    "moonshotai/kimi-k2.7-code": 6.09,
+    "minimax-m2.7": 1.935,
+    "minimax-m2.5": 1.905,
+  };
+  for (const [model, total] of Object.entries(withWrites)) {
     closeTo(
-      computeModelCallCost(
-        tokens({
-          uncachedInput: 1_000_000,
-          cacheRead: 1_000_000,
-          output: 1_000_000,
-        }),
-        model,
-        timestamp,
-      ),
-      6.06,
+      cost(model, { ...equalUsage(1_000_000), cacheWrite: 1_000_000 }),
+      total,
     );
   }
-});
-
-test("prices GLM 5, 5.1, and 5.3 at published rates", () => {
   closeTo(
-    computeModelCallCost(
-      tokens({
-        uncachedInput: 1_000_000,
-        cacheRead: 1_000_000,
-        output: 1_000_000,
-      }),
-      "glm-5",
-      timestamp,
-    ),
-    4.4,
-  );
-  closeTo(
-    computeModelCallCost(
-      tokens({
-        uncachedInput: 1_000_000,
-        cacheRead: 1_000_000,
-        output: 1_000_000,
-      }),
-      "z-ai/glm-5.1",
-      timestamp,
-    ),
-    6.06,
-  );
-  closeTo(
-    computeModelCallCost(
-      tokens({
-        uncachedInput: 1_000_000,
-        cacheRead: 1_000_000,
-        output: 1_000_000,
-      }),
-      "glm-5.3",
-      timestamp,
-    ),
-    6.06,
+    cost("grok-4.5", { ...equalUsage(1_000_000), uncachedInput: 50_000 }),
+    12.8,
   );
 });
 
-test("prices missing GPT 5 family models at OpenAI rates", () => {
-  const expected = new Map([
-    ["gpt-5.2", 1.5925],
-    ["gpt-5.1", 1.1375],
-    ["gpt-5", 1.1375],
-    ["gpt-5-mini", 0.2275],
-    ["gpt-5-nano", 0.0455],
-  ]);
-  for (const [model, cost] of expected) {
-    closeTo(
-      computeModelCallCost(
-        tokens({ uncachedInput: 100_000, cacheRead: 100_000, output: 100_000 }),
-        model,
-        timestamp,
-      ),
-      cost,
-    );
-  }
-});
-
-test("prices Kimi K2 and MiniMax models at published rates", () => {
-  closeTo(
-    computeModelCallCost(
-      tokens({
-        uncachedInput: 1_000_000,
-        cacheRead: 1_000_000,
-        cacheWrite: 1_000_000,
-        output: 1_000_000,
-      }),
-      "moonshotai/kimi-k2.7-code",
-      timestamp,
-    ),
-    6.09,
-  );
-  closeTo(
-    computeModelCallCost(
-      tokens({
-        uncachedInput: 1_000_000,
-        cacheRead: 1_000_000,
-        output: 1_000_000,
-      }),
-      "kimi-k2.6",
-      timestamp,
-    ),
-    5.11,
-  );
-  closeTo(
-    computeModelCallCost(
-      tokens({
-        uncachedInput: 1_000_000,
-        cacheRead: 1_000_000,
-        output: 1_000_000,
-      }),
-      "kimi-k2.5",
-      timestamp,
-    ),
-    3.7,
-  );
-  closeTo(
-    computeModelCallCost(
-      tokens({ uncachedInput: 511_999 }),
-      "minimax-m3",
-      timestamp,
-    ),
-    511_999 * 0.3 / 1_000_000,
-  );
-  closeTo(
-    computeModelCallCost(
-      tokens({ uncachedInput: 512_000 }),
-      "minimax/minimax-m3",
-      timestamp,
-    ),
-    512_000 * 0.6 / 1_000_000,
-  );
-  closeTo(
-    computeModelCallCost(
-      tokens({
-        uncachedInput: 1_000_000,
-        cacheRead: 1_000_000,
-        cacheWrite: 1_000_000,
-        output: 1_000_000,
-      }),
-      "minimax-m2.7",
-      timestamp,
-    ),
-    1.935,
-  );
-  closeTo(
-    computeModelCallCost(
-      tokens({
-        uncachedInput: 1_000_000,
-        cacheRead: 1_000_000,
-        cacheWrite: 1_000_000,
-        output: 1_000_000,
-      }),
-      "minimax-m2.5",
-      timestamp,
-    ),
-    1.905,
-  );
-});
-
-test("prices Grok Build and Muse Spark at published rates", () => {
-  closeTo(
-    computeModelCallCost(
-      tokens({ uncachedInput: 199_999 }),
-      "grok-build-0.1",
-      timestamp,
-    ),
-    199_999 / 1_000_000,
-  );
-  closeTo(
-    computeModelCallCost(
-      tokens({ uncachedInput: 200_000 }),
-      "xai/grok-build-0.1",
-      timestamp,
-    ),
-    0.4,
-  );
-  closeTo(
-    computeModelCallCost(
-      tokens({
-        uncachedInput: 1_000_000,
-        cacheRead: 1_000_000,
-        output: 1_000_000,
-      }),
-      "muse-spark-1.2",
-      timestamp,
-    ),
-    5.65,
-  );
-});
-
-test("prices Muse Spark 1.3 variants at their distinct published rates", () => {
-  const cases = [
-    { model: "muse-spark-1.3", input: 1.25, cached: 0.15, output: 4.25 },
-    {
-      model: "muse-spark-1.3-contributor",
-      input: 0.1,
-      cached: 0.002,
-      output: 0.2,
-    },
-  ];
-  for (const { model, input, cached, output } of cases) {
+test("keeps Muse Spark contributor pricing separate", () => {
+  const expected = {
+    "muse-spark-1.3": { input: 1.25, cacheRead: 0.15, output: 4.25 },
+    "muse-spark-1.3-contributor": { input: 0.1, cacheRead: 0.002, output: 0.2 },
+  } satisfies Record<string, ModelRateCard>;
+  for (const [model, rates] of Object.entries(expected)) {
     for (const id of [model, `meta/${model}`]) {
+      deepStrictEqual(modelRateCard(id, timestamp, 0), rates);
       closeTo(
-        computeModelCallCost(
-          tokens({ uncachedInput: 1_000_000 }),
-          id,
-          timestamp,
-        ),
-        input,
-      );
-      closeTo(
-        computeModelCallCost(tokens({ cacheRead: 1_000_000 }), id, timestamp),
-        cached,
-      );
-      closeTo(
-        computeModelCallCost(tokens({ output: 1_000_000 }), id, timestamp),
-        output,
-      );
-      closeTo(
-        computeModelCallCost(
-          tokens({
-            uncachedInput: 100_000,
-            cacheRead: 900_000,
-            output: 10_000,
-          }),
-          id,
-          timestamp,
-        ),
-        input * 0.1 + cached * 0.9 + output * 0.01,
+        cost(id, {
+          uncachedInput: 100_000,
+          cacheRead: 900_000,
+          output: 10_000,
+        }),
+        rates.input * 0.1 + rates.cacheRead * 0.9 + rates.output * 0.01,
       );
     }
   }
@@ -866,109 +534,6 @@ test("keeps Claude Sonnet 5 at its published $2/$10 rates", () => {
       2,
     );
   }
-});
-
-test("prices Grok 4.5 and 4.6 at the 200k long-context boundary", () => {
-  closeTo(
-    computeModelCallCost(
-      tokens({ uncachedInput: 199_999 }),
-      "grok-4.5",
-      timestamp,
-    ),
-    199_999 * 2 / 1_000_000,
-  );
-  closeTo(
-    computeModelCallCost(
-      tokens({ uncachedInput: 200_000 }),
-      "xai/grok-4-5",
-      timestamp,
-    ),
-    0.8,
-  );
-  closeTo(
-    computeModelCallCost(
-      tokens({
-        uncachedInput: 50_000,
-        cacheRead: 1_000_000,
-        output: 1_000_000,
-      }),
-      "grok-4.5",
-      timestamp,
-    ),
-    12.8,
-  );
-  closeTo(
-    computeModelCallCost(
-      tokens({ uncachedInput: 100_000 }),
-      "grok-4-6",
-      timestamp,
-    ),
-    0.2,
-  );
-  closeTo(
-    computeModelCallCost(
-      tokens({
-        uncachedInput: 1_000_000,
-        cacheRead: 1_000_000,
-        output: 1_000_000,
-      }),
-      "grok-4.6",
-      timestamp,
-    ),
-    17,
-  );
-});
-
-test("prices Kimi K3 cache hits, misses, writes, and output", () => {
-  closeTo(
-    computeModelCallCost(
-      tokens({
-        uncachedInput: 1_000_000,
-        cacheRead: 1_000_000,
-        cacheWrite: 1_000_000,
-        output: 1_000_000,
-      }),
-      "moonshotai/kimi-k3",
-      timestamp,
-    ),
-    21.3,
-  );
-});
-
-test("prices Codex models at their published rates", () => {
-  const expected = new Map([
-    ["gpt-5.3-codex", 15.925],
-    ["gpt-5.2-codex", 15.925],
-    ["gpt-5-codex", 11.375],
-    ["gpt-5.1-codex-max", 11.375],
-    ["gpt-5.1-codex", 11.38],
-    ["gpt-5.1-codex-mini", 2.275],
-  ]);
-  for (const [model, cost] of expected) {
-    closeTo(
-      computeModelCallCost(
-        tokens({
-          uncachedInput: 1_000_000,
-          cacheRead: 1_000_000,
-          output: 1_000_000,
-        }),
-        model,
-        timestamp,
-      ),
-      cost,
-    );
-  }
-});
-
-test("uses the published Codex rates for long contexts", () => {
-  closeTo(
-    computeModelCallCost(
-      tokens({ uncachedInput: 272_000 }),
-      "gpt-5.3-codex",
-      timestamp,
-    ),
-    0.476,
-  );
 });
 
 test("leaves models without long-context rates unpriced", () => {
@@ -998,20 +563,6 @@ test("leaves aggregate-only usage unpriced", () => {
 });
 
 test("prices each call from its own effective context size", () => {
-  closeTo(
-    computeModelCallCost(
-      tokens({ uncachedInput: 300_000 }),
-      "gpt-5.6-sol",
-      timestamp,
-    ),
-    3,
-  );
-  closeTo(
-    computeModelCallCost(
-      tokens({ uncachedInput: 100_000 }),
-      "gpt-5.6-sol",
-      timestamp,
-    ),
-    0.5,
-  );
+  closeTo(cost("gpt-5.6-sol", { uncachedInput: 300_000 }), 3);
+  closeTo(cost("gpt-5.6-sol", { uncachedInput: 100_000 }), 0.5);
 });

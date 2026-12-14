@@ -1,5 +1,6 @@
 import type { UsageResponse } from "../shared/sessionSchemas.ts";
 import type { SessionOverviewRollup } from "./sessionRollups.ts";
+import { canonicalModelId } from "../shared/modelNames.ts";
 import type { InitialInputSample } from "./conversationRepository.ts";
 import type { UsageCall } from "./usage.ts";
 
@@ -220,7 +221,8 @@ export function aggregateUsage(
     callCount++;
     const date = dateKey(call.startedAt);
     const models = days.get(date) ?? new Map();
-    const bucket = models.get(call.model) ?? {
+    const id = canonicalModelId(call.model);
+    const bucket = models.get(id) ?? {
       input: 0,
       cost: 0,
       hasPricedCost: false,
@@ -231,7 +233,7 @@ export function aggregateUsage(
       call.reportedCost !== undefined;
     hasUnpricedCost ||= call.computedCost === undefined;
     bucket.cost += call.computedCost ?? call.reportedCost ?? 0;
-    models.set(call.model, bucket);
+    models.set(id, bucket);
     days.set(date, models);
   }
 
@@ -373,7 +375,8 @@ export function aggregateUsageRollups(
       hasUnpricedCost ||= day.hasUnpricedCost;
       const models = modelDays.get(day.date) ?? new Map();
       for (const model of day.models) {
-        const bucket = models.get(model.model) ?? {
+        const id = canonicalModelId(model.model);
+        const bucket = models.get(id) ?? {
           input: 0,
           cost: 0,
           hasPricedCost: false,
@@ -382,7 +385,7 @@ export function aggregateUsageRollups(
         bucket.cost += model.cost;
         bucket.hasPricedCost ||= model.hasPricedCost ??
           (!model.hasUnpricedCost || model.cost > 0);
-        models.set(model.model, bucket);
+        models.set(id, bucket);
       }
       modelDays.set(day.date, models);
 

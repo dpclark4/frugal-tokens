@@ -16,7 +16,8 @@ import { formatTiming } from "./timing.ts";
 import { getRequestIp } from "./requestIp.ts";
 import { priceSessionDetail } from "./pricing.ts";
 import { repriceUnpricedSessions } from "./sessionRepricing.ts";
-import { counterfactualModelIDs } from "../shared/modelPricing.ts";
+import { pricedModelIDs } from "../shared/modelPricing.ts";
+import { canonicalModelId } from "../shared/modelNames.ts";
 import { estimateSessionCostScenario } from "./costScenario.ts";
 import { analyzeSessionCache, CACHE_TTL_1H_MS } from "./cacheAnalysis.ts";
 import type { SessionSummary } from "../shared/sessionSchemas.ts";
@@ -439,15 +440,17 @@ app.get("/api/performance", (context) => {
   if (!isHarnessFilter(harness)) {
     return context.json({ error: "Invalid harness" }, 400);
   }
-  const openaiModel = context.req.query("openai") ?? "all";
-  const anthropicModel = context.req.query("anthropic") ?? "all";
+  const openaiModel = canonicalModelId(context.req.query("openai") ?? "all");
+  const anthropicModel = canonicalModelId(
+    context.req.query("anthropic") ?? "all",
+  );
   if (
     openaiModel !== "all" &&
-    !PERFORMANCE_MODELS.openai.some((model) => model === openaiModel)
+    !PERFORMANCE_MODELS.openai.includes(openaiModel)
   ) return context.json({ error: "Invalid OpenAI model" }, 400);
   if (
     anthropicModel !== "all" &&
-    !PERFORMANCE_MODELS.anthropic.some((model) => model === anthropicModel)
+    !PERFORMANCE_MODELS.anthropic.includes(anthropicModel)
   ) return context.json({ error: "Invalid Anthropic model" }, 400);
 
   const end = Date.now();
@@ -896,14 +899,12 @@ app.route(
 
 app.get("/api/sessions/:id/cost-scenario", (context) => {
   const harness = context.req.query("harness") ?? "opencode";
-  const model = context.req.query("model");
+  const model = canonicalModelId(context.req.query("model") ?? "");
   const cacheTtl = context.req.query("cacheTtl") ?? "5m";
   if (!isHarness(harness)) {
     return context.json({ error: "Invalid harness" }, 400);
   }
-  if (
-    !model || !counterfactualModelIDs.some((candidate) => candidate === model)
-  ) {
+  if (!pricedModelIDs.includes(model)) {
     return context.json({ error: "Invalid model" }, 400);
   }
   if (cacheTtl !== "5m" && cacheTtl !== "1h") {

@@ -6,40 +6,16 @@ import {
   isUnexpectedMiss,
 } from "./cacheAnalysis.ts";
 import type { UsageCall } from "./usage.ts";
+import { canonicalModelId } from "../shared/modelNames.ts";
+import { modelGroups } from "../shared/modelPricing.ts";
 
 export const PERFORMANCE_RANGE_DAYS = 90;
 
 export const PERFORMANCE_MODELS = {
-  openai: [
-    "gpt-6-astra",
-    "gpt-6-sol",
-    "gpt-6-luna",
-    "gpt-5.6-sol",
-    "gpt-5.6-terra",
-    "gpt-5.6-luna",
-    "gpt-5.5",
-    "gpt-5.4",
-    "gpt-5.3-codex",
-    "gpt-5.2-codex-medium",
-    "gpt-5.2-codex-low",
-    "gpt-5.2-codex",
-  ],
-  anthropic: [
-    "claude-fable-5-1",
-    "claude-fable-5",
-    "claude-opus-5-5",
-    "claude-opus-5",
-    "claude-opus-4-8",
-    "claude-opus-4-7",
-    "claude-opus-4-6",
-    "claude-opus-4-5",
-    "claude-sonnet-5",
-    "claude-sonnet-4-5",
-    "claude-sonnet-4-5-20250929",
-    "claude-haiku-4-5",
-    "claude-haiku-4-5-20251001",
-  ],
-} as const;
+  // Preserve the separately recorded Codex effort variants without inventing prices.
+  openai: [...modelGroups.OpenAI, "gpt-5.2-codex-medium", "gpt-5.2-codex-low"],
+  anthropic: modelGroups.Anthropic,
+};
 
 type Vendor = keyof typeof PERFORMANCE_MODELS;
 type Week = PerformanceResponse[Vendor]["weeks"][number];
@@ -75,9 +51,8 @@ function emptyCacheLossBuckets(): CacheLossBuckets {
   };
 }
 
-function vendorFor(call: UsageCall): Vendor | undefined {
+function vendorFor(call: UsageCall, model: string): Vendor | undefined {
   const provider = call.provider.toLowerCase();
-  const model = call.model.toLowerCase();
   if (provider.includes("anthropic") || model.startsWith("claude-")) {
     return "anthropic";
   }
@@ -145,17 +120,17 @@ function providerResult(
   start: number,
   end: number,
 ): PerformanceResponse[Vendor] {
-  const matching = calls.filter((call) =>
-    vendorFor(call) === vendor &&
-    (selectedModel === "all" || call.model === selectedModel) &&
-    call.sessionStartedAt >= start && call.sessionStartedAt <= end &&
-    hasInputContext(call.tokens)
+  const cohort = calls.filter((call) => {
+    const id = canonicalModelId(call.model);
+    return vendorFor(call, id) === vendor &&
+      (selectedModel === "all" || id === selectedModel) &&
+      hasInputContext(call.tokens);
+  });
+  const matching = cohort.filter((call) =>
+    call.sessionStartedAt >= start && call.sessionStartedAt <= end
   );
-  const lossCandidates = calls.filter((call) =>
-    vendorFor(call) === vendor &&
-    (selectedModel === "all" || call.model === selectedModel) &&
-    call.startedAt >= start && call.startedAt <= end &&
-    hasInputContext(call.tokens)
+  const lossCandidates = cohort.filter((call) =>
+    call.startedAt >= start && call.startedAt <= end
   );
   const weeks = weeksBetween(start, end);
   const sessions = Map.groupBy(

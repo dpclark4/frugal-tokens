@@ -4,6 +4,7 @@ import type {
   WorkRhythmSession,
 } from "../shared/sessionSchemas.ts";
 import type { StoredOverviewRollup } from "./overviewAnalytics.ts";
+import { canonicalModelId } from "../shared/modelNames.ts";
 import {
   estimatedWorkIntervals,
   mergeWorkIntervals,
@@ -186,6 +187,22 @@ export function workRhythmRange(
   };
 }
 
+type ModelTotal = { model: string; cost: number; input: number };
+
+export function primaryModel(models: ModelTotal[]) {
+  const totals = new Map<string, ModelTotal>();
+  for (const item of models) {
+    const model = canonicalModelId(item.model);
+    const total = totals.get(model) ?? { model, cost: 0, input: 0 };
+    total.cost += item.cost;
+    total.input += item.input;
+    totals.set(model, total);
+  }
+  return [...totals.values()].sort((a, b) =>
+    b.cost - a.cost || b.input - a.input || a.model.localeCompare(b.model)
+  ).at(0);
+}
+
 export function aggregateWorkRhythm(
   roots: StoredOverviewRollup[],
   start: number,
@@ -296,9 +313,7 @@ export function aggregateWorkRhythm(
       day.processedInputTokens += rollupDay.input;
       day.userTurns += rollupDay.turns;
       if (root.harness && root.sessionID) {
-        const rankedModel = rollupDay.models.toSorted((a, b) =>
-          b.cost - a.cost || b.input - a.input || a.model.localeCompare(b.model)
-        )[0];
+        const rankedModel = primaryModel(rollupDay.models);
         const sessions = dailySessions.get(key) ?? new Map();
         const previous = sessions.get(rootKey);
         sessions.set(

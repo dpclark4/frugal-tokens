@@ -1,7 +1,4 @@
-import {
-  counterfactualModelIDs,
-  modelRateCard,
-} from "../../shared/modelPricing.ts";
+import { modelRateCard, pricedModelIDs } from "../../shared/modelPricing.ts";
 import { modelMetadata } from "../../shared/modelMetadata.ts";
 import type { SpendCompositionData } from "../../shared/sessionSchemas.ts";
 
@@ -44,7 +41,7 @@ function compareGenerationDesc(a?: string, b?: string): number {
 
 const generationAgeByTier = (() => {
   const buckets = new Map<string, Set<string>>();
-  for (const id of counterfactualModelIDs) {
+  for (const id of pricedModelIDs) {
     const meta = modelMetadata(id);
     if (!meta.generation) continue;
     const key = `${meta.provider}:${meta.tier}`;
@@ -83,9 +80,12 @@ function generationAge(model: string): number {
 export function modelColor(model: ModelColorIdentity) {
   const palette = providers[model.provider];
   // Composition retains model IDs, but not the originating Cursor provider.
-  // Prefer exact rates so real suffixes (such as codex-max) remain intact.
-  const rates = modelRateCard(model.model, Number.POSITIVE_INFINITY, 0) ??
-    modelRateCard(model.model, Number.POSITIVE_INFINITY, 0, "cursor");
+  const rates = modelRateCard(
+    model.model,
+    Number.POSITIVE_INFINITY,
+    0,
+    "cursor",
+  );
   if (!rates) return `oklch(0.68 0.025 ${palette.hue})`;
 
   const price = Math.max(0.1, 0.75 * rates.input + 0.25 * rates.output);

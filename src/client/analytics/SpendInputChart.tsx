@@ -7,7 +7,7 @@ import {
   XAxis,
   YAxis,
 } from "recharts";
-import { canonicalModelId, displayModelName } from "../../shared/modelNames.ts";
+import { displayModelName } from "../../shared/modelNames.ts";
 import type { UsageResponse } from "../../shared/sessionSchemas.ts";
 
 type Metric = "cost" | "input";
@@ -79,32 +79,29 @@ export function SpendInputChart({ usage, metric }: {
   usage: UsageResponse;
   metric: Metric;
 }) {
-  const models = [
-    ...new Set(
-      usage.days.flatMap((entry) =>
-        entry.models.map(({ model }) => canonicalModelId(model))
-      ),
-    ),
-  ].sort();
-  const series = models.map((model, index) => ({
+  const totals = new Map<string, number>();
+  for (const day of usage.days) {
+    for (const item of day.models) {
+      totals.set(
+        item.model,
+        (totals.get(item.model) ?? 0) + (item[metric] ?? 0),
+      );
+    }
+  }
+  const series = [...totals.keys()].sort().map((model, index) => ({
     model,
     label: displayModelName(model),
     key: `model${index}`,
     color: colors[index % colors.length],
-    total: usage.days.flatMap((entry) =>
-      entry.models.filter((item) => canonicalModelId(item.model) === model)
-    ).reduce((sum, item) => sum + (item[metric] ?? 0), 0),
+    total: totals.get(model) ?? 0,
   })).sort((a, b) => b.total - a.total || a.model.localeCompare(b.model));
+  const keys = new Map(series.map(({ model, key }) => [model, key]));
   const data = usage.days.map((entry) => {
     const values: Record<string, number> = {};
     for (const item of entry.models) {
-      const key = series.find(({ model }) =>
-        model === canonicalModelId(item.model)
-      )?.key;
+      const key = keys.get(item.model);
       const value = item[metric];
-      if (key && value !== undefined) {
-        values[key] = (values[key] ?? 0) + value;
-      }
+      if (key && value !== undefined) values[key] = value;
     }
     return {
       timestamp: new Date(`${entry.date}T00:00:00`).getTime(),

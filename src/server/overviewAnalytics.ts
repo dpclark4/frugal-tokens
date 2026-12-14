@@ -4,6 +4,7 @@ import type {
 } from "../shared/sessionSchemas.ts";
 import { contextSize } from "../shared/contextMetrics.ts";
 import type { SessionOverviewRollup } from "./sessionRollups.ts";
+import { canonicalModelId } from "../shared/modelNames.ts";
 
 export type StoredOverviewRollup = {
   rootSessionID: number;
@@ -251,8 +252,9 @@ export function aggregateOverviewRollups(
       hasUnpricedCost ||= day.hasUnpricedCost;
 
       for (const model of day.models) {
-        const bucket = models.get(model.model) ?? {
-          model: model.model,
+        const id = canonicalModelId(model.model);
+        const bucket = models.get(id) ?? {
+          model: id,
           sessions: new Set<string>(),
           input: 0,
           cacheRead: 0,
@@ -264,7 +266,7 @@ export function aggregateOverviewRollups(
         bucket.cacheRead += model.cacheRead;
         bucket.spend += model.cost;
         bucket.hasUnpricedCost ||= model.hasUnpricedCost;
-        models.set(model.model, bucket);
+        models.set(id, bucket);
       }
     }
 
@@ -465,8 +467,9 @@ export function aggregateOverview(
           dailySpend.set(callDate, (dailySpend.get(callDate) ?? 0) + cost);
         }
 
-        const bucket = models.get(call.model) ?? {
-          model: call.model,
+        const id = canonicalModelId(call.model);
+        const bucket = models.get(id) ?? {
+          model: id,
           sessions: new Set<string>(),
           input: 0,
           cacheRead: 0,
@@ -478,7 +481,7 @@ export function aggregateOverview(
         bucket.cacheRead += call.tokens.cacheRead;
         bucket.spend += cost ?? 0;
         bucket.hasUnpricedCost ||= cost === undefined;
-        models.set(call.model, bucket);
+        models.set(id, bucket);
       }
     }
 

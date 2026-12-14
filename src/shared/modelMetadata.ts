@@ -23,71 +23,37 @@ function versionAfter(value: string, marker: RegExp) {
   return value.match(marker)?.[1]?.replaceAll("-", ".");
 }
 
-function anthropicTierRank(family?: string) {
-  switch (family) {
-    case "fable":
-    case "mythos":
-      return 0;
-    case "opus":
-      return 1;
-    case "haiku":
-      return 3;
-    default:
-      return 2;
-  }
-}
-
-function openAITierRank(tier: string) {
-  switch (tier) {
-    case "pro":
-    case "astra":
-      return 0;
-    case "sol":
-    case "max":
-    case "codex":
-    case "standard":
-      return 1;
-    case "terra":
-    case "mini":
-      return 2;
-    case "luna":
-    case "nano":
-      return 3;
-    default:
-      return 1;
-  }
-}
-
-function googleTierRank(tier?: string) {
-  switch (tier) {
-    case "neon":
-    case "pro":
-      return 0;
-    case "carbon":
-    case "argon":
-      return 1;
-    case "hydrogen":
-    case "flash":
-      return 2;
-    default:
-      return 1;
-  }
-}
+// Default to rank 1, or Sonnet (rank 2) for Claude.
+const tierRanks = new Map([
+  ["fable", 0],
+  ["mythos", 0],
+  ["astra", 0],
+  ["pro", 0],
+  ["neon", 0],
+  ["opus", 1],
+  ["terra", 2],
+  ["mini", 2],
+  ["hydrogen", 2],
+  ["flash", 2],
+  ["haiku", 3],
+  ["luna", 3],
+  ["nano", 3],
+]);
 
 /** Normalize model identity for analytics without assigning presentation colors. */
 export function modelMetadata(model: string): ModelMetadata {
   const id = canonicalModelId(model);
 
   if (id.startsWith("claude-")) {
-    const family = id.match(/^claude-(fable|mythos|opus|sonnet|haiku)-/)?.[1];
+    const match = id.match(
+      /^claude-(fable|mythos|opus|sonnet|haiku)-(\d+(?:-\d+)?)?/,
+    );
+    const tier = match?.[1] ?? "other";
     return {
       provider: "anthropic",
-      tier: family ?? "other",
-      tierRank: anthropicTierRank(family),
-      generation: versionAfter(
-        id,
-        /^claude-(?:fable|mythos|opus|sonnet|haiku)-(\d+(?:-\d+)?)/,
-      ),
+      tier,
+      tierRank: tierRanks.get(tier) ?? 2,
+      generation: match?.[2]?.replaceAll("-", "."),
     };
   }
 
@@ -99,7 +65,7 @@ export function modelMetadata(model: string): ModelMetadata {
     return {
       provider: "openai",
       tier,
-      tierRank: openAITierRank(tier),
+      tierRank: tierRanks.get(tier) ?? 1,
       generation: versionAfter(id, /^(?:gpt|o|chatgpt)-?(\d+(?:[.-]\d+)?)/),
       variant,
     };
@@ -107,32 +73,26 @@ export function modelMetadata(model: string): ModelMetadata {
 
   if (id.startsWith("gemini-")) {
     const tier = id.match(/-(neon|carbon|argon|hydrogen|pro|flash)(?:-|$)/)
-      ?.[1];
+      ?.[1] ?? "other";
     return {
       provider: "google",
-      tier: tier ?? "other",
-      tierRank: googleTierRank(tier),
+      tier,
+      tierRank: tierRanks.get(tier) ?? 1,
       generation: versionAfter(id, /^gemini-(\d+(?:[.-]\d+)?)/),
     };
   }
 
-  if (id.startsWith("grok-")) {
+  const grok = id.startsWith("grok-");
+  if (grok || /^(?:kimi|moonshot)-/.test(id)) {
+    const variant = id.includes("mini") ? "mini" : undefined;
     return {
-      provider: "xai",
-      tier: id.includes("mini") ? "mini" : "grok",
-      tierRank: id.includes("mini") ? 2 : 1,
-      generation: versionAfter(id, /^grok-(\d+(?:[.-]\d+)?)/),
-      variant: id.includes("mini") ? "mini" : undefined,
-    };
-  }
-
-  if (/^(?:kimi|moonshot)-/.test(id)) {
-    return {
-      provider: "moonshot",
-      tier: id.includes("mini") ? "mini" : "kimi",
-      tierRank: id.includes("mini") ? 2 : 1,
-      generation: id.match(/^(?:kimi|moonshot)-([^-/]+)/)?.[1],
-      variant: id.includes("mini") ? "mini" : undefined,
+      provider: grok ? "xai" : "moonshot",
+      tier: variant ?? (grok ? "grok" : "kimi"),
+      tierRank: variant ? 2 : 1,
+      generation: grok
+        ? versionAfter(id, /^grok-(\d+(?:[.-]\d+)?)/)
+        : id.match(/^(?:kimi|moonshot)-([^-/]+)/)?.[1],
+      variant,
     };
   }
 

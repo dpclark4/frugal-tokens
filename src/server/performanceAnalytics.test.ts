@@ -69,6 +69,24 @@ test("aggregates weekly session and turn cache miss rates by model", () => {
   strictEqual(result.anthropic.sessions, 0);
 });
 
+test("filters routed aliases by canonical model without rewriting calls", () => {
+  const start = new Date(2026, 2, 2).getTime();
+  const routed = {
+    ...call("routed", 1, start + 10, 0),
+    provider: "openrouter",
+    model: "openai/gpt-6.3-astra",
+  };
+  const result = aggregatePerformance(
+    [routed, call("other", 1, start + 20, 0)],
+    start,
+    start + 100,
+    "gpt-6.3-astra",
+  );
+  strictEqual(result.models.openai.includes("gpt-6.3-astra"), true);
+  strictEqual(result.openai.modelCalls, 1);
+  strictEqual(routed.model, "openai/gpt-6.3-astra");
+});
+
 test("buckets every partial and full cache loss", () => {
   const start = new Date(2026, 2, 2).getTime();
   const end = new Date(2026, 2, 8, 23, 59).getTime();
