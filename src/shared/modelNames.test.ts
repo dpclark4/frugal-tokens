@@ -12,7 +12,8 @@ test("normalizes aliases without merging distinct variants", () => {
     "gemini-3.1-pro-preview": "gemini-3.1-pro-preview",
     "xai/grok-4.6": "grok-4-6",
     "grok-build-0.1": "grok-build-0.1",
-    "custom/Future-v1": "custom/Future-v1",
+    "custom/Future-v1": "custom/future-v1",
+    "Qwen/Qwen3-Max": "qwen/qwen3-max",
     "gpt-5.1-codex-max": "gpt-5.1-codex-max",
   };
   for (const [alias, id] of Object.entries(cases)) {

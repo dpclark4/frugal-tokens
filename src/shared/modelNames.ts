@@ -11,10 +11,11 @@ const brandNames = new Map([
 /** Normalize provider aliases for lookup and aggregation, never for storage. */
 export function canonicalModelId(model: string) {
   // Includes routed Bedrock IDs such as us.anthropic.claude-opus-4-7-v1:0.
-  const id = model.toLowerCase().match(
+  const normalized = model.toLowerCase();
+  const id = normalized.match(
     /(?:claude|gemini|gpt|grok|kimi|glm|minimax|muse|deepseek)-.*/,
   )?.[0];
-  if (!id) return model;
+  if (!id) return normalized;
   const base = id.startsWith("gemini-")
     ? id.replace(/@\d+(?:\.\d+)?[km]$/, "")
     : id;
@@ -29,7 +30,7 @@ export function displayModelName(model: string) {
   if (model === "all") return "All models";
   if (model === "Other") return model;
 
-  return canonicalModelId(model).toLowerCase()
+  return canonicalModelId(model)
     .replace(/^(claude-[a-z]+-\d+|grok-\d+)-(\d+)$/, "$1.$2")
     .split(/[-_/]/)
     .map((part) =>

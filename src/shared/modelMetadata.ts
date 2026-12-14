@@ -42,7 +42,7 @@ const tierRanks = new Map([
 
 /** Normalize model identity for analytics without assigning presentation colors. */
 export function modelMetadata(model: string): ModelMetadata {
-  const id = canonicalModelId(model).toLowerCase();
+  const id = canonicalModelId(model);
 
   if (id.startsWith("claude-")) {
     const match = id.match(
