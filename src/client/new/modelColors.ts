@@ -98,9 +98,9 @@ export function modelColor(model: ModelColorIdentity) {
       Math.min(1, (doublingsBelowPeak - kneeDoublings) / cheapSpanDoublings) *
         0.11;
   const age = generationAge(model.model);
-  const lightness = age === 0
-    ? baseLightness
-    : baseLightness + (0.86 - baseLightness) * (1 - Math.pow(0.7, age));
+  // Limit the shift for dark models so older generations retain tier contrast.
+  const lightness = baseLightness +
+    Math.min(0.05 * age, (0.86 - baseLightness) * (1 - Math.pow(0.7, age)));
   const t = Math.max(0, Math.min(1, (lightness - 0.55) / (0.86 - 0.55)));
   const chroma = palette.chroma * (1 - t * 0.34);
   const hue = palette.hue + t * palette.hueDrift;
