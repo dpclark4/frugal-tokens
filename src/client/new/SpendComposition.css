@@ -270,10 +270,6 @@
   white-space: nowrap;
 }
 
-.composition-context-tooltip-headline {
-  color: var(--tooltip-text);
-}
-
 .composition-context-tooltip-footer {
   padding-top: 7px;
   border-top: 1px solid var(--tooltip-rule);

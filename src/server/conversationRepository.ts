@@ -1,4 +1,5 @@
 import type { DatabaseSync } from "node:sqlite";
+import { z } from "zod";
 import {
   jsonObjectSchema,
   jsonStringValue,
@@ -19,6 +20,7 @@ import type { CacheMissRecord } from "./cacheAnalysis.ts";
 import {
   aggregateContextEconomics,
   type LineageCallRow,
+  type LineageCompactionRow,
   type LineageTurnRow,
 } from "./contextEconomics.ts";
 
@@ -803,14 +805,15 @@ export class ConversationRepository {
       id: number;
       conversation_id: number;
       parent_turn_id: number | null;
+      source_turn_id: string | null;
       ordinal: number;
       started_at: number;
       user_chars: number;
     };
     // SAFETY: The static SQL projection and migrated schema define this row contract.
     const turnRows = this.db.prepare(`
-      SELECT turn.id, turn.conversation_id, turn.parent_turn_id, turn.ordinal,
-        turn.started_at,
+      SELECT turn.id, turn.conversation_id, turn.parent_turn_id,
+        turn.source_turn_id, turn.ordinal, turn.started_at,
         COALESCE(user_text.user_chars, 0) AS user_chars
       FROM conversation_turns turn
       LEFT JOIN (
@@ -833,6 +836,7 @@ export class ConversationRepository {
       id: number;
       conversation_id: number;
       turn_id: number;
+      source_call_id: string | null;
       ordinal: number;
       call_within_turn: number | null;
       provider: string;
@@ -854,9 +858,9 @@ export class ConversationRepository {
     };
     // SAFETY: The static SQL projection and migrated schema define this row contract.
     const callRows = this.db.prepare(`
-      SELECT call.id, call.conversation_id, call.turn_id, call.ordinal,
-        call.call_within_turn, call.provider, call.model, call.started_at,
-        call.reported_cost, call.computed_cost,
+      SELECT call.id, call.conversation_id, call.turn_id, call.source_call_id,
+        call.ordinal, call.call_within_turn, call.provider, call.model,
+        call.started_at, call.reported_cost, call.computed_cost,
         call.uncached_input_tokens, call.cache_read_tokens,
         call.cache_write_tokens, call.cache_write_5m_tokens,
         call.cache_write_1h_tokens, call.fresh_prompt_tokens,
@@ -884,12 +888,78 @@ export class ConversationRepository {
         COALESCE(call.call_within_turn, call.ordinal), call.ordinal, call.id
     `).all(...conversationIDs, ...conversationIDs) as CallRow[];
 
+    type ContextEventRow = {
+      conversation_id: number;
+      native_metadata_json: string | null;
+    };
+    // SAFETY: The static SQL projection and migrated schema define this row contract.
+    const eventRows = this.db.prepare(`
+      SELECT conversation_id, native_metadata_json
+      FROM conversation_entries
+      WHERE conversation_id IN (${placeholders})
+        AND kind = 'context-event'
+        AND native_metadata_json IS NOT NULL
+      ORDER BY conversation_id, id
+    `).all(...conversationIDs) as ContextEventRow[];
+
+    const compactionMetadataSchema = z.object({
+      type: z.literal("compaction"),
+      affectedCall: z.object({
+        turn: z.number(),
+        call: z.number(),
+      }),
+      compaction: z.object({
+        checkpointCompleteness: z.enum([
+          "complete",
+          "partial",
+          "summary-only",
+          "unknown",
+        ]),
+        retainedItemCount: z.number().optional(),
+        nativeMetadata: z.object({
+          firstKeptEntryID: z.string().optional(),
+          tailStartID: z.string().optional(),
+        }).optional(),
+        checkpointItems: z.array(z.object({
+          kind: z.string().optional(),
+          sourceEntryID: z.string().optional(),
+        })).optional(),
+      }),
+    });
+
+    const lineageCompactions: LineageCompactionRow[] = [];
+    for (const row of eventRows) {
+      if (!row.native_metadata_json) continue;
+      const parsed = compactionMetadataSchema.safeParse(
+        JSON.parse(row.native_metadata_json),
+      );
+      if (!parsed.success) continue;
+      const { affectedCall, compaction } = parsed.data;
+      const boundarySourceId = compaction.nativeMetadata?.firstKeptEntryID ??
+        compaction.nativeMetadata?.tailStartID;
+      const retainedSourceIds = (compaction.checkpointItems ?? [])
+        .filter((item) => item.kind !== "summary")
+        .flatMap((item) =>
+          item.sourceEntryID === undefined ? [] : [item.sourceEntryID]
+        );
+      lineageCompactions.push({
+        conversationId: row.conversation_id,
+        affectedTurn: affectedCall.turn,
+        affectedCall: affectedCall.call,
+        completeness: compaction.checkpointCompleteness,
+        retainedItemCount: compaction.retainedItemCount,
+        boundarySourceId,
+        retainedSourceIds,
+      });
+    }
+
     const lineageTurns: LineageTurnRow[] = turnRows.map((row) => ({
       id: row.id,
       conversationId: row.conversation_id,
       rootConversationId: rootByConversation.get(row.conversation_id) ??
         row.conversation_id,
       parentTurnId: row.parent_turn_id,
+      sourceTurnId: row.source_turn_id,
       ordinal: row.ordinal,
       startedAt: row.started_at,
       userChars: Number(row.user_chars),
@@ -898,6 +968,7 @@ export class ConversationRepository {
       id: row.id,
       conversationId: row.conversation_id,
       turnId: row.turn_id,
+      sourceCallId: row.source_call_id,
       ordinal: row.ordinal,
       callWithinTurn: row.call_within_turn,
       provider: row.provider,
@@ -909,7 +980,13 @@ export class ConversationRepository {
       toolInputChars: Number(row.tool_in_chars),
       toolOutputChars: Number(row.tool_out_chars),
     }));
-    return aggregateContextEconomics(lineageTurns, lineageCalls, start, end);
+    return aggregateContextEconomics(
+      lineageTurns,
+      lineageCalls,
+      start,
+      end,
+      lineageCompactions,
+    );
   }
 
   listOverviewRollups(

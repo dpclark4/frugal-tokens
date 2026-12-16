@@ -57,12 +57,18 @@ function parseDate(value: string) {
   return new Date(year, month - 1, day);
 }
 
+const compactChars = new Intl.NumberFormat(undefined, {
+  notation: "compact",
+  maximumSignificantDigits: 3,
+});
+
 function formatRate(value?: number) {
   return value === undefined ? "—" : currency.format(value);
 }
 
-function formatBreakdownRate(value: number) {
-  if (value <= 0) return "—";
+function formatBreakdownRate(value?: number) {
+  if (value === undefined) return "—";
+  if (value === 0) return currency.format(0);
   if (value < 0.005) return "< $0.01";
   return currency.format(value);
 }
@@ -137,11 +143,12 @@ function NewContextHeading() {
             Cost per 100K new characters
           </strong>
           <p>
-            Total spend relative to new context introduced through user
-            messages, tool calls and tool results.
+            Total spend, including output and reasoning, per 100K new characters
+            from user messages, tool arguments and tool results.
           </p>
           <p>
-            Repeated context contributes to cost but is not counted again.
+            Each model counts context once per conversation lineage. Repeated
+            processing adds cost without adding new characters.
           </p>
         </span>,
         document.body,
@@ -174,24 +181,20 @@ export function NewContextRateTooltip({
       <strong className="composition-context-tooltip-title">
         {displayModelName(model)}
       </strong>
-      <span className="composition-context-tooltip-row composition-context-tooltip-headline">
-        <span>Cost / 100K new chars</span>
-        <strong>{formatRate(economics.costPer100kNewChars)}</strong>
-      </span>
       <span className="composition-context-tooltip-section">
         <span className="composition-context-tooltip-row">
           <span>New characters</span>
-          <strong>{compact.format(economics.newChars)}</strong>
+          <strong>{compactChars.format(economics.newChars)}</strong>
         </span>
         <span className="composition-context-tooltip-row">
-          <span>Replay multiplier</span>
+          <span>Processed / new chars</span>
           <strong>{formatReplay(economics.replayMultiplier)}</strong>
         </span>
       </span>
       {breakdown && (
         <span className="composition-context-tooltip-section">
           <span className="composition-context-tooltip-subhead">
-            Cost breakdown
+            Cost per 100K new chars
           </span>
           <span className="composition-context-tooltip-row">
             <span>Input</span>

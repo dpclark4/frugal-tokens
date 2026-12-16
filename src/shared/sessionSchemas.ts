@@ -546,7 +546,7 @@ export const contextEconomicsSchema = z.object({
   calls: z.number().int().nonnegative(),
   costBreakdownPer100k: z.object({
     input: z.number().nonnegative(),
-    cacheWrite: z.number().nonnegative(),
+    cacheWrite: z.number().nonnegative().optional(),
     cacheRead: z.number().nonnegative(),
     output: z.number().nonnegative(),
   }).optional(),
