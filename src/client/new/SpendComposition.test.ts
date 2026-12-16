@@ -2,7 +2,10 @@ import { createElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import { expect, test } from "vitest";
 import type { SpendCompositionData } from "../../shared/sessionSchemas.ts";
-import { CompositionTooltip } from "./SpendComposition.tsx";
+import {
+  CompositionTooltip,
+  NewContextRateTooltip,
+} from "./SpendComposition.tsx";
 import { otherModelColor } from "./modelColors.ts";
 
 const data: SpendCompositionData = {
@@ -71,4 +74,33 @@ test("omits Other when the hovered bucket has no Other usage", () => {
     otherProcessedInput: 0,
     otherModels: [],
   })).not.toContain("composition-tooltip-other");
+});
+
+test("new context rate tooltip renders normalized breakdown, replay multiplier, and sample size", () => {
+  const html = renderToStaticMarkup(createElement(NewContextRateTooltip, {
+    model: "claude-fable-5-2",
+    economics: {
+      costPer100kNewChars: 2.6,
+      newChars: 2_530_000,
+      processedChars: 148_764_000,
+      replayMultiplier: 58.8,
+      sessions: 8,
+      calls: 421,
+      costBreakdownPer100k: {
+        input: 0.002,
+        cacheWrite: 1.35,
+        cacheRead: 0.58,
+        output: 0.67,
+      },
+    },
+  }));
+  expect(html).toContain("Claude Fable 5.2");
+  expect(html).toContain("$2.60");
+  expect(html).toContain("2.5M");
+  expect(html).toContain("58.8×");
+  expect(html).toContain("&lt; $0.01");
+  expect(html).toContain("$1.35");
+  expect(html).toContain("$0.58");
+  expect(html).toContain("$0.67");
+  expect(html).toContain("8 sessions · 421 calls");
 });

@@ -1,5 +1,6 @@
 import type {
   ActivityOverviewResponse,
+  ModelContextEconomics,
   WorkRhythmOverviewResponse,
 } from "../shared/sessionSchemas.ts";
 import type { StoredOverviewRollup } from "./overviewAnalytics.ts";
@@ -58,6 +59,7 @@ function spendComposition(
   start: number,
   end: number,
   sessionCosts: Map<string, { costs: number[]; excluded: number }>,
+  contextEconomics?: Map<string, ModelContextEconomics>,
 ) {
   const allModels = new Map<string, ModelBucket>();
   for (const day of days.values()) {
@@ -136,6 +138,7 @@ function spendComposition(
       effectiveCostPerMillion: model.input === 0
         ? undefined
         : model.spend / model.input * 1_000_000,
+      contextEconomics: contextEconomics?.get(model.model),
       spendRank: spendRanks.get(model.model)!,
       tokenRank: tokenRanks.get(model.model)!,
       selectedBySpend: spendRanks.get(model.model)! <= 5,
@@ -269,6 +272,7 @@ export function aggregateActivityOverview(
   end: number,
   spendAtMissCalls = 0,
   recordTiming?: (name: string, duration: number) => void,
+  contextEconomics?: Map<string, ModelContextEconomics>,
 ): ActivityOverviewResponse {
   const aggregationStartedAt = performance.now();
   const measured = <T>(name: string, operation: () => T): T => {
@@ -406,7 +410,7 @@ export function aggregateActivityOverview(
   );
   const composition = measured(
     "spend-composition",
-    () => spendComposition(days, start, end, sessionCosts),
+    () => spendComposition(days, start, end, sessionCosts, contextEconomics),
   );
   const responseDays = measured(
     "daily-response",

@@ -61,6 +61,16 @@ function formatRate(value?: number) {
   return value === undefined ? "—" : currency.format(value);
 }
 
+function formatBreakdownRate(value: number) {
+  if (value <= 0) return "—";
+  if (value < 0.005) return "< $0.01";
+  return currency.format(value);
+}
+
+function formatReplay(value?: number) {
+  return value === undefined ? "—" : `${value.toFixed(1)}×`;
+}
+
 function compactModelName(model: string) {
   return displayModelName(model).replace(/^(?:Claude|GPT)\s+/, "");
 }
@@ -85,9 +95,7 @@ function BarValue({ value, maximum, formatted, color }: {
   );
 }
 
-function MedianSessionCost({ sample }: {
-  sample: SpendCompositionData["models"][number]["sessionCost"];
-}) {
+function NewContextHeading() {
   const id = useId();
   const [anchor, setAnchor] = useState<DOMRect | null>(null);
   const [hovered, setHovered] = useState(false);
@@ -95,7 +103,7 @@ function MedianSessionCost({ sample }: {
   const visible = anchor && (hovered || focused);
   return (
     <span
-      className="composition-median"
+      className="composition-context-heading"
       tabIndex={0}
       aria-describedby={visible ? id : undefined}
       onMouseEnter={(event) => {
@@ -109,27 +117,155 @@ function MedianSessionCost({ sample }: {
       }}
       onBlur={() => setFocused(false)}
     >
-      {formatRate(sample?.median)}
+      $/100K<span>new chars</span>
       {visible && createPortal(
         <span
           id={id}
-          className="tooltip-surface composition-median-tooltip"
+          className="tooltip-surface composition-context-heading-tooltip"
           role="tooltip"
           style={{
             left: Math.max(
               8,
               Math.min(anchor.right - 260, window.innerWidth - 268),
             ),
-            ...(anchor.bottom + 120 < window.innerHeight
+            ...(anchor.bottom + 140 < window.innerHeight
               ? { top: anchor.bottom + 6 }
               : { bottom: window.innerHeight - anchor.top + 6 }),
           }}
         >
-          This model’s spend per session in the selected period.{" "}
-          {sample?.sessions ?? 0} fully priced sessions;{" "}
-          {sample?.excludedSessions ?? 0} excluded for missing pricing.{" "}
-          Not adjusted for task size or difficulty.
+          <strong className="composition-context-tooltip-title">
+            Cost per 100K new characters
+          </strong>
+          <p>
+            Total spend relative to new context introduced through user
+            messages, tool calls and tool results.
+          </p>
+          <p>
+            Repeated context contributes to cost but is not counted again.
+          </p>
         </span>,
+        document.body,
+      )}
+    </span>
+  );
+}
+
+export function NewContextRateTooltip({
+  model,
+  economics,
+  id,
+  style,
+}: {
+  model: string;
+  economics: NonNullable<
+    SpendCompositionData["models"][number]["contextEconomics"]
+  >;
+  id?: string;
+  style?: React.CSSProperties;
+}) {
+  const breakdown = economics.costBreakdownPer100k;
+  return (
+    <span
+      id={id}
+      className="tooltip-surface composition-context-tooltip"
+      role="tooltip"
+      style={style}
+    >
+      <strong className="composition-context-tooltip-title">
+        {displayModelName(model)}
+      </strong>
+      <span className="composition-context-tooltip-row composition-context-tooltip-headline">
+        <span>Cost / 100K new chars</span>
+        <strong>{formatRate(economics.costPer100kNewChars)}</strong>
+      </span>
+      <span className="composition-context-tooltip-section">
+        <span className="composition-context-tooltip-row">
+          <span>New characters</span>
+          <strong>{compact.format(economics.newChars)}</strong>
+        </span>
+        <span className="composition-context-tooltip-row">
+          <span>Replay multiplier</span>
+          <strong>{formatReplay(economics.replayMultiplier)}</strong>
+        </span>
+      </span>
+      {breakdown && (
+        <span className="composition-context-tooltip-section">
+          <span className="composition-context-tooltip-subhead">
+            Cost breakdown
+          </span>
+          <span className="composition-context-tooltip-row">
+            <span>Input</span>
+            <strong>{formatBreakdownRate(breakdown.input)}</strong>
+          </span>
+          <span className="composition-context-tooltip-row">
+            <span>Cache writes</span>
+            <strong>{formatBreakdownRate(breakdown.cacheWrite)}</strong>
+          </span>
+          <span className="composition-context-tooltip-row">
+            <span>Cache reads</span>
+            <strong>{formatBreakdownRate(breakdown.cacheRead)}</strong>
+          </span>
+          <span className="composition-context-tooltip-row">
+            <span>Output</span>
+            <strong>{formatBreakdownRate(breakdown.output)}</strong>
+          </span>
+        </span>
+      )}
+      <span className="composition-context-tooltip-footer">
+        {economics.sessions} {economics.sessions === 1 ? "session" : "sessions"}
+        {" "}
+        · {economics.calls.toLocaleString()}{" "}
+        {economics.calls === 1 ? "call" : "calls"}
+      </span>
+    </span>
+  );
+}
+
+function NewContextRate({ model, economics }: {
+  model: string;
+  economics: SpendCompositionData["models"][number]["contextEconomics"];
+}) {
+  const id = useId();
+  const [anchor, setAnchor] = useState<DOMRect | null>(null);
+  const [hovered, setHovered] = useState(false);
+  const [focused, setFocused] = useState(false);
+  if (!economics) {
+    return <span className="composition-context-rate">—</span>;
+  }
+  const visible = anchor && (hovered || focused);
+  const estimatedHeight = economics.costBreakdownPer100k ? 250 : 150;
+  return (
+    <span
+      className="composition-context-rate composition-context-rate-interactive"
+      tabIndex={0}
+      aria-describedby={visible ? id : undefined}
+      onMouseEnter={(event) => {
+        setAnchor(event.currentTarget.getBoundingClientRect());
+        setHovered(true);
+      }}
+      onMouseLeave={() => setHovered(false)}
+      onFocus={(event) => {
+        setAnchor(event.currentTarget.getBoundingClientRect());
+        setFocused(true);
+      }}
+      onBlur={() => setFocused(false)}
+    >
+      {formatRate(economics.costPer100kNewChars)}
+      {visible && createPortal(
+        <NewContextRateTooltip
+          id={id}
+          model={model}
+          economics={economics}
+          style={{
+            left: Math.max(
+              8,
+              Math.min(anchor.right - 248, window.innerWidth - 256),
+            ),
+            ...(anchor.bottom + estimatedHeight < window.innerHeight
+              ? { top: anchor.bottom + 6 }
+              : { bottom: window.innerHeight - anchor.top + 6 }),
+          }}
+        />,
         document.body,
       )}
     </span>
@@ -148,16 +284,14 @@ function ModelTable({ data }: { data: SpendCompositionData }) {
 
   return (
     <div className="composition-ranking">
-      <div className="composition-table-header" aria-hidden="true">
+      <div className="composition-table-header">
         <span>Model</span>
         <span>Spend</span>
         <span>Tokens</span>
         <span className="composition-rate-heading">
           $/1M<span>processed</span>
         </span>
-        <span className="composition-median-heading">
-          Median $<br />/session
-        </span>
+        <NewContextHeading />
       </div>
       <ol className="composition-models">
         {data.models.map((model) => {
@@ -195,7 +329,10 @@ function ModelTable({ data }: { data: SpendCompositionData }) {
               >
                 {formatRate(model.effectiveCostPerMillion)}
               </span>
-              <MedianSessionCost sample={model.sessionCost} />
+              <NewContextRate
+                model={model.model}
+                economics={model.contextEconomics}
+              />
             </li>
           );
         })}
@@ -226,7 +363,7 @@ function ModelTable({ data }: { data: SpendCompositionData }) {
                   : data.other.spend / data.other.processedInput * 1_000_000,
               )}
             </span>
-            <span className="composition-median">—</span>
+            <span className="composition-context-rate">—</span>
           </li>
         )}
       </ol>

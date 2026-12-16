@@ -77,7 +77,7 @@
 .composition-models li {
   display: grid;
   grid-template-columns: minmax(0, 1.6fr) minmax(60px, 1fr) minmax(60px,
-    1fr) 90px 80px;
+    1fr) 84px 92px;
   gap: 12px;
   align-items: center;
 }
@@ -98,8 +98,22 @@
 }
 
 .composition-rate-heading,
-.composition-median-heading {
+.composition-context-heading {
+  display: grid;
+  justify-items: end;
   text-align: right;
+  line-height: 1.2;
+}
+
+.composition-context-heading {
+  cursor: help;
+}
+
+.composition-context-heading:focus-visible,
+.composition-context-rate-interactive:focus-visible {
+  outline: 2px solid #315b5f;
+  outline-offset: 2px;
+  border-radius: 3px;
 }
 
 .composition-models {
@@ -167,7 +181,7 @@
   white-space: nowrap;
 }
 
-.composition-median,
+.composition-context-rate,
 .composition-rate {
   color: #34413d;
   font: 650 var(--dashboard-type-table) var(--mono);
@@ -176,17 +190,96 @@
   white-space: nowrap;
 }
 
-.composition-median-tooltip {
+.composition-context-rate-interactive {
+  cursor: help;
+}
+
+.composition-context-heading-tooltip,
+.composition-context-tooltip {
   position: fixed;
   z-index: 1000;
   box-sizing: border-box;
-  width: 260px;
   max-width: calc(100vw - 16px);
-  padding: 8px 10px;
   pointer-events: none;
   white-space: normal;
   text-align: left;
   font-weight: normal;
+}
+
+.composition-context-heading-tooltip {
+  display: grid;
+  width: 260px;
+  gap: 6px;
+  padding: 10px 12px;
+}
+
+.composition-context-heading-tooltip p {
+  margin: 0;
+  color: var(--tooltip-muted);
+  font-size: var(--tooltip-type-body);
+  line-height: 1.45;
+  letter-spacing: normal;
+  text-transform: none;
+}
+
+.composition-context-tooltip {
+  display: grid;
+  width: 248px;
+  gap: 8px;
+  padding: 10px 12px;
+}
+
+.composition-context-tooltip-title {
+  color: var(--tooltip-text);
+  font-size: var(--tooltip-type-value);
+  font-weight: 650;
+  letter-spacing: normal;
+  text-transform: none;
+}
+
+.composition-context-tooltip-section {
+  display: grid;
+  gap: 4px;
+  padding-top: 7px;
+  border-top: 1px solid var(--tooltip-rule);
+}
+
+.composition-context-tooltip-subhead {
+  margin-bottom: 1px;
+  color: var(--tooltip-muted);
+  font-size: var(--dashboard-type-micro);
+  font-weight: 600;
+  letter-spacing: .06em;
+  text-transform: uppercase;
+}
+
+.composition-context-tooltip-row {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 12px;
+  color: var(--tooltip-muted);
+  font-size: var(--tooltip-type-body);
+}
+
+.composition-context-tooltip-row strong {
+  color: var(--tooltip-text);
+  font-size: var(--tooltip-type-value);
+  font-weight: 650;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+.composition-context-tooltip-headline {
+  color: var(--tooltip-text);
+}
+
+.composition-context-tooltip-footer {
+  padding-top: 7px;
+  border-top: 1px solid var(--tooltip-rule);
+  color: var(--tooltip-muted);
+  font-size: var(--tooltip-type-body);
+  font-variant-numeric: tabular-nums;
 }
 
 .composition-other-row .composition-model-name strong {
@@ -325,6 +418,7 @@
     gap: 5px;
   }
   .composition-rate-heading > span,
+  .composition-context-heading > span,
   .composition-model-name-full {
     display: none;
   }
