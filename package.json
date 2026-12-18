@@ -7,7 +7,8 @@
     "node": "^26.0.0"
   },
   "scripts": {
-    "setup": "prek install",
+    "prepare": "node scripts/prepareHooks.ts",
+    "setup": "prek install -t pre-commit -t pre-push",
     "check": "tsc --noEmit",
     "lint": "oxlint src scripts e2e vite.config.ts vitest.config.ts",
     "fmt": "deno fmt --no-config src/ scripts/ e2e/ package.json tsconfig.json vite.config.ts vitest.config.ts railway.json index.html",
@@ -46,7 +47,7 @@
     "zod": "4.4.3"
   },
   "devDependencies": {
-    "@j178/prek": "0.5.5",
+    "@j178/prek": "0.6.1",
     "@oxlint/plugins": "1.79.0",
     "@types/node": "26.6.5",
     "@types/react": "19.2.17",

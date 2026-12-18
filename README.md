@@ -40,8 +40,11 @@ port, pass a different web port instead, e.g. `pnpm dev 5274`.
 
 ## Contributor commands
 
+`pnpm install` installs the `pre-commit` and `pre-push` Git hooks automatically
+outside CI. Run `pnpm run setup` to reinstall them manually.
+
 ```sh
-pnpm run setup       # Install Git hooks using the local prek dependency.
+pnpm run setup       # Reinstall pre-commit and pre-push Git hooks via prek.
 pnpm check
 pnpm lint
 pnpm test
