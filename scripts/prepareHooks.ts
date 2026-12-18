@@ -1,7 +1,6 @@
 import { spawnSync } from "node:child_process";
 import process from "node:process";
 import { fileURLToPath } from "node:url";
-import { childExitCode } from "./childExitCode.ts";
 
 function isTruthyEnv(value: string | undefined): boolean {
   if (!value) {
@@ -29,6 +28,19 @@ function isInsideGitWorkTree(): boolean {
   return result.status === 0 && result.stdout.trim() === "true";
 }
 
+function formatFailureDetail(
+  error: Error | undefined,
+  signal: NodeJS.Signals | null,
+): string {
+  if (error) {
+    return `: ${error.message}`;
+  }
+  if (signal) {
+    return ` (${signal})`;
+  }
+  return "";
+}
+
 if (
   !isTruthyEnv(process.env.CI) &&
   !isTruthyEnv(process.env.RAILWAY_ENVIRONMENT) &&
@@ -42,11 +54,11 @@ if (
       [prekCLI, "install", "-t", "pre-commit", "-t", "pre-push"],
       { stdio: "inherit" },
     );
-    if (result.error) {
-      console.error(result.error.message);
-      process.exitCode = 1;
-    } else {
-      process.exitCode = childExitCode(result.status, result.signal);
+    if (result.error || result.status !== 0) {
+      const detail = formatFailureDetail(result.error, result.signal);
+      console.warn(
+        `Skipping Git hook setup${detail}. Run \`pnpm run setup\` to install hooks manually.`,
+      );
     }
   }
 }
