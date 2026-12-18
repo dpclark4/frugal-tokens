@@ -72,16 +72,16 @@ function applyCompaction(
   activeItems: ActiveItem[],
   compaction: LineageCompactionRow,
 ): ActiveItem[] {
-  if (
-    compaction.completeness === "summary-only" ||
-    compaction.retainedItemCount === 0
-  ) {
+  if (compaction.completeness === "summary-only") {
     return [];
   }
   if (compaction.completeness !== "complete") {
     // Archive lacks enough metadata to reconstruct which items were dropped;
     // avoid speculative heuristics.
     return activeItems;
+  }
+  if (compaction.retainedItemCount === 0) {
+    return [];
   }
   if (compaction.boundarySourceId !== undefined) {
     const boundaryIndex = activeItems.findIndex(
@@ -99,8 +99,9 @@ function applyCompaction(
     if (earliestRetained !== -1) {
       return activeItems.slice(earliestRetained);
     }
-    return [];
   }
+  // Retained items were reported, but none matched eligible active items;
+  // leave active context untouched rather than discarding retained history.
   return activeItems;
 }
 

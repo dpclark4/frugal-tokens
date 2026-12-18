@@ -4,6 +4,7 @@ import { expect, test } from "vitest";
 import type { SpendCompositionData } from "../../shared/sessionSchemas.ts";
 import {
   CompositionTooltip,
+  formatContextCostRate,
   NewContextRateTooltip,
 } from "./SpendComposition.tsx";
 import { otherModelColor } from "./modelColors.ts";
@@ -146,4 +147,8 @@ test("new context rate tooltip renders simplified structure, 3-sig-fig chars, an
   expect(astraHtml).toContain(
     "<span>Cache writes</span><strong>$0.00</strong>",
   );
+  expect(formatContextCostRate(undefined)).toBe("—");
+  expect(formatContextCostRate(0)).toBe("$0.00");
+  expect(formatContextCostRate(0.002)).toBe("< $0.01");
+  expect(formatContextCostRate(1.04)).toBe("$1.04");
 });

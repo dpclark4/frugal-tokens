@@ -66,7 +66,7 @@ function formatRate(value?: number) {
   return value === undefined ? "—" : currency.format(value);
 }
 
-function formatBreakdownRate(value?: number) {
+export function formatContextCostRate(value?: number) {
   if (value === undefined) return "—";
   if (value === 0) return currency.format(0);
   if (value < 0.005) return "< $0.01";
@@ -198,19 +198,19 @@ export function NewContextRateTooltip({
           </span>
           <span className="composition-context-tooltip-row">
             <span>Input</span>
-            <strong>{formatBreakdownRate(breakdown.input)}</strong>
+            <strong>{formatContextCostRate(breakdown.input)}</strong>
           </span>
           <span className="composition-context-tooltip-row">
             <span>Cache writes</span>
-            <strong>{formatBreakdownRate(breakdown.cacheWrite)}</strong>
+            <strong>{formatContextCostRate(breakdown.cacheWrite)}</strong>
           </span>
           <span className="composition-context-tooltip-row">
             <span>Cache reads</span>
-            <strong>{formatBreakdownRate(breakdown.cacheRead)}</strong>
+            <strong>{formatContextCostRate(breakdown.cacheRead)}</strong>
           </span>
           <span className="composition-context-tooltip-row">
             <span>Output</span>
-            <strong>{formatBreakdownRate(breakdown.output)}</strong>
+            <strong>{formatContextCostRate(breakdown.output)}</strong>
           </span>
         </span>
       )}
@@ -253,7 +253,7 @@ function NewContextRate({ model, economics }: {
       }}
       onBlur={() => setFocused(false)}
     >
-      {formatRate(economics.costPer100kNewChars)}
+      {formatContextCostRate(economics.costPer100kNewChars)}
       {visible && createPortal(
         <NewContextRateTooltip
           id={id}

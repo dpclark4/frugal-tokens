@@ -207,6 +207,20 @@ snapshot[`dashboard endpoints aggregate imported sessions > activity overview 1`
           "excludedSessions": 0
         },
         "effectiveCostPerMillion": 1.664997048909256,
+        "contextEconomics": {
+          "costPer100kNewChars": 104.02679127725858,
+          "newChars": 13803,
+          "processedChars": 640415,
+          "replayMultiplier": 46.396797797580234,
+          "sessions": 2,
+          "calls": 181,
+          "costBreakdownPer100k": {
+            "input": 33.92610302108237,
+            "cacheWrite": 0,
+            "cacheRead": 59.086053756429756,
+            "output": 11.014634499746434
+          }
+        },
         "spendRank": 1,
         "tokenRank": 2,
         "selectedBySpend": true,
@@ -227,6 +241,20 @@ snapshot[`dashboard endpoints aggregate imported sessions > activity overview 1`
           "excludedSessions": 0
         },
         "effectiveCostPerMillion": 0.20026499981214502,
+        "contextEconomics": {
+          "costPer100kNewChars": 22.243648465209976,
+          "newChars": 22837,
+          "processedChars": 1183702,
+          "replayMultiplier": 51.83264001401235,
+          "sessions": 1,
+          "calls": 139,
+          "costBreakdownPer100k": {
+            "input": 3.393287209353241,
+            "cacheWrite": 0,
+            "cacheRead": 16.350168586066474,
+            "output": 2.5001926697902523
+          }
+        },
         "spendRank": 2,
         "tokenRank": 1,
         "selectedBySpend": true,
@@ -247,6 +275,20 @@ snapshot[`dashboard endpoints aggregate imported sessions > activity overview 1`
           "excludedSessions": 0
         },
         "effectiveCostPerMillion": 0.8168889895354103,
+        "contextEconomics": {
+          "costPer100kNewChars": 19.187743561030235,
+          "newChars": 893,
+          "processedChars": 7514,
+          "replayMultiplier": 8.414333706606943,
+          "sessions": 1,
+          "calls": 14,
+          "costBreakdownPer100k": {
+            "input": 4.323516237402017,
+            "cacheWrite": 12.490621500559909,
+            "cacheRead": 0.9172788353863383,
+            "output": 1.4563269876819709
+          }
+        },
         "spendRank": 3,
         "tokenRank": 3,
         "selectedBySpend": true,
@@ -267,6 +309,20 @@ snapshot[`dashboard endpoints aggregate imported sessions > activity overview 1`
           "excludedSessions": 0
         },
         "effectiveCostPerMillion": 0.8871610089133318,
+        "contextEconomics": {
+          "costPer100kNewChars": 18.68708388814913,
+          "newChars": 751,
+          "processedChars": 3524,
+          "replayMultiplier": 4.692410119840213,
+          "sessions": 1,
+          "calls": 9,
+          "costBreakdownPer100k": {
+            "input": 7.316910785619174,
+            "cacheWrite": 0,
+            "cacheRead": 9.800266311584553,
+            "output": 1.5699067909454063
+          }
+        },
         "spendRank": 4,
         "tokenRank": 4,
         "selectedBySpend": true,
@@ -287,6 +343,20 @@ snapshot[`dashboard endpoints aggregate imported sessions > activity overview 1`
           "excludedSessions": 0
         },
         "effectiveCostPerMillion": 1.363456221198157,
+        "contextEconomics": {
+          "costPer100kNewChars": 3.817677419354839,
+          "newChars": 775,
+          "processedChars": 775,
+          "replayMultiplier": 1,
+          "sessions": 1,
+          "calls": 1,
+          "costBreakdownPer100k": {
+            "input": 3.4490322580645163,
+            "cacheWrite": 0,
+            "cacheRead": 0.3550967741935484,
+            "output": 0.013548387096774195
+          }
+        },
         "spendRank": 5,
         "tokenRank": 5,
         "selectedBySpend": true,
@@ -2894,6 +2964,20 @@ snapshot[`dashboard endpoints aggregate imported sessions > Pi activity over 90 
           "excludedSessions": 0
         },
         "effectiveCostPerMillion": 1.664997048909256,
+        "contextEconomics": {
+          "costPer100kNewChars": 104.02679127725858,
+          "newChars": 13803,
+          "processedChars": 640415,
+          "replayMultiplier": 46.396797797580234,
+          "sessions": 2,
+          "calls": 181,
+          "costBreakdownPer100k": {
+            "input": 33.92610302108237,
+            "cacheWrite": 0,
+            "cacheRead": 59.086053756429756,
+            "output": 11.014634499746434
+          }
+        },
         "spendRank": 1,
         "tokenRank": 2,
         "selectedBySpend": true,
@@ -2914,6 +2998,20 @@ snapshot[`dashboard endpoints aggregate imported sessions > Pi activity over 90 
           "excludedSessions": 0
         },
         "effectiveCostPerMillion": 0.20026499981214502,
+        "contextEconomics": {
+          "costPer100kNewChars": 22.243648465209976,
+          "newChars": 22837,
+          "processedChars": 1183702,
+          "replayMultiplier": 51.83264001401235,
+          "sessions": 1,
+          "calls": 139,
+          "costBreakdownPer100k": {
+            "input": 3.393287209353241,
+            "cacheWrite": 0,
+            "cacheRead": 16.350168586066474,
+            "output": 2.5001926697902523
+          }
+        },
         "spendRank": 2,
         "tokenRank": 1,
         "selectedBySpend": true,
@@ -2934,6 +3032,20 @@ snapshot[`dashboard endpoints aggregate imported sessions > Pi activity over 90 
           "excludedSessions": 0
         },
         "effectiveCostPerMillion": 0.8168889895354103,
+        "contextEconomics": {
+          "costPer100kNewChars": 19.187743561030235,
+          "newChars": 893,
+          "processedChars": 7514,
+          "replayMultiplier": 8.414333706606943,
+          "sessions": 1,
+          "calls": 14,
+          "costBreakdownPer100k": {
+            "input": 4.323516237402017,
+            "cacheWrite": 12.490621500559909,
+            "cacheRead": 0.9172788353863383,
+            "output": 1.4563269876819709
+          }
+        },
         "spendRank": 3,
         "tokenRank": 3,
         "selectedBySpend": true,

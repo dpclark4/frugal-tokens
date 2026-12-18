@@ -557,3 +557,121 @@ test("rate card metadata distinguishes unsupported cacheWrite (undefined) from k
   strictEqual(result.get("gpt-6.3-astra")?.costBreakdownPer100k?.cacheWrite, 0);
   strictEqual(result.get("gpt-6.3-astra")?.calls, 1);
 });
+
+test("unknown/partial compactions and unmatched retained IDs leave active context untouched", () => {
+  const t0 = Date.UTC(2026, 7, 1, 12, 0, 0);
+  const turns: LineageTurnRow[] = [
+    {
+      id: 1,
+      conversationId: 60,
+      rootConversationId: 60,
+      parentTurnId: null,
+      sourceTurnId: "t1",
+      ordinal: 1,
+      startedAt: t0,
+      userChars: 10_000,
+    },
+    {
+      id: 2,
+      conversationId: 60,
+      rootConversationId: 60,
+      parentTurnId: 1,
+      sourceTurnId: "t2",
+      ordinal: 2,
+      startedAt: t0 + 1_000,
+      userChars: 5_000,
+    },
+    {
+      id: 3,
+      conversationId: 60,
+      rootConversationId: 60,
+      parentTurnId: 2,
+      sourceTurnId: "t3",
+      ordinal: 3,
+      startedAt: t0 + 2_000,
+      userChars: 5_000,
+    },
+  ];
+  const calls: LineageCallRow[] = [
+    {
+      id: 1,
+      conversationId: 60,
+      turnId: 1,
+      sourceCallId: "c1",
+      ordinal: 1,
+      callWithinTurn: 1,
+      provider: "openai",
+      model: "gpt-6.3-astra",
+      startedAt: t0,
+      reportedCost: 1,
+      computedCost: 1,
+      tokens: makeTokens({ uncachedInput: 125_000 }),
+      toolInputChars: 0,
+      toolOutputChars: 0,
+    },
+    {
+      id: 2,
+      conversationId: 60,
+      turnId: 2,
+      sourceCallId: "c2",
+      ordinal: 2,
+      callWithinTurn: 1,
+      provider: "openai",
+      model: "gpt-6.3-astra",
+      startedAt: t0 + 1_000,
+      reportedCost: 1,
+      computedCost: 1,
+      tokens: makeTokens({ uncachedInput: 125_000 }),
+      toolInputChars: 0,
+      toolOutputChars: 0,
+    },
+    {
+      id: 3,
+      conversationId: 60,
+      turnId: 3,
+      sourceCallId: "c3",
+      ordinal: 3,
+      callWithinTurn: 1,
+      provider: "openai",
+      model: "gpt-6.3-astra",
+      startedAt: t0 + 2_000,
+      reportedCost: 1,
+      computedCost: 1,
+      tokens: makeTokens({ uncachedInput: 125_000 }),
+      toolInputChars: 0,
+      toolOutputChars: 0,
+    },
+  ];
+  const compactions: LineageCompactionRow[] = [
+    // Unknown completeness with retainedItemCount: 0 must not wipe context
+    {
+      conversationId: 60,
+      affectedTurn: 2,
+      affectedCall: 1,
+      completeness: "unknown",
+      retainedItemCount: 0,
+      retainedSourceIds: [],
+    },
+    // Complete compaction whose retained IDs do not match any ActiveItem must not wipe context
+    {
+      conversationId: 60,
+      affectedTurn: 3,
+      affectedCall: 1,
+      completeness: "complete",
+      retainedItemCount: 3,
+      retainedSourceIds: ["unmatched-entry-1", "unmatched-entry-2"],
+    },
+  ];
+
+  const result = aggregateContextEconomics(
+    turns,
+    calls,
+    t0,
+    t0 + 10_000,
+    compactions,
+  );
+  const astra = result.get("gpt-6.3-astra")!;
+  strictEqual(astra.newChars, 20_000);
+  // Turn 1: 10K, Turn 2: 15K (untouched), Turn 3: 20K (untouched) => 45K
+  strictEqual(astra.processedChars, 45_000);
+});
