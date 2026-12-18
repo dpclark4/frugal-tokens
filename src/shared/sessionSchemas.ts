@@ -537,6 +537,23 @@ export const workRhythmDataSchema = z.object({
   days: z.record(z.string(), workRhythmDaySchema),
 });
 
+export const contextEconomicsSchema = z.object({
+  costPer100kNewChars: z.number().nonnegative().optional(),
+  newChars: z.number().int().nonnegative(),
+  processedChars: z.number().int().nonnegative(),
+  replayMultiplier: z.number().nonnegative().optional(),
+  sessions: z.number().int().nonnegative(),
+  calls: z.number().int().nonnegative(),
+  costBreakdownPer100k: z.object({
+    input: z.number().nonnegative(),
+    cacheWrite: z.number().nonnegative().optional(),
+    cacheRead: z.number().nonnegative(),
+    output: z.number().nonnegative(),
+  }).optional(),
+});
+
+export type ModelContextEconomics = z.infer<typeof contextEconomicsSchema>;
+
 const spendCompositionModelSchema = z.object({
   model: z.string(),
   provider: z.enum(modelProviderValues),
@@ -552,6 +569,7 @@ const spendCompositionModelSchema = z.object({
     sessions: z.number().int().nonnegative(),
     excludedSessions: z.number().int().nonnegative(),
   }).optional(),
+  contextEconomics: contextEconomicsSchema.optional(),
   spendRank: z.number().int().positive(),
   tokenRank: z.number().int().positive(),
   selectedBySpend: z.boolean(),

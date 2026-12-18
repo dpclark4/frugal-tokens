@@ -627,6 +627,15 @@ app.get("/api/activity-overview", (context) => {
   );
   const cacheMissDuration = performance.now() - cacheMissStartedAt;
   databaseTimings.set("cache-misses", cacheMissDuration);
+  const contextEconomicsStartedAt = performance.now();
+  const contextEconomics = readRepository.summarizeContextEconomics(
+    start,
+    end,
+    selectedHarness,
+  );
+  const contextEconomicsDuration = performance.now() -
+    contextEconomicsStartedAt;
+  databaseTimings.set("context-economics", contextEconomicsDuration);
   const aggregationTimings = new Map<string, number>();
   const aggregationStartedAt = performance.now();
   const overview = aggregateActivityOverview(
@@ -635,9 +644,11 @@ app.get("/api/activity-overview", (context) => {
     end,
     spendAtMissCalls,
     (name, duration) => aggregationTimings.set(name, duration),
+    contextEconomics,
   );
   const aggregationDuration = performance.now() - aggregationStartedAt;
-  const databaseDuration = loadDuration + cacheMissDuration;
+  const databaseDuration = loadDuration + cacheMissDuration +
+    contextEconomicsDuration;
   const totalDuration = performance.now() - requestStartedAt;
   const detailTimingHeader = [
     ...databaseTimings.entries(),

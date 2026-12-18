@@ -1,4 +1,5 @@
 import type { DatabaseSync } from "node:sqlite";
+import { z } from "zod";
 import {
   jsonObjectSchema,
   jsonStringValue,
@@ -7,6 +8,7 @@ import {
 import {
   type ContextEvent,
   type ModelCall,
+  type ModelContextEconomics,
   type SessionDetail,
   sessionDetailSchema,
   sessionListItemSchema,
@@ -15,6 +17,12 @@ import {
 } from "../shared/sessionSchemas.ts";
 import type { ReasoningSettingImport } from "./conversationImportTypes.ts";
 import type { CacheMissRecord } from "./cacheAnalysis.ts";
+import {
+  aggregateContextEconomics,
+  type LineageCallRow,
+  type LineageCompactionRow,
+  type LineageTurnRow,
+} from "./contextEconomics.ts";
 
 export type StoredCacheMiss = CacheMissRecord & {
   harness: Harness;
@@ -747,6 +755,238 @@ export class ConversationRepository {
       if (row.cause !== null) miss.cause = row.cause;
       return miss;
     });
+  }
+
+  summarizeContextEconomics(
+    start: number,
+    end: number,
+    harness?: Harness,
+  ): Map<string, ModelContextEconomics> {
+    type ScopedConversationRow = {
+      conversation_id: number;
+      root_id: number;
+    };
+    // SAFETY: The static SQL projection and migrated schema define this row contract.
+    const scoped = this.db.prepare(`
+      WITH RECURSIVE tree(conversation_id, root_id) AS (
+        SELECT c.id, c.id FROM conversations c
+        WHERE NOT EXISTS (
+          SELECT 1 FROM conversation_subagent_launches launch
+          WHERE launch.child_conversation_id = c.id
+        )
+        UNION ALL
+        SELECT launch.child_conversation_id, tree.root_id
+        FROM conversation_subagent_launches launch
+        JOIN tree ON tree.conversation_id = launch.parent_conversation_id
+      )
+      SELECT DISTINCT tree.conversation_id, tree.root_id
+      FROM tree
+      JOIN conversations root ON root.id = tree.root_id
+      JOIN sources so ON so.id = root.source_id
+      JOIN conversation_turns turn
+        ON turn.conversation_id = tree.conversation_id
+      WHERE turn.started_at >= ? AND turn.started_at <= ?
+        AND (? IS NULL OR so.harness = ?)
+    `).all(
+      start,
+      end,
+      harness ?? null,
+      harness ?? null,
+    ) as ScopedConversationRow[];
+    if (scoped.length === 0) return new Map();
+
+    const rootByConversation = new Map(
+      scoped.map((row) => [row.conversation_id, row.root_id]),
+    );
+    const conversationIDs = [...rootByConversation.keys()];
+    const placeholders = conversationIDs.map(() => "?").join(", ");
+
+    type TurnRow = {
+      id: number;
+      conversation_id: number;
+      parent_turn_id: number | null;
+      source_turn_id: string | null;
+      ordinal: number;
+      started_at: number;
+      user_chars: number;
+    };
+    // SAFETY: The static SQL projection and migrated schema define this row contract.
+    const turnRows = this.db.prepare(`
+      SELECT turn.id, turn.conversation_id, turn.parent_turn_id,
+        turn.source_turn_id, turn.ordinal, turn.started_at,
+        COALESCE(user_text.user_chars, 0) AS user_chars
+      FROM conversation_turns turn
+      LEFT JOIN (
+        SELECT entry.turn_id,
+          SUM(COALESCE(entry.original_length, LENGTH(entry.content_preview), 0))
+            AS user_chars
+        FROM conversation_entries entry
+        WHERE entry.conversation_id IN (${placeholders})
+          AND entry.role = 'user'
+          AND COALESCE(entry.content_kind, entry.kind) = 'text'
+          AND entry.producer_model_call_id IS NULL
+          AND entry.producer_tool_event_id IS NULL
+        GROUP BY entry.turn_id
+      ) user_text ON user_text.turn_id = turn.id
+      WHERE turn.conversation_id IN (${placeholders})
+      ORDER BY turn.conversation_id, turn.ordinal, turn.id
+    `).all(...conversationIDs, ...conversationIDs) as TurnRow[];
+
+    type CallRow = {
+      id: number;
+      conversation_id: number;
+      turn_id: number;
+      source_call_id: string | null;
+      ordinal: number;
+      call_within_turn: number | null;
+      provider: string;
+      model: string;
+      started_at: number;
+      reported_cost: number | null;
+      computed_cost: number | null;
+      uncached_input_tokens: number;
+      cache_read_tokens: number;
+      cache_write_tokens: number | null;
+      cache_write_5m_tokens: number | null;
+      cache_write_1h_tokens: number | null;
+      fresh_prompt_tokens: number;
+      output_tokens: number;
+      reasoning_tokens: number;
+      processed_tokens: number;
+      tool_in_chars: number;
+      tool_out_chars: number;
+    };
+    // SAFETY: The static SQL projection and migrated schema define this row contract.
+    const callRows = this.db.prepare(`
+      SELECT call.id, call.conversation_id, call.turn_id, call.source_call_id,
+        call.ordinal, call.call_within_turn, call.provider, call.model,
+        call.started_at, call.reported_cost, call.computed_cost,
+        call.uncached_input_tokens, call.cache_read_tokens,
+        call.cache_write_tokens, call.cache_write_5m_tokens,
+        call.cache_write_1h_tokens, call.fresh_prompt_tokens,
+        call.output_tokens, call.reasoning_tokens, call.processed_tokens,
+        COALESCE(tool_chars.tool_in_chars, 0) AS tool_in_chars,
+        COALESCE(tool_chars.tool_out_chars, 0) AS tool_out_chars
+      FROM conversation_model_calls call
+      LEFT JOIN (
+        SELECT tool.model_call_id,
+          SUM(COALESCE(tool.input_original_length, LENGTH(tool.input_preview), 0))
+            AS tool_in_chars,
+          SUM(COALESCE(tool.output_original_length, LENGTH(tool.output_preview), 0))
+            AS tool_out_chars
+        FROM conversation_tool_events tool
+        JOIN conversation_model_calls owner
+          ON owner.id = tool.model_call_id
+        WHERE owner.conversation_id IN (${placeholders})
+        GROUP BY tool.model_call_id
+      ) tool_chars ON tool_chars.model_call_id = call.id
+      WHERE call.conversation_id IN (${placeholders})
+        AND call.turn_id IS NOT NULL
+        AND COALESCE(call.source_call_id, '') NOT LIKE 'context-operation:%'
+        AND COALESCE(call.source_call_id, '') NOT LIKE 'unmeasured:%'
+      ORDER BY call.conversation_id, call.turn_id,
+        COALESCE(call.call_within_turn, call.ordinal), call.ordinal, call.id
+    `).all(...conversationIDs, ...conversationIDs) as CallRow[];
+
+    type ContextEventRow = {
+      conversation_id: number;
+      native_metadata_json: string | null;
+    };
+    // SAFETY: The static SQL projection and migrated schema define this row contract.
+    const eventRows = this.db.prepare(`
+      SELECT conversation_id, native_metadata_json
+      FROM conversation_entries
+      WHERE conversation_id IN (${placeholders})
+        AND kind = 'context-event'
+        AND native_metadata_json IS NOT NULL
+      ORDER BY conversation_id, id
+    `).all(...conversationIDs) as ContextEventRow[];
+
+    const compactionMetadataSchema = z.object({
+      type: z.literal("compaction"),
+      affectedCall: z.object({
+        turn: z.number(),
+        call: z.number(),
+      }),
+      compaction: z.object({
+        checkpointCompleteness: z.enum([
+          "complete",
+          "partial",
+          "summary-only",
+          "unknown",
+        ]),
+        retainedItemCount: z.number().optional(),
+        nativeMetadata: z.object({
+          firstKeptEntryID: z.string().optional(),
+          tailStartID: z.string().optional(),
+        }).optional(),
+        checkpointItems: z.array(z.object({
+          kind: z.string().optional(),
+          sourceEntryID: z.string().optional(),
+        })).optional(),
+      }),
+    });
+
+    const lineageCompactions: LineageCompactionRow[] = [];
+    for (const row of eventRows) {
+      if (!row.native_metadata_json) continue;
+      const parsed = compactionMetadataSchema.safeParse(
+        JSON.parse(row.native_metadata_json),
+      );
+      if (!parsed.success) continue;
+      const { affectedCall, compaction } = parsed.data;
+      const boundarySourceId = compaction.nativeMetadata?.firstKeptEntryID ??
+        compaction.nativeMetadata?.tailStartID;
+      const retainedSourceIds = (compaction.checkpointItems ?? [])
+        .filter((item) => item.kind !== "summary")
+        .flatMap((item) =>
+          item.sourceEntryID === undefined ? [] : [item.sourceEntryID]
+        );
+      lineageCompactions.push({
+        conversationId: row.conversation_id,
+        affectedTurn: affectedCall.turn,
+        affectedCall: affectedCall.call,
+        completeness: compaction.checkpointCompleteness,
+        retainedItemCount: compaction.retainedItemCount,
+        boundarySourceId,
+        retainedSourceIds,
+      });
+    }
+
+    const lineageTurns: LineageTurnRow[] = turnRows.map((row) => ({
+      id: row.id,
+      conversationId: row.conversation_id,
+      rootConversationId: rootByConversation.get(row.conversation_id) ??
+        row.conversation_id,
+      parentTurnId: row.parent_turn_id,
+      sourceTurnId: row.source_turn_id,
+      ordinal: row.ordinal,
+      startedAt: row.started_at,
+      userChars: Number(row.user_chars),
+    }));
+    const lineageCalls: LineageCallRow[] = callRows.map((row) => ({
+      id: row.id,
+      conversationId: row.conversation_id,
+      turnId: row.turn_id,
+      sourceCallId: row.source_call_id,
+      ordinal: row.ordinal,
+      callWithinTurn: row.call_within_turn,
+      provider: row.provider,
+      model: row.model,
+      startedAt: row.started_at,
+      reportedCost: row.reported_cost,
+      computedCost: row.computed_cost,
+      tokens: tokens(row),
+      toolInputChars: Number(row.tool_in_chars),
+      toolOutputChars: Number(row.tool_out_chars),
+    }));
+    return aggregateContextEconomics(
+      lineageTurns,
+      lineageCalls,
+      start,
+      end,
+      lineageCompactions,
+    );
   }
 
   listOverviewRollups(
