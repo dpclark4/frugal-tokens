@@ -18,6 +18,16 @@ export const currency = new Intl.NumberFormat("en-US", {
   currency: "USD",
   maximumFractionDigits: 2,
 });
+const wholeCurrency = new Intl.NumberFormat("en-US", {
+  style: "currency",
+  currency: "USD",
+  maximumFractionDigits: 0,
+});
+export function formatSummaryCurrency(amount: number): string {
+  return Math.abs(amount) >= 1_000
+    ? wholeCurrency.format(amount)
+    : currency.format(amount);
+}
 export function formatCacheMissCost(cost: number | undefined): string {
   if (cost === undefined) return "N/A";
   if (cost > 0 && cost < 0.01) return "<$0.01";
