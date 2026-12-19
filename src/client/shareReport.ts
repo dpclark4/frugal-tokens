@@ -86,6 +86,8 @@ function harnessLabel(harness: string) {
       return "Pi";
     case "cursor":
       return "Cursor";
+    case "amp":
+      return "Amp";
     default:
       return harness;
   }

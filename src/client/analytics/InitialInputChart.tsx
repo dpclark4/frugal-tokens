@@ -31,6 +31,7 @@ const harnesses: Array<{
   { value: "opencode", label: "OpenCode", color: "#466244" },
   { value: "pi", label: "Pi", color: "#786578" },
   { value: "cursor", label: "Cursor", color: "#7b746a" },
+  { value: "amp", label: "Amp", color: "#c4532a" },
 ];
 const compact = new Intl.NumberFormat("en-US", {
   notation: "compact",

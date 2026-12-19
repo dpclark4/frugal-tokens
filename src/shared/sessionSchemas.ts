@@ -8,6 +8,7 @@ export const harnessSchema = z.enum([
   "pi",
   "codex",
   "cursor",
+  "amp",
 ]);
 
 export const harnessesResponseSchema = z.object({

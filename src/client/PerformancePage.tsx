@@ -575,6 +575,7 @@ function harnessSelection(value: string): HarnessSelection {
     case "pi":
     case "codex":
     case "cursor":
+    case "amp":
       return value;
     default:
       return "all";

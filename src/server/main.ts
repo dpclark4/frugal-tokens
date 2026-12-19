@@ -52,6 +52,7 @@ import { createTitleWorker } from "./titleWorker.ts";
 import { syncClaudeCodeSessions } from "./claudeCodeImporter.ts";
 import { syncOpenCodeSessions } from "./openCodeImporter.ts";
 import { syncCursorAgentSessions } from "./cursorAgentRepository.ts";
+import { syncAmpSessions } from "./ampImporter.ts";
 import {
   generateMissingSessionTitles,
   setTitleGenerationEnabled,
@@ -116,6 +117,14 @@ const cursorDirectory = configuredPath(
   "directory",
   (path) => path,
 );
+const ampCliPath = (() => {
+  const configured = process.env.AMP_CLI_PATH?.trim();
+  if (!configured) {
+    console.warn("[config] amp disabled: AMP_CLI_PATH is not set");
+    return undefined;
+  }
+  return configured;
+})();
 const cursorCapturePath = (() => {
   const explicit = process.env.CURSOR_SSE_CAPTURE_PATH;
   if (explicit) return expandHomePath(explicit);
@@ -143,7 +152,14 @@ const conversationWriteRepository = new ConversationWriteRepository(
   archiveDatabase,
 );
 const readRepository = new ConversationRepository(archiveDatabase);
-const harnesses = ["opencode", "claude-code", "pi", "codex", "cursor"] as const;
+const harnesses = [
+  "opencode",
+  "claude-code",
+  "pi",
+  "codex",
+  "cursor",
+  "amp",
+] as const;
 
 function isHarness(value: string): value is SessionSummary["harness"] {
   return harnesses.some((harness) => harness === value);
@@ -292,6 +308,17 @@ async function syncSources() {
         syncCursorAgentSessions(
           cursorDirectory,
           cursorCapturePath,
+          sourceArtifactRepository,
+          conversationWriteRepository,
+        ),
+    );
+  }
+  if (ampCliPath) {
+    await runSync(
+      "amp",
+      () =>
+        syncAmpSessions(
+          ampCliPath,
           sourceArtifactRepository,
           conversationWriteRepository,
         ),
@@ -770,7 +797,7 @@ app.get("/api/overview", (context) => {
     new Date().setHours(0, 0, 0, 0) - (range - 1) * 86_400_000,
   ).getTime();
   const end = Date.now();
-  const coverage = harness === "pi" || harness === "codex"
+  const coverage = harness === "pi" || harness === "codex" || harness === "amp"
     ? "none"
     : harness === "all"
     ? "partial"
@@ -861,7 +888,8 @@ app.get("/api/usage", (context) => {
   );
   const databaseDuration = performance.now() - sourceStartedAt;
 
-  const subagentCoverage = harness === "pi" || harness === "codex"
+  const subagentCoverage = harness === "pi" || harness === "codex" ||
+      harness === "amp"
     ? "none"
     : harness === "all"
     ? "partial"

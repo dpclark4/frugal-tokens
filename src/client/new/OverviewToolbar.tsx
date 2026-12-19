@@ -7,6 +7,7 @@ import "./OverviewToolbar.css";
 export type OverviewRange = 30 | 90 | "all";
 export type OverviewHarness =
   | "all"
+  | "amp"
   | "claude-code"
   | "opencode"
   | "pi"

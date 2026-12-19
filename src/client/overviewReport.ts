@@ -51,6 +51,8 @@ function harnessLabel(harness: string) {
       return "OpenCode";
     case "pi":
       return "Pi";
+    case "amp":
+      return "Amp";
     default:
       return harness;
   }

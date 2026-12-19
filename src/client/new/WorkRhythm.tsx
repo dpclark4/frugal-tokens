@@ -367,6 +367,7 @@ function CompactCalendar({ data, selectedDate, onSelect }: {
 }
 
 const harnessNames = {
+  amp: "Amp",
   "claude-code": "Claude Code",
   codex: "Codex",
   cursor: "Cursor",
