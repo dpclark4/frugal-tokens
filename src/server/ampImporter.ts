@@ -439,6 +439,7 @@ export async function syncAmpSessions(
   }
 
   const writtenIDs = new Set<string>();
+  const deferredIDs = new Set<string>();
   const processedRoots = new Set<string>();
   for (const dirtyID of dirtyIDs) {
     const rootID = rootOfThread(dirtyID, parentByChild);
@@ -459,6 +460,20 @@ export async function syncAmpSessions(
       if (exported !== undefined) {
         treeExports.push(exported);
       }
+    }
+    if (treeIDs.some((memberID) => failedIDs.has(memberID))) {
+      for (const memberID of treeIDs) {
+        if (failedIDs.has(memberID)) continue;
+        deferredIDs.add(memberID);
+        repository.recordUnchangedArtifact(
+          sourceID,
+          memberID,
+          `thread:${memberID}`,
+          observedAt,
+        );
+        skipped++;
+      }
+      continue;
     }
     if (treeExports.length === 0) continue;
 
@@ -539,7 +554,9 @@ export async function syncAmpSessions(
   }
 
   for (const id of skippedIDs) {
-    if (writtenIDs.has(id) || failedIDs.has(id)) continue;
+    if (writtenIDs.has(id) || failedIDs.has(id) || deferredIDs.has(id)) {
+      continue;
+    }
     repository.recordUnchangedArtifact(
       sourceID,
       id,
@@ -550,7 +567,9 @@ export async function syncAmpSessions(
   }
 
   for (const [id, entry] of exportsByID) {
-    if (writtenIDs.has(id) || failedIDs.has(id)) continue;
+    if (writtenIDs.has(id) || failedIDs.has(id) || deferredIDs.has(id)) {
+      continue;
+    }
     repository.recordUnchangedArtifact(
       sourceID,
       id,

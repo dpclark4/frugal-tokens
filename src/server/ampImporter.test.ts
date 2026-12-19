@@ -1013,4 +1013,157 @@ describe("syncAmpSessions", () => {
     strictEqual(refreshed.subagents[0].id, "T-amp-child");
     strictEqual(refreshed.subagents[0].tokens.output, 500);
   });
+
+  it("defers partial tree rewrites when a parent export fails so children are not detached or double-counted", async () => {
+    const db = createTestArchiveDatabase();
+    const artifacts = new SourceArtifactRepository(db);
+    const writes = new ConversationWriteRepository(db);
+    const reads = new ConversationRepository(db);
+    const browser = new SessionBrowserRepository(db);
+
+    const parentTime = "2026-11-19T16:10:00.000Z";
+    let childTime = "2026-11-19T16:08:00.000Z";
+    let childOutput = 500;
+    let failParentExport = false;
+
+    const parentJSON = JSON.stringify({
+      id: "T-amp-parent-fail",
+      title: "Parent thread",
+      created: Date.parse("2026-11-19T16:00:00.000Z"),
+      updatedAt: parentTime,
+      meta: {
+        lastKnownAgentState: { state: "idle" },
+        threadModel: { model: "google-vertex/gemini-4-neon" },
+      },
+      messages: [
+        {
+          role: "user",
+          protocolMessageID: "M-pf-u1",
+          createdAt: "2026-11-19T16:00:00.000Z",
+          content: [{ type: "text", text: "Spawn child" }],
+        },
+        {
+          role: "assistant",
+          protocolMessageID: "M-pf-a1",
+          createdAt: "2026-11-19T16:01:00.000Z",
+          usage: {
+            model: "gemini-4-neon",
+            timestamp: "2026-11-19T16:01:00.000Z",
+            inputTokens: 0,
+            outputTokens: 200,
+            cacheReadInputTokens: 0,
+            cacheCreationInputTokens: 20_000,
+          },
+          content: [{
+            type: "tool_use",
+            id: "TU-pf-1",
+            name: "create_thread",
+            input: { title: "Child" },
+          }],
+        },
+        {
+          role: "user",
+          protocolMessageID: "M-pf-u2",
+          createdAt: "2026-11-19T16:01:02.000Z",
+          content: [{
+            type: "tool_result",
+            toolUseID: "TU-pf-1",
+            run: { status: "done", result: { threadID: "T-amp-child-fail" } },
+          }],
+        },
+      ],
+    });
+
+    const buildChild = () =>
+      JSON.stringify({
+        id: "T-amp-child-fail",
+        title: "Child",
+        created: Date.parse("2026-11-19T16:01:03.000Z"),
+        updatedAt: childTime,
+        meta: {
+          lastKnownAgentState: { state: "idle" },
+          threadModel: { model: "anthropic/claude-opus-5-5" },
+        },
+        messages: [
+          {
+            role: "user",
+            protocolMessageID: "M-cf-u1",
+            createdAt: "2026-11-19T16:01:03.000Z",
+            meta: {
+              fromExecutorThreadID: "T-amp-parent-fail",
+              fromToolUseID: "TU-pf-1",
+            },
+            content: [{ type: "text", text: "Review" }],
+          },
+          {
+            role: "assistant",
+            protocolMessageID: "M-cf-a1",
+            createdAt: "2026-11-19T16:02:00.000Z",
+            usage: {
+              model: "claude-opus-5-5",
+              timestamp: "2026-11-19T16:02:00.000Z",
+              inputTokens: 4,
+              outputTokens: childOutput,
+              cacheReadInputTokens: 0,
+              cacheCreationInputTokens: 30_000,
+            },
+            content: [{ type: "text", text: "Done." }],
+          },
+        ],
+      });
+
+    const client: AmpCliClient = {
+      listThreads: async () => [
+        {
+          id: "T-amp-parent-fail",
+          title: "Parent thread",
+          updated: parentTime,
+          messageCount: 1,
+        },
+        {
+          id: "T-amp-child-fail",
+          title: "Child",
+          updated: childTime,
+          messageCount: 1,
+        },
+      ],
+      exportThread: async (id) => {
+        if (id === "T-amp-parent-fail") {
+          if (failParentExport) throw new Error("transient timeout");
+          return parentJSON;
+        }
+        return buildChild();
+      },
+    };
+
+    const first = await syncAmpSessions("amp", artifacts, writes, client);
+    strictEqual(first.imported, 2);
+
+    // Child updates while parent hits a transient export error: child stays linked
+    // under parent rather than detaching into a second root row.
+    childTime = "2026-11-19T16:12:00.000Z";
+    childOutput = 900;
+    failParentExport = true;
+    const second = await syncAmpSessions("amp", artifacts, writes, client);
+    strictEqual(second.failed, 1);
+    strictEqual(second.imported, 0);
+    deepStrictEqual(
+      browser.listSessions(1, 20, "amp").items.map((item) => item.id),
+      ["T-amp-parent-fail"],
+    );
+    strictEqual(
+      reads.getSession("amp", "T-amp-parent-fail")?.subagents[0]?.tokens.output,
+      500,
+    );
+
+    // Next sync succeeds and re-imports both parent (clearing lastError) and updated child.
+    failParentExport = false;
+    const third = await syncAmpSessions("amp", artifacts, writes, client);
+    strictEqual(third.failed, 0);
+    strictEqual(third.imported, 2);
+    strictEqual(
+      reads.getSession("amp", "T-amp-parent-fail")?.subagents[0]?.tokens.output,
+      900,
+    );
+  });
 });
