@@ -1166,4 +1166,75 @@ describe("syncAmpSessions", () => {
       900,
     );
   });
+
+  it("exports threads concurrently and streams standalone writes progressively", async () => {
+    const db = createTestArchiveDatabase();
+    const artifacts = new SourceArtifactRepository(db);
+    const writes = new ConversationWriteRepository(db);
+    const reads = new ConversationRepository(db);
+    const browser = new SessionBrowserRepository(db);
+
+    const ids = [
+      "T-amp-conc-1",
+      "T-amp-conc-2",
+      "T-amp-conc-3",
+      "T-amp-conc-4",
+    ];
+    let inFlight = 0;
+    let peakInFlight = 0;
+    let progressCalls = 0;
+    const exportedCount = new Map<string, number>();
+
+    const client: AmpCliClient = {
+      listThreads: async () => [
+        ...ids.map((id) => ({
+          id,
+          title: id,
+          updated: "2026-11-19T16:05:00.000Z",
+          messageCount: 2,
+        })),
+        {
+          id: "T-amp-conc-child",
+          title: "Child of conc-1",
+          updated: "2026-11-19T16:06:00.000Z",
+          messageCount: 2,
+        },
+      ],
+      exportThread: async (threadID) => {
+        exportedCount.set(threadID, (exportedCount.get(threadID) ?? 0) + 1);
+        inFlight++;
+        peakInFlight = Math.max(peakInFlight, inFlight);
+        await new Promise((resolve) =>
+          setTimeout(resolve, threadID === "T-amp-conc-child" ? 25 : 5)
+        );
+        inFlight--;
+        if (threadID === "T-amp-conc-child") {
+          const base = JSON.parse(sampleThreadJSON({ id: threadID }));
+          base.messages[0].meta = { fromExecutorThreadID: "T-amp-conc-1" };
+          return JSON.stringify(base);
+        }
+        return sampleThreadJSON({ id: threadID, title: threadID });
+      },
+    };
+
+    const result = await syncAmpSessions(
+      "amp",
+      artifacts,
+      writes,
+      client,
+      () => {
+        progressCalls++;
+      },
+    );
+
+    ok(peakInFlight > 1, `expected concurrent exports, got ${peakInFlight}`);
+    ok(progressCalls > 0, "expected progress callbacks during sync");
+    strictEqual(result.imported, 5);
+    strictEqual(result.failed, 0);
+    strictEqual(
+      reads.getSession("amp", "T-amp-conc-1")?.subagents[0]?.id,
+      "T-amp-conc-child",
+    );
+    strictEqual(browser.listSessions(1, 20, "amp").items.length, 4);
+  });
 });

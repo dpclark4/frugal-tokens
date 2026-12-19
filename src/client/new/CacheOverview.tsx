@@ -1,7 +1,12 @@
 import { useEffect, useState } from "react";
 import type { TtlMissMetrics } from "../../shared/sessionSchemas.ts";
 import { getCacheMissOverview } from "../api.ts";
-import { currency, decimal, integer } from "./formatters.ts";
+import {
+  currency,
+  decimal,
+  formatSummaryCurrency,
+  integer,
+} from "./formatters.ts";
 import "./CacheOverview.css";
 
 type CacheOverviewProps = {
@@ -30,7 +35,9 @@ function CacheSummary({ metrics }: { metrics: TtlMissMetrics }) {
         title="Estimated input cost attributed to lost cache reuse at calls classified as cache misses."
       >
         <span>Attributed cost</span>
-        <strong>{currency.format(metrics.combined.attributedCost)}</strong>
+        <strong>
+          {formatSummaryCurrency(metrics.combined.attributedCost)}
+        </strong>
       </div>
       <div className="cache-summary-metric">
         <span>Misses</span>

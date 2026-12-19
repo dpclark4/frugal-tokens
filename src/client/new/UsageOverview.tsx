@@ -1,5 +1,11 @@
 import type { ActivityOverviewResponse } from "../../shared/sessionSchemas.ts";
-import { compact, currency, decimal, integer } from "./formatters.ts";
+import {
+  compact,
+  currency,
+  decimal,
+  formatSummaryCurrency,
+  integer,
+} from "./formatters.ts";
 import "./UsageOverview.css";
 
 type MetricProps = {
@@ -41,7 +47,7 @@ export function UsageOverview({ data }: { data?: ActivityOverviewResponse }) {
       <div className="usage-metric-grid">
         <Metric
           label="Priced spend"
-          value={summary ? currency.format(summary.spend) : "—"}
+          value={summary ? formatSummaryCurrency(summary.spend) : "—"}
           tier="primary"
         />
         <Metric
@@ -70,7 +76,9 @@ export function UsageOverview({ data }: { data?: ActivityOverviewResponse }) {
         />
         <Metric
           label="Attributed miss cost"
-          value={summary ? currency.format(summary.spendAtMissCalls) : "—"}
+          value={summary
+            ? formatSummaryCurrency(summary.spendAtMissCalls)
+            : "—"}
           title="Estimated input cost attributed to lost cache reuse at calls classified as cache misses."
           secondary={summary
             ? `${share(summary.spendAtMissCalls, summary.spend)} of spend`
@@ -79,7 +87,7 @@ export function UsageOverview({ data }: { data?: ActivityOverviewResponse }) {
         />
         <Metric
           label="Subagent spend"
-          value={summary ? currency.format(summary.subagentSpend) : "—"}
+          value={summary ? formatSummaryCurrency(summary.subagentSpend) : "—"}
           secondary={summary
             ? `${share(summary.subagentSpend, summary.spend)} of spend`
             : "Loading…"}

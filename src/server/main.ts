@@ -321,6 +321,8 @@ async function syncSources() {
           ampCliPath,
           sourceArtifactRepository,
           conversationWriteRepository,
+          undefined,
+          () => apiResponseCache.clear(),
         ),
     );
   }

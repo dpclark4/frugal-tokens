@@ -23,9 +23,10 @@ const parserVersion = "amp-conversation-8";
 const projectionName = "conversation";
 const ampSourceLocation = "amp-cli";
 const listPageSize = 100;
-const maxBufferBytes = 64 * 1024 * 1024;
+const maxBufferBytes = 512 * 1024 * 1024;
 const listTimeoutMs = 30_000;
-const exportTimeoutMs = 60_000;
+const exportTimeoutMs = 180_000;
+const exportConcurrency = 6;
 // Seal list-level change hints only after an exported thread is idle and has
 // had no updates for this window, because `amp threads list` only tracks user
 // messages rather than streaming assistant turns.
@@ -161,11 +162,31 @@ function currentProjection(
 
 type ExportedAmpThread = {
   item: AmpThreadListItem;
-  parsed: AmpThreadExport;
+  normalized: LinearConversationImport;
+  parentLink: ReturnType<typeof ampThreadParentLink>;
   checkpoint: ProjectionCheckpoint;
   contentChecksum: string;
   previous: ProjectionCheckpoint | undefined;
 };
+
+async function runConcurrent<T>(
+  items: readonly T[],
+  concurrency: number,
+  worker: (item: T) => Promise<void>,
+) {
+  if (items.length === 0) return;
+  let nextIndex = 0;
+  const workerCount = Math.min(concurrency, items.length);
+  await Promise.all(
+    Array.from({ length: workerCount }, async () => {
+      while (true) {
+        const index = nextIndex++;
+        if (index >= items.length) return;
+        await worker(items[index]!);
+      }
+    }),
+  );
+}
 
 function addChildEdge(
   parentByChild: Map<string, string>,
@@ -249,6 +270,7 @@ export async function syncAmpSessions(
   repository: SourceArtifactRepository,
   conversations: ConversationWriteRepository,
   client: AmpCliClient = createAmpCliClient(cliPath),
+  onProgress?: () => void,
 ) {
   const observedAt = Date.now();
   const sourceID = repository.ensureSource(
@@ -323,10 +345,12 @@ export async function syncAmpSessions(
   const skippedIDs = new Set<string>();
   const failedIDs = new Set<string>();
   const dirtyIDs = new Set<string>();
+  const writtenIDs = new Set<string>();
 
   const exportCandidate = async (
     item: AmpThreadListItem,
     previous: ProjectionCheckpoint | undefined,
+    options?: { keepInMemory?: boolean },
   ): Promise<ExportedAmpThread | undefined> => {
     const artifactPath = `thread:${item.id}`;
     const changeHint = listChangeHint(item);
@@ -355,10 +379,9 @@ export async function syncAmpSessions(
       normalizeDuration += performance.now() - parseStartedAt;
 
       const parentLink = ampThreadParentLink(parsed);
-      if (
-        parentLink !== undefined &&
-        candidateByID.has(parentLink.parentExternalID)
-      ) {
+      const hasKnownParent = parentLink !== undefined &&
+        candidateByID.has(parentLink.parentExternalID);
+      if (hasKnownParent) {
         addChildEdge(
           parentByChild,
           childrenByParent,
@@ -366,15 +389,66 @@ export async function syncAmpSessions(
           item.id,
         );
       }
-      for (const childID of ampThreadSpawnedChildIDs(parsed)) {
-        if (candidateByID.has(childID)) {
-          addChildEdge(parentByChild, childrenByParent, item.id, childID);
+      const spawnedChildIDs = ampThreadSpawnedChildIDs(parsed).filter((
+        childID,
+      ) => candidateByID.has(childID));
+      for (const childID of spawnedChildIDs) {
+        addChildEdge(parentByChild, childrenByParent, item.id, childID);
+      }
+
+      const normalized = normalizeAmpThread({
+        thread: parsed,
+        sourceID,
+        observedAt,
+        checkpoint,
+      });
+
+      const isTreeCandidate = options?.keepInMemory === true ||
+        hasKnownParent ||
+        spawnedChildIDs.length > 0 ||
+        parentByChild.has(item.id) ||
+        childrenByParent.has(item.id);
+
+      if (!isTreeCandidate) {
+        normalized.parentExternalID = undefined;
+        const archiveWriteStartedAt = performance.now();
+        if (!currentProjection(previous, contentChecksum)) {
+          repository.recordUnchangedArtifact(
+            sourceID,
+            item.id,
+            artifactPath,
+            observedAt,
+          );
+          conversations.replaceLinearConversationTree([normalized]);
+          repository.recordProjectionCheckpoint(
+            sourceID,
+            item.id,
+            projectionName,
+            checkpoint,
+          );
+          writtenIDs.add(item.id);
+          imported++;
+          onProgress?.();
+        } else {
+          repository.recordUnchangedArtifact(
+            sourceID,
+            item.id,
+            artifactPath,
+            observedAt,
+            checkpoint,
+            projectionName,
+          );
+          writtenIDs.add(item.id);
+          skipped++;
         }
+        archiveWriteDuration += performance.now() - archiveWriteStartedAt;
+        return undefined;
       }
 
       const exported: ExportedAmpThread = {
         item,
-        parsed,
+        normalized,
+        parentLink,
         checkpoint,
         contentChecksum,
         previous,
@@ -384,8 +458,9 @@ export async function syncAmpSessions(
     } catch (error) {
       const failure = artifactImportFailure(error);
       console.warn(
-        `[sync] harness=amp thread=${item.id} projection=${projectionName} failed`,
-        error,
+        `[sync] harness=amp thread=${item.id} projection=${projectionName} failed: ${
+          error instanceof Error ? error.message : String(error)
+        }`,
       );
       repository.recordArtifactError(
         sourceID,
@@ -400,6 +475,11 @@ export async function syncAmpSessions(
       return undefined;
     }
   };
+
+  const toExport: Array<{
+    item: AmpThreadListItem;
+    previous: ProjectionCheckpoint | undefined;
+  }> = [];
 
   for (const item of candidates) {
     const changeHint = listChangeHint(item);
@@ -426,7 +506,29 @@ export async function syncAmpSessions(
       continue;
     }
 
-    const exported = await exportCandidate(item, previous);
+    toExport.push({ item, previous });
+  }
+
+  let completedExports = 0;
+  await runConcurrent(
+    toExport,
+    exportConcurrency,
+    async ({ item, previous }) => {
+      await exportCandidate(item, previous);
+      completedExports++;
+      if (
+        toExport.length >= 50 &&
+        (completedExports % 50 === 0 || completedExports === toExport.length)
+      ) {
+        console.info(
+          `[sync] harness=amp progress=${completedExports}/${toExport.length} failed=${failed}`,
+        );
+      }
+    },
+  );
+
+  for (const { item, previous } of toExport) {
+    const exported = exportsByID.get(item.id);
     if (exported === undefined) continue;
 
     const currentParent = parentByChild.get(item.id);
@@ -438,7 +540,6 @@ export async function syncAmpSessions(
     }
   }
 
-  const writtenIDs = new Set<string>();
   const deferredIDs = new Set<string>();
   const processedRoots = new Set<string>();
   for (const dirtyID of dirtyIDs) {
@@ -447,22 +548,31 @@ export async function syncAmpSessions(
     processedRoots.add(rootID);
 
     const treeIDs = collectTreeIDs(rootID, childrenByParent);
+    const missingMembers: AmpThreadListItem[] = [];
+    for (const memberID of treeIDs) {
+      if (exportsByID.has(memberID) || failedIDs.has(memberID)) continue;
+      const item = candidateByID.get(memberID);
+      if (item !== undefined) {
+        skippedIDs.delete(memberID);
+        missingMembers.push(item);
+      }
+    }
+    await runConcurrent(missingMembers, exportConcurrency, async (item) => {
+      await exportCandidate(item, checkpointsByID.get(item.id), {
+        keepInMemory: true,
+      });
+    });
+
     const treeExports: ExportedAmpThread[] = [];
     for (const memberID of treeIDs) {
-      let exported = exportsByID.get(memberID);
-      if (exported === undefined && !failedIDs.has(memberID)) {
-        const item = candidateByID.get(memberID);
-        if (item !== undefined) {
-          skippedIDs.delete(memberID);
-          exported = await exportCandidate(item, checkpointsByID.get(memberID));
-        }
-      }
+      const exported = exportsByID.get(memberID);
       if (exported !== undefined) {
         treeExports.push(exported);
       }
     }
     if (treeIDs.some((memberID) => failedIDs.has(memberID))) {
       for (const memberID of treeIDs) {
+        exportsByID.delete(memberID);
         if (failedIDs.has(memberID)) continue;
         deferredIDs.add(memberID);
         repository.recordUnchangedArtifact(
@@ -471,7 +581,9 @@ export async function syncAmpSessions(
           `thread:${memberID}`,
           observedAt,
         );
-        skipped++;
+        if (!writtenIDs.has(memberID)) {
+          skipped++;
+        }
       }
       continue;
     }
@@ -481,12 +593,7 @@ export async function syncAmpSessions(
     try {
       const normalizeStartedAt = performance.now();
       const normalizedTree = treeExports.map((entry) => {
-        const normalized = normalizeAmpThread({
-          thread: entry.parsed,
-          sourceID,
-          observedAt,
-          checkpoint: entry.checkpoint,
-        });
+        const normalized = entry.normalized;
         const resolvedParent = parentByChild.get(entry.item.id);
         normalized.parentExternalID = resolvedParent !== undefined &&
             presentIDs.has(resolvedParent)
@@ -498,7 +605,7 @@ export async function syncAmpSessions(
         normalizedTree.map((item) => [item.externalID, item]),
       );
       for (const entry of treeExports) {
-        const parentLink = ampThreadParentLink(entry.parsed);
+        const parentLink = entry.parentLink;
         if (parentLink === undefined) continue;
         const parent = normalizedByID.get(parentLink.parentExternalID);
         if (parent !== undefined) {
@@ -524,19 +631,25 @@ export async function syncAmpSessions(
           projectionName,
           entry.checkpoint,
         );
+        const alreadyCounted = writtenIDs.has(entry.item.id);
         writtenIDs.add(entry.item.id);
-        if (dirtyIDs.has(entry.item.id)) {
-          imported++;
-        } else {
-          skipped++;
+        exportsByID.delete(entry.item.id);
+        if (!alreadyCounted) {
+          if (dirtyIDs.has(entry.item.id)) {
+            imported++;
+          } else {
+            skipped++;
+          }
         }
       }
+      onProgress?.();
       archiveWriteDuration += performance.now() - archiveWriteStartedAt;
     } catch (error) {
       const failure = artifactImportFailure(error);
       console.warn(
-        `[sync] harness=amp thread=${rootID} projection=${projectionName} failed`,
-        error,
+        `[sync] harness=amp thread=${rootID} projection=${projectionName} failed: ${
+          error instanceof Error ? error.message : String(error)
+        }`,
       );
       for (const entry of treeExports) {
         repository.recordArtifactError(
@@ -547,6 +660,7 @@ export async function syncAmpSessions(
           failure,
           projectionName,
         );
+        exportsByID.delete(entry.item.id);
         failedIDs.add(entry.item.id);
         failed++;
       }

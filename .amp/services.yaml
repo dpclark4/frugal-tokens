@@ -1,0 +1,10 @@
+services:
+  web:
+    command: pnpm start
+    env:
+      AMP_CLI_PATH: amp
+      NODE_OPTIONS: --max-old-space-size=4096
+    health: /api/harnesses
+    portal:
+      url: /
+      title: Frugal Tokens
