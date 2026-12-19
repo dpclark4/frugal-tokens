@@ -95,8 +95,7 @@ function emptyWeek(date: string): Week {
 }
 
 function isEligibleOpportunity(call: AssessedUsageCall) {
-  return call.cacheAssessment.status === "hit" ||
-    isUnexpectedMiss(call.cacheAssessment);
+  return call.cacheAssessment.status === "hit" || isUnexpectedMiss(call.cacheAssessment);
 }
 
 function weeksBetween(start: number, end: number) {
@@ -122,21 +121,18 @@ function providerResult(
 ): PerformanceResponse[Vendor] {
   const cohort = calls.filter((call) => {
     const id = canonicalModelId(call.model);
-    return vendorFor(call, id) === vendor &&
+    return (
+      vendorFor(call, id) === vendor &&
       (selectedModel === "all" || id === selectedModel) &&
-      hasInputContext(call.tokens);
+      hasInputContext(call.tokens)
+    );
   });
-  const matching = cohort.filter((call) =>
-    call.sessionStartedAt >= start && call.sessionStartedAt <= end
+  const matching = cohort.filter(
+    (call) => call.sessionStartedAt >= start && call.sessionStartedAt <= end,
   );
-  const lossCandidates = cohort.filter((call) =>
-    call.startedAt >= start && call.startedAt <= end
-  );
+  const lossCandidates = cohort.filter((call) => call.startedAt >= start && call.startedAt <= end);
   const weeks = weeksBetween(start, end);
-  const sessions = Map.groupBy(
-    matching,
-    (call) => `${call.harness}:${call.session.rootID}`,
-  );
+  const sessions = Map.groupBy(matching, (call) => `${call.harness}:${call.session.rootID}`);
   const cacheLossByWeek = new Map<string, CacheLossBuckets>();
   let eligibleSessions = 0;
   let sessionsWithMiss = 0;
@@ -158,17 +154,12 @@ function providerResult(
       eligibleSessions++;
       bucket.eligibleSessions++;
     }
-    const sessionMiss = eligibleSessionCalls.some((call) =>
-      isUnexpectedMiss(call.cacheAssessment)
-    );
+    const sessionMiss = eligibleSessionCalls.some((call) => isUnexpectedMiss(call.cacheAssessment));
     if (sessionMiss) {
       sessionsWithMiss++;
       bucket.sessionsWithMiss++;
     }
-    const sessionTurns = Map.groupBy(
-      sessionCalls,
-      (call) => `${call.session.id}:${call.turnID}`,
-    );
+    const sessionTurns = Map.groupBy(sessionCalls, (call) => `${call.session.id}:${call.turnID}`);
     turns += sessionTurns.size;
     bucket.turns += sessionTurns.size;
     modelCalls += sessionCalls.length;
@@ -186,9 +177,7 @@ function providerResult(
       if (eligibleTurnCalls.length === 0) continue;
       eligibleTurns++;
       bucket.eligibleTurns++;
-      if (
-        eligibleTurnCalls.some((call) => isUnexpectedMiss(call.cacheAssessment))
-      ) {
+      if (eligibleTurnCalls.some((call) => isUnexpectedMiss(call.cacheAssessment))) {
         turnsWithMiss++;
         bucket.turnsWithMiss++;
       }
@@ -201,10 +190,7 @@ function providerResult(
     const previousReusable = assessment.previousReusableTokens;
     if (previousReusable === undefined) continue;
 
-    const expectedReusable = Math.min(
-      previousReusable,
-      contextSize(call.tokens),
-    );
+    const expectedReusable = Math.min(previousReusable, contextSize(call.tokens));
     const date = weekKey(call.startedAt);
     const week = weeks.get(date);
     if (!week) continue;
@@ -264,19 +250,7 @@ export function aggregatePerformance(
       openai: [...PERFORMANCE_MODELS.openai],
       anthropic: [...PERFORMANCE_MODELS.anthropic],
     },
-    openai: providerResult(
-      assessed,
-      "openai",
-      openaiModel,
-      start,
-      end,
-    ),
-    anthropic: providerResult(
-      assessed,
-      "anthropic",
-      anthropicModel,
-      start,
-      end,
-    ),
+    openai: providerResult(assessed, "openai", openaiModel, start, end),
+    anthropic: providerResult(assessed, "anthropic", anthropicModel, start, end),
   };
 }

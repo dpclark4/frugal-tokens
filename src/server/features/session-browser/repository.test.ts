@@ -44,7 +44,7 @@ const sortFixtureValues = [
 
 function sortFixtureSession(
   sourceID: number,
-  values: typeof sortFixtureValues[number],
+  values: (typeof sortFixtureValues)[number],
 ): LinearConversationImport {
   const tokens = {
     uncachedInput: values.uncachedInput,
@@ -72,20 +72,24 @@ function sortFixtureSession(
       userTurns: values.userTurns,
       modelCalls: 1,
       tokens,
-      turns: [{
-        number: 1,
-        startedAt: 10,
-        calls: [{
-          id: "call-1",
-          callWithinTurn: 1,
-          provider: "openai",
-          model: values.model,
-          startedAt: 11,
-          completedAt: 12,
-          tokens,
-          activity: { hasText: true, hasReasoning: false, tools: [] },
-        }],
-      }],
+      turns: [
+        {
+          number: 1,
+          startedAt: 10,
+          calls: [
+            {
+              id: "call-1",
+              callWithinTurn: 1,
+              provider: "openai",
+              model: values.model,
+              startedAt: 11,
+              completedAt: 12,
+              tokens,
+              activity: { hasText: true, hasReasoning: false, tools: [] },
+            },
+          ],
+        },
+      ],
     },
   };
 }
@@ -131,10 +135,12 @@ for (const key of Object.keys(sortKeyExpectedDescOrder) as SessionSortKey[]) {
     try {
       seedSortFixture(sources, projection);
       deepStrictEqual(
-        conversations.listSessions(1, 10, "pi", undefined, {
-          key,
-          direction: "desc",
-        }).items.map(({ id }) => id),
+        conversations
+          .listSessions(1, 10, "pi", undefined, {
+            key,
+            direction: "desc",
+          })
+          .items.map(({ id }) => id),
         sortKeyExpectedDescOrder[key],
       );
     } finally {
@@ -185,33 +191,44 @@ test("cache issue costs include every call before turn deduplication", () => {
         CASE call_within_turn WHEN 1 THEN 0.25 WHEN 2 THEN 0.5 WHEN 4 THEN 0 END
       FROM conversation_model_calls
     `);
-    const issues = conversations.listSessions(1, 10, "pi").items[0]
-      .cacheIssues!;
+    const issues = conversations.listSessions(1, 10, "pi").items[0].cacheIssues!;
     strictEqual(issues.length, 4);
-    deepStrictEqual(issues.find((issue) => issue.scope === "Bravo"), {
-      status: "full-miss",
-      turn: 1,
-      scope: "Bravo",
-      estimatedCost: 0.25,
-    });
-    deepStrictEqual(issues.find((issue) => issue.cause === undefined), {
-      status: "full-miss",
-      turn: 1,
-      estimatedCost: 0.75,
-      hasUnpricedCost: true,
-    });
-    deepStrictEqual(issues.find((issue) => issue.cause === "compaction"), {
-      status: "full-miss",
-      cause: "compaction",
-      turn: 1,
-      estimatedCost: 0,
-    });
-    deepStrictEqual(issues.find((issue) => issue.cause === "ttl"), {
-      status: "full-miss",
-      cause: "ttl",
-      turn: 1,
-      hasUnpricedCost: true,
-    });
+    deepStrictEqual(
+      issues.find((issue) => issue.scope === "Bravo"),
+      {
+        status: "full-miss",
+        turn: 1,
+        scope: "Bravo",
+        estimatedCost: 0.25,
+      },
+    );
+    deepStrictEqual(
+      issues.find((issue) => issue.cause === undefined),
+      {
+        status: "full-miss",
+        turn: 1,
+        estimatedCost: 0.75,
+        hasUnpricedCost: true,
+      },
+    );
+    deepStrictEqual(
+      issues.find((issue) => issue.cause === "compaction"),
+      {
+        status: "full-miss",
+        cause: "compaction",
+        turn: 1,
+        estimatedCost: 0,
+      },
+    );
+    deepStrictEqual(
+      issues.find((issue) => issue.cause === "ttl"),
+      {
+        status: "full-miss",
+        cause: "ttl",
+        turn: 1,
+        hasUnpricedCost: true,
+      },
+    );
   } finally {
     db.close();
   }
@@ -226,10 +243,12 @@ test("flips to ascending order on request", () => {
   try {
     seedSortFixture(sources, projection);
     deepStrictEqual(
-      conversations.listSessions(1, 10, "pi", undefined, {
-        key: "input",
-        direction: "asc",
-      }).items.map(({ id }) => id),
+      conversations
+        .listSessions(1, 10, "pi", undefined, {
+          key: "input",
+          direction: "asc",
+        })
+        .items.map(({ id }) => id),
       ["a", "b", "c"],
     );
   } finally {
@@ -254,17 +273,19 @@ test("sorts cache misses by the same count the UI displays", () => {
     const issueCounts = { a: 1, b: 3, c: 0 };
     for (const [id, count] of Object.entries(issueCounts)) {
       // SAFETY: The static SQL projection and migrated schema define this row contract.
-      const row = db.prepare(`
+      const row = db
+        .prepare(`
         SELECT cr.conversation_id, cr.summary_json
         FROM conversation_rollups cr
         JOIN conversations c ON c.id = cr.conversation_id
         WHERE c.external_id = ?
-      `).get(id) as { conversation_id: number; summary_json: string };
+      `)
+        .get(id) as { conversation_id: number; summary_json: string };
       const summary = JSON.parse(row.summary_json);
-      summary.cacheIssues = Array.from(
-        { length: count },
-        (_, index) => ({ status: "full-miss", turn: index + 1 }),
-      );
+      summary.cacheIssues = Array.from({ length: count }, (_, index) => ({
+        status: "full-miss",
+        turn: index + 1,
+      }));
       db.prepare(`
         UPDATE conversation_rollups SET summary_json = ?
         WHERE conversation_id = ?
@@ -272,10 +293,12 @@ test("sorts cache misses by the same count the UI displays", () => {
     }
 
     deepStrictEqual(
-      conversations.listSessions(1, 10, "pi", undefined, {
-        key: "cacheMisses",
-        direction: "desc",
-      }).items.map(({ id }) => id),
+      conversations
+        .listSessions(1, 10, "pi", undefined, {
+          key: "cacheMisses",
+          direction: "desc",
+        })
+        .items.map(({ id }) => id),
       ["b", "a", "c"],
     );
   } finally {
@@ -292,10 +315,12 @@ test("sorts session timestamps oldest first on request", () => {
   try {
     seedSortFixture(sources, projection);
     deepStrictEqual(
-      conversations.listSessions(1, 10, "pi", undefined, {
-        key: "timestamp",
-        direction: "asc",
-      }).items.map(({ id }) => id),
+      conversations
+        .listSessions(1, 10, "pi", undefined, {
+          key: "timestamp",
+          direction: "asc",
+        })
+        .items.map(({ id }) => id),
       ["a", "b", "c"],
     );
   } finally {
@@ -356,9 +381,7 @@ test("directory options count eligible roots, group unknown paths, and respect h
     db.prepare(
       "UPDATE conversations SET working_directory = NULL WHERE external_id = 'unknown'",
     ).run();
-    db.prepare(
-      "UPDATE conversations SET working_directory = '' WHERE external_id = 'empty'",
-    ).run();
+    db.prepare("UPDATE conversations SET working_directory = '' WHERE external_id = 'empty'").run();
     db.prepare(
       "UPDATE conversation_rollups SET uncached_input_tokens = 0, cache_read_tokens = 0, cache_write_tokens = 0 WHERE conversation_id IN (SELECT id FROM conversations WHERE external_id = 'no-tokens')",
     ).run();
@@ -386,19 +409,8 @@ test("directory options count eligible roots, group unknown paths, and respect h
       );
       strictEqual(filtered.pagination.totalItems, option.sessionCount);
     }
-    const unknown = browser.listSessions(
-      1,
-      100,
-      "pi",
-      undefined,
-      undefined,
-      [],
-      [null],
-    );
-    deepStrictEqual(unknown.items.map((item) => item.id).sort(), [
-      "empty",
-      "unknown",
-    ]);
+    const unknown = browser.listSessions(1, 100, "pi", undefined, undefined, [], [null]);
+    deepStrictEqual(unknown.items.map((item) => item.id).sort(), ["empty", "unknown"]);
     const combined = browser.listSessions(
       1,
       100,
@@ -410,20 +422,17 @@ test("directory options count eligible roots, group unknown paths, and respect h
     );
     strictEqual(combined.pagination.totalItems, 3);
     strictEqual(
-      browser.listSessions(1, 100, "pi", undefined, undefined, [], [
-        "/child-only",
-      ]).pagination.totalItems,
-      0,
-    );
-    strictEqual(
-      browser.listSessions(1, 100, "pi", undefined, undefined, [
-        "missing-model",
-      ], [null]).pagination.totalItems,
-      0,
-    );
-    strictEqual(
-      browser.listSessions(1, 100, "pi", [], undefined, [], [null]).pagination
+      browser.listSessions(1, 100, "pi", undefined, undefined, [], ["/child-only"]).pagination
         .totalItems,
+      0,
+    );
+    strictEqual(
+      browser.listSessions(1, 100, "pi", undefined, undefined, ["missing-model"], [null]).pagination
+        .totalItems,
+      0,
+    );
+    strictEqual(
+      browser.listSessions(1, 100, "pi", [], undefined, [], [null]).pagination.totalItems,
       0,
     );
   } finally {
@@ -483,55 +492,37 @@ test("directory options roll up Herdr worktrees per project and home", () => {
       { path: "/workspace/project/worktree-one/subdir", sessionCount: 1 },
     ]);
     for (const option of browser.listDirectories("pi")) {
-      const filtered = browser.listSessions(
-        1,
-        100,
-        "pi",
-        undefined,
-        undefined,
-        [],
-        [option.path],
-      );
+      const filtered = browser.listSessions(1, 100, "pi", undefined, undefined, [], [option.path]);
       strictEqual(filtered.pagination.totalItems, option.sessionCount);
     }
     const selection = ["/home/a/.herdr/worktrees/project"];
-    const all = browser.listSessions(
-      1,
-      100,
-      "pi",
-      undefined,
-      undefined,
-      [],
-      selection,
-    );
+    const all = browser.listSessions(1, 100, "pi", undefined, undefined, [], selection);
     deepStrictEqual(all.items.map((item) => item.id).sort(), [
       "directory-0",
       "directory-1",
       "directory-2",
     ]);
     for (let page = 1; page <= 3; page++) {
-      const result = browser.listSessions(
-        page,
-        1,
-        "pi",
-        undefined,
-        undefined,
-        [],
-        selection,
-      );
+      const result = browser.listSessions(page, 1, "pi", undefined, undefined, [], selection);
       strictEqual(result.pagination.totalItems, 3);
       strictEqual(result.pagination.totalPages, 3);
       deepStrictEqual(result.items, all.items.slice(page - 1, page));
     }
     strictEqual(
-      browser.listSessions(1, 100, "pi", undefined, undefined, [
-        sortFixtureValues[0].model,
-      ], selection).pagination.totalItems,
+      browser.listSessions(
+        1,
+        100,
+        "pi",
+        undefined,
+        undefined,
+        [sortFixtureValues[0].model],
+        selection,
+      ).pagination.totalItems,
       3,
     );
     strictEqual(
-      browser.listSessions(1, 100, "codex", undefined, undefined, [], selection)
-        .pagination.totalItems,
+      browser.listSessions(1, 100, "codex", undefined, undefined, [], selection).pagination
+        .totalItems,
       0,
     );
   } finally {
@@ -588,18 +579,9 @@ test("model options count distinct root sessions including switches and subagent
     });
     child.parentExternalID = root.externalID;
     persist([root, child]);
-    persist([
-      sortFixtureSession(sourceID, sortFixtureValues[1]),
-    ]);
-    const codexID = sources.ensureSource(
-      "codex",
-      "directory",
-      "Codex",
-      "/codex",
-    );
-    persist([
-      sortFixtureSession(codexID, sortFixtureValues[1]),
-    ]);
+    persist([sortFixtureSession(sourceID, sortFixtureValues[1])]);
+    const codexID = sources.ensureSource("codex", "directory", "Codex", "/codex");
+    persist([sortFixtureSession(codexID, sortFixtureValues[1])]);
     deepStrictEqual(browser.listModels(), [
       { id: "gpt-5.6-sol", sessionCount: 3 },
       { id: "child-only", sessionCount: 1 },
@@ -614,22 +596,13 @@ test("model options count distinct root sessions including switches and subagent
     ]);
     deepStrictEqual(browser.listModels("opencode"), []);
     const all = browser.listSessions(1, 100, "pi");
-    for (
-      const model of [
-        "child-only",
-        "gemini-4-neon",
-        "google/gemini-4-neon@1m",
-        "gpt-5.6-luna",
-      ]
-    ) {
-      const filtered = browser.listSessions(
-        1,
-        100,
-        "pi",
-        undefined,
-        undefined,
-        [model],
-      );
+    for (const model of [
+      "child-only",
+      "gemini-4-neon",
+      "google/gemini-4-neon@1m",
+      "gpt-5.6-luna",
+    ]) {
+      const filtered = browser.listSessions(1, 100, "pi", undefined, undefined, [model]);
       deepStrictEqual(
         filtered.items,
         all.items.filter((item) => item.id === "a"),
@@ -637,38 +610,30 @@ test("model options count distinct root sessions including switches and subagent
       strictEqual(filtered.pagination.totalItems, 1);
     }
     for (let page = 1; page <= 2; page++) {
-      const filtered = browser.listSessions(
-        page,
-        1,
-        "pi",
-        undefined,
-        undefined,
-        ["gpt-5.6-sol", "gpt-5.6-luna"],
-      );
+      const filtered = browser.listSessions(page, 1, "pi", undefined, undefined, [
+        "gpt-5.6-sol",
+        "gpt-5.6-luna",
+      ]);
       strictEqual(filtered.pagination.totalItems, 2);
       strictEqual(filtered.pagination.totalPages, 2);
       deepStrictEqual(filtered.items, all.items.slice(page - 1, page));
     }
     strictEqual(
-      browser.listSessions(1, 10, "pi", [], undefined, ["gpt-5.6-sol"])
-        .pagination.totalItems,
+      browser.listSessions(1, 10, "pi", [], undefined, ["gpt-5.6-sol"]).pagination.totalItems,
       0,
     );
     strictEqual(
-      browser.listSessions(1, 10, "pi", undefined, undefined, [
-        "unknown' OR 1=1 --",
-      ]).pagination.totalItems,
+      browser.listSessions(1, 10, "pi", undefined, undefined, ["unknown' OR 1=1 --"]).pagination
+        .totalItems,
       0,
     );
-    const switched = browser.listSessions(
-      1,
-      10,
-      "pi",
-      ["model-change"],
-      undefined,
-      ["gpt-5.6-sol"],
+    const switched = browser.listSessions(1, 10, "pi", ["model-change"], undefined, [
+      "gpt-5.6-sol",
+    ]);
+    deepStrictEqual(
+      switched.items.map((item) => item.id),
+      ["a"],
     );
-    deepStrictEqual(switched.items.map((item) => item.id), ["a"]);
   } finally {
     db.close();
   }

@@ -4,11 +4,7 @@ import { computeCacheWriteCost } from "../shared/cacheWritePricing.ts";
 
 export type CacheMissTokens = Pick<
   TokenUsage,
-  | "uncachedInput"
-  | "cacheRead"
-  | "cacheWrite"
-  | "cacheWrite5m"
-  | "cacheWrite1h"
+  "uncachedInput" | "cacheRead" | "cacheWrite" | "cacheWrite5m" | "cacheWrite1h"
 >;
 
 export type InputBillingRates = {
@@ -46,11 +42,7 @@ export function estimateCacheMissTokens(
 ): CacheMissTokenEstimate {
   const previousContext = contextSize(before);
   const currentContext = contextSize(after);
-  const expectedReusable = Math.min(
-    previousReusableTokens,
-    previousContext,
-    currentContext,
-  );
+  const expectedReusable = Math.min(previousReusableTokens, previousContext, currentContext);
   const actualCacheRead = Math.min(after.cacheRead, expectedReusable);
   const missedTokens = Math.max(expectedReusable - actualCacheRead, 0);
 
@@ -78,12 +70,9 @@ export function computeCacheMissCost(
   if (cacheWriteCost === undefined) return undefined;
 
   const nonReadTokens = actualBilling.uncachedInput + actualBilling.cacheWrite;
-  const nonReadCost = actualBilling.uncachedInput * billing.input / 1_000_000 +
-    cacheWriteCost;
-  const actualMissedCost = nonReadTokens === 0
-    ? 0
-    : nonReadCost * missedTokens / nonReadTokens;
-  const expectedReadCost = missedTokens * billing.cacheRead / 1_000_000;
+  const nonReadCost = (actualBilling.uncachedInput * billing.input) / 1_000_000 + cacheWriteCost;
+  const actualMissedCost = nonReadTokens === 0 ? 0 : (nonReadCost * missedTokens) / nonReadTokens;
+  const expectedReadCost = (missedTokens * billing.cacheRead) / 1_000_000;
 
   return {
     ...estimate,

@@ -3,15 +3,9 @@ import { deepStrictEqual, strictEqual } from "node:assert";
 import { aggregateToolCalls, toolGroupName } from "./toolCallAnalytics.ts";
 
 test("toolGroupName expands shell tools across harness formats", () => {
-  strictEqual(
-    toolGroupName("bash", '{"command":"mkdir output"}', true),
-    "bash mkdir",
-  );
+  strictEqual(toolGroupName("bash", '{"command":"mkdir output"}', true), "bash mkdir");
   strictEqual(toolGroupName("Bash", "deno task check", true), "bash deno");
-  strictEqual(
-    toolGroupName("bash", '{"command":"mkdir output"}', false),
-    "bash",
-  );
+  strictEqual(toolGroupName("bash", '{"command":"mkdir output"}', false), "bash");
   strictEqual(
     toolGroupName(
       "exec -> exec_command",

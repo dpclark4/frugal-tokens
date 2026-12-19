@@ -6,13 +6,7 @@ import { z } from "zod";
 type Harness = "pi" | "codex";
 
 /** Untrusted transcript content: concrete JSON leaves, never an opaque top type. */
-type JsonValue =
-  | string
-  | number
-  | boolean
-  | null
-  | JsonValue[]
-  | { [key: string]: JsonValue };
+type JsonValue = string | number | boolean | null | JsonValue[] | { [key: string]: JsonValue };
 
 interface RawRecord {
   [key: string]: JsonValue;
@@ -243,8 +237,7 @@ const EXAMPLE_EDIT_OLD_TEXT = "Original example content.";
 const EXAMPLE_EDIT_NEW_TEXT = "Updated example content.";
 
 /** Placeholder that keeps Pi's clipboard-image detection without original paths. */
-export const CLIPBOARD_IMAGE_TEXT =
-  "Example attachment: /workspace/example/image.png";
+export const CLIPBOARD_IMAGE_TEXT = "Example attachment: /workspace/example/image.png";
 
 /** Fixed 1×1 PNG: preserve image presence, never original pixels/metadata. */
 export const SYNTHETIC_IMAGE_MIME_TYPE = "image/png";
@@ -266,8 +259,7 @@ export const TOOL_NAMES = [
   "write_stdin",
 ] as const;
 
-const CLIPBOARD_IMAGE_PATTERN =
-  /(?:^|[\s"'(])[^\s"')]+\.(?:png|jpe?g|gif|webp|bmp)(?:$|[\s"')])/i;
+const CLIPBOARD_IMAGE_PATTERN = /(?:^|[\s"'(])[^\s"')]+\.(?:png|jpe?g|gif|webp|bmp)(?:$|[\s"')])/i;
 
 /** Matches Pi's userImages heuristic without retaining the original path. */
 export function isClipboardImageReference(text: string): boolean {
@@ -282,23 +274,8 @@ const PI_ROW_TYPES = [
   "custom",
   "compaction",
 ];
-const PI_ROLES = [
-  "assistant",
-  "user",
-  "developer",
-  "system",
-  "toolResult",
-  "tool",
-];
-const PI_THINKING_LEVELS = [
-  "off",
-  "minimal",
-  "low",
-  "medium",
-  "high",
-  "xhigh",
-  "max",
-];
+const PI_ROLES = ["assistant", "user", "developer", "system", "toolResult", "tool"];
+const PI_THINKING_LEVELS = ["off", "minimal", "low", "medium", "high", "xhigh", "max"];
 const PI_STOP_REASONS = ["stop", "toolUse", "length", "error", "aborted"];
 const CONTENT_BLOCK_TYPES = [
   "text",
@@ -352,13 +329,7 @@ const PI_USAGE_FIELDS = [
   "totalTokens",
   "reasoning",
 ] as const;
-const PI_COST_FIELDS = [
-  "input",
-  "output",
-  "cacheRead",
-  "cacheWrite",
-  "total",
-] as const;
+const PI_COST_FIELDS = ["input", "output", "cacheRead", "cacheWrite", "total"] as const;
 const TOKEN_USAGE_FIELDS = [
   "input_tokens",
   "cached_input_tokens",
@@ -378,7 +349,7 @@ const jsonValueSchema: z.ZodType<JsonValue> = z.lazy(() =>
     z.null(),
     z.array(jsonValueSchema),
     z.record(z.string(), jsonValueSchema),
-  ])
+  ]),
 );
 const recordSchema = z.record(z.string(), jsonValueSchema);
 
@@ -419,30 +390,19 @@ function parseEnum(value: JsonValue, allowed: readonly string[]): string {
   return parsed.data;
 }
 
-function parseNullableEnum(
-  value: JsonValue,
-  allowed: readonly string[],
-): string | null {
+function parseNullableEnum(value: JsonValue, allowed: readonly string[]): string | null {
   if (value === null) return null;
   return parseEnum(value, allowed);
 }
 
 /** Count source fields dropped by an explicit projection. */
-function countOmitted(
-  ctx: ScrubContext,
-  source: RawRecord,
-  result: ScrubbedRecord,
-): void {
+function countOmitted(ctx: ScrubContext, source: RawRecord, result: ScrubbedRecord): void {
   for (const key of Object.keys(source)) {
     if (!(key in result)) ctx.omittedFields += 1;
   }
 }
 
-function remapped(
-  map: Map<string, string>,
-  prefix: string,
-  value: JsonValue,
-): string | null {
+function remapped(map: Map<string, string>, prefix: string, value: JsonValue): string | null {
   if (value === null) return null;
   const parsed = z.string().safeParse(value);
   if (!parsed.success) {
@@ -477,10 +437,7 @@ function shiftTimestamp(ctx: ScrubContext, value: JsonValue): string | number {
   return asNumber.data + ctx.delta;
 }
 
-function scrubToolArguments(
-  ctx: ScrubContext,
-  value: JsonValue,
-): ScrubbedToolArguments {
+function scrubToolArguments(ctx: ScrubContext, value: JsonValue): ScrubbedToolArguments {
   const args = parseRecord(value);
   const result: ScrubbedToolArguments = {};
   for (const [key, argValue] of Object.entries(args)) {
@@ -489,8 +446,11 @@ function scrubToolArguments(
     } else if (key === "command" || key === "cmd") {
       result[key] = EXAMPLE_COMMAND;
     } else if (
-      key === "content" || key === "oldText" || key === "newText" ||
-      key === "old_string" || key === "new_string"
+      key === "content" ||
+      key === "oldText" ||
+      key === "newText" ||
+      key === "old_string" ||
+      key === "new_string"
     ) {
       result[key] = EXAMPLE_TEXT;
     } else if (key === "offset" || key === "limit" || key === "timeout") {
@@ -498,11 +458,7 @@ function scrubToolArguments(
     } else if (key === "edits" && Array.isArray(argValue)) {
       result[key] = argValue.map((entry) => {
         const edit = parseRecord(entry);
-        if (
-          Object.keys(edit).some((editKey) =>
-            editKey !== "oldText" && editKey !== "newText"
-          )
-        ) {
+        if (Object.keys(edit).some((editKey) => editKey !== "oldText" && editKey !== "newText")) {
           throw new Error("Unsupported edit shape");
         }
         const oldText = z.string().safeParse(edit.oldText);
@@ -540,8 +496,11 @@ function scrubContentBlocks(
     }
     if ("text" in block) {
       const text = z.string().safeParse(block.text);
-      const clipboardImage = preserveClipboardImages && type === "text" &&
-        text.success && isClipboardImageReference(text.data);
+      const clipboardImage =
+        preserveClipboardImages &&
+        type === "text" &&
+        text.success &&
+        isClipboardImageReference(text.data);
       result.text = clipboardImage ? CLIPBOARD_IMAGE_TEXT : EXAMPLE_TEXT;
     }
     if ("thinking" in block) result.thinking = EXAMPLE_THINKING;
@@ -576,10 +535,7 @@ function scrubPiUsage(ctx: ScrubContext, value: JsonValue): ScrubbedPiUsage {
   return result;
 }
 
-function scrubPiMessage(
-  ctx: ScrubContext,
-  value: JsonValue,
-): ScrubbedPiMessage {
+function scrubPiMessage(ctx: ScrubContext, value: JsonValue): ScrubbedPiMessage {
   const source = parseRecord(value);
   const result: ScrubbedPiMessage = {};
   if ("role" in source) result.role = parseEnum(source.role, PI_ROLES);
@@ -604,11 +560,7 @@ function scrubPiMessage(
     result.isError = parseBooleanFlag(source.isError);
   }
   if ("content" in source) {
-    result.content = scrubContentBlocks(
-      ctx,
-      source.content,
-      source.role === "user",
-    );
+    result.content = scrubContentBlocks(ctx, source.content, source.role === "user");
   }
   if ("usage" in source) result.usage = scrubPiUsage(ctx, source.usage);
   countOmitted(ctx, source, result);
@@ -686,19 +638,13 @@ function scrubCollaborationSettings(
   const result: ScrubbedCollaborationSettings = {};
   if ("model" in source) result.model = parseIdentifier(source.model);
   if ("reasoning_effort" in source) {
-    result.reasoning_effort = parseNullableEnum(
-      source.reasoning_effort,
-      REASONING_EFFORTS,
-    );
+    result.reasoning_effort = parseNullableEnum(source.reasoning_effort, REASONING_EFFORTS);
   }
   countOmitted(ctx, source, result);
   return result;
 }
 
-function scrubCollaborationMode(
-  ctx: ScrubContext,
-  value: JsonValue,
-): ScrubbedCollaborationMode {
+function scrubCollaborationMode(ctx: ScrubContext, value: JsonValue): ScrubbedCollaborationMode {
   const mode = parseRecord(value);
   const result: ScrubbedCollaborationMode = {};
   if ("mode" in mode) result.mode = parseEnum(mode.mode, COLLAB_MODES);
@@ -709,10 +655,7 @@ function scrubCollaborationMode(
   return result;
 }
 
-function scrubCodexSettings(
-  ctx: ScrubContext,
-  value: JsonValue,
-): ScrubbedCodexSettings {
+function scrubCodexSettings(ctx: ScrubContext, value: JsonValue): ScrubbedCodexSettings {
   const source = parseRecord(value);
   const result: ScrubbedCodexSettings = {};
   if ("model" in source) result.model = parseIdentifier(source.model);
@@ -720,26 +663,17 @@ function scrubCodexSettings(
     result.model_provider_id = parseIdentifier(source.model_provider_id);
   }
   if ("reasoning_effort" in source) {
-    result.reasoning_effort = parseNullableEnum(
-      source.reasoning_effort,
-      REASONING_EFFORTS,
-    );
+    result.reasoning_effort = parseNullableEnum(source.reasoning_effort, REASONING_EFFORTS);
   }
   if ("cwd" in source) result.cwd = remapPath(ctx, source.cwd);
   if ("collaboration_mode" in source) {
-    result.collaboration_mode = scrubCollaborationMode(
-      ctx,
-      source.collaboration_mode,
-    );
+    result.collaboration_mode = scrubCollaborationMode(ctx, source.collaboration_mode);
   }
   countOmitted(ctx, source, result);
   return result;
 }
 
-function scrubCodexTokenUsage(
-  ctx: ScrubContext,
-  value: JsonValue,
-): ScrubbedTokenUsage {
+function scrubCodexTokenUsage(ctx: ScrubContext, value: JsonValue): ScrubbedTokenUsage {
   const source = parseRecord(value);
   const result: ScrubbedTokenUsage = {};
   for (const key of TOKEN_USAGE_FIELDS) {
@@ -749,10 +683,7 @@ function scrubCodexTokenUsage(
   return result;
 }
 
-function scrubCodexInfo(
-  ctx: ScrubContext,
-  value: JsonValue,
-): ScrubbedCodexInfo | null {
+function scrubCodexInfo(ctx: ScrubContext, value: JsonValue): ScrubbedCodexInfo | null {
   if (value === null) return null;
   const source = parseRecord(value);
   const result: ScrubbedCodexInfo = {};
@@ -760,25 +691,16 @@ function scrubCodexInfo(
     result.model_context_window = parseNumber(source.model_context_window);
   }
   if ("last_token_usage" in source) {
-    result.last_token_usage = scrubCodexTokenUsage(
-      ctx,
-      source.last_token_usage,
-    );
+    result.last_token_usage = scrubCodexTokenUsage(ctx, source.last_token_usage);
   }
   if ("total_token_usage" in source) {
-    result.total_token_usage = scrubCodexTokenUsage(
-      ctx,
-      source.total_token_usage,
-    );
+    result.total_token_usage = scrubCodexTokenUsage(ctx, source.total_token_usage);
   }
   countOmitted(ctx, source, result);
   return result;
 }
 
-function scrubCodexDuration(
-  ctx: ScrubContext,
-  value: JsonValue,
-): ScrubbedCodexDuration {
+function scrubCodexDuration(ctx: ScrubContext, value: JsonValue): ScrubbedCodexDuration {
   const source = parseRecord(value);
   const result: ScrubbedCodexDuration = {};
   if ("secs" in source) result.secs = parseNumber(source.secs);
@@ -787,10 +709,7 @@ function scrubCodexDuration(
   return result;
 }
 
-function scrubCodexItem(
-  ctx: ScrubContext,
-  value: JsonValue,
-): ScrubbedCodexItem {
+function scrubCodexItem(ctx: ScrubContext, value: JsonValue): ScrubbedCodexItem {
   const source = parseRecord(value);
   const result: ScrubbedCodexItem = {
     type: parseEnum(source.type, CODEX_ITEM_TYPES),
@@ -821,10 +740,7 @@ function scrubCodexItem(
   return result;
 }
 
-function scrubCodexPayload(
-  ctx: ScrubContext,
-  value: JsonValue,
-): ScrubbedCodexPayload {
+function scrubCodexPayload(ctx: ScrubContext, value: JsonValue): ScrubbedCodexPayload {
   const source = parseRecord(value);
   const result: ScrubbedCodexPayload = {};
   if ("model" in source) result.model = parseIdentifier(source.model);
@@ -832,17 +748,11 @@ function scrubCodexPayload(
     result.model_provider_id = parseIdentifier(source.model_provider_id);
   }
   if ("reasoning_effort" in source) {
-    result.reasoning_effort = parseNullableEnum(
-      source.reasoning_effort,
-      REASONING_EFFORTS,
-    );
+    result.reasoning_effort = parseNullableEnum(source.reasoning_effort, REASONING_EFFORTS);
   }
   if ("cwd" in source) result.cwd = remapPath(ctx, source.cwd);
   if ("collaboration_mode" in source) {
-    result.collaboration_mode = scrubCollaborationMode(
-      ctx,
-      source.collaboration_mode,
-    );
+    result.collaboration_mode = scrubCollaborationMode(ctx, source.collaboration_mode);
   }
   if ("type" in source) {
     result.type = parseEnum(source.type, CODEX_PAYLOAD_TYPES);
@@ -856,13 +766,11 @@ function scrubCodexPayload(
   if ("input" in source) result.input = EXAMPLE_COMMAND;
   if ("arguments" in source) {
     // Function tools need their own argument schema, not a fabricated command string.
-    throw new Error(
-      "Function-call arguments require a tool-specific scrubber",
-    );
+    throw new Error("Function-call arguments require a tool-specific scrubber");
   }
   if ("output" in source) {
     result.output = Array.isArray(source.output)
-      ? scrubContentBlocks(ctx, source.output) ?? EXAMPLE_TOOL_OUTPUT
+      ? (scrubContentBlocks(ctx, source.output) ?? EXAMPLE_TOOL_OUTPUT)
       : EXAMPLE_TOOL_OUTPUT;
   }
   if ("message" in source) result.message = EXAMPLE_TEXT;
@@ -905,9 +813,7 @@ function scrubCodexPayload(
     result.duration_ms = parseNumber(source.duration_ms);
   }
   if ("time_to_first_token_ms" in source) {
-    result.time_to_first_token_ms = parseNumber(
-      source.time_to_first_token_ms,
-    );
+    result.time_to_first_token_ms = parseNumber(source.time_to_first_token_ms);
   }
   if ("timestamp" in source) {
     result.timestamp = shiftTimestamp(ctx, source.timestamp);
@@ -939,25 +845,22 @@ function scrubCodexRow(ctx: ScrubContext, row: RawRecord): ScrubbedCodexRow {
 /** Deliberately supports a narrow set of transcript shapes, not every harness version. */
 export function scrubSession(harness: Harness, input: string, name: string) {
   if (!/^[a-z0-9][a-z0-9-]*$/.test(name)) {
-    throw new Error(
-      "Fixture name must use lowercase letters, digits, and hyphens",
-    );
+    throw new Error("Fixture name must use lowercase letters, digits, and hyphens");
   }
-  const rows = input.split(/\r?\n/).filter((line) => line.trim()).map(
-    (line, i) => {
+  const rows = input
+    .split(/\r?\n/)
+    .filter((line) => line.trim())
+    .map((line, i) => {
       try {
         return recordSchema.parse(JSON.parse(line));
       } catch {
         // JSON parser and schema diagnostics may contain private source content.
         throw new Error(`Invalid JSON object at nonblank line ${i + 1}`);
       }
-    },
-  );
+    });
   if (rows.length === 0) throw new Error("Session is empty");
   const firstTimestamp = z.string().safeParse(rows[0].timestamp);
-  if (
-    !firstTimestamp.success || !Number.isFinite(Date.parse(firstTimestamp.data))
-  ) {
+  if (!firstTimestamp.success || !Number.isFinite(Date.parse(firstTimestamp.data))) {
     throw new Error("First event must have an ISO timestamp");
   }
   const ctx: ScrubContext = {
@@ -973,9 +876,7 @@ export function scrubSession(harness: Harness, input: string, name: string) {
     } catch (error) {
       // Never include original values or raw parser diagnostics in CLI output.
       throw new Error(
-        `Event ${index + 1}: ${
-          error instanceof Error ? error.message : "unsupported structure"
-        }`,
+        `Event ${index + 1}: ${error instanceof Error ? error.message : "unsupported structure"}`,
       );
     }
   });
@@ -986,12 +887,7 @@ export function scrubSession(harness: Harness, input: string, name: string) {
   };
 }
 
-export async function scrubFile(
-  harness: Harness,
-  input: string,
-  output: string,
-  name: string,
-) {
+export async function scrubFile(harness: Harness, input: string, output: string, name: string) {
   if (resolve(input) === resolve(output)) {
     throw new Error("Input and output must differ");
   }
@@ -1008,10 +904,8 @@ if (import.meta.main) {
     for (let i = 0; i < argv.length; i += 2) {
       const key = argv[i];
       const value = argv[i + 1];
-      if (
-        !["--harness", "--input", "--output", "--name"].includes(key) ||
-        !value || args.has(key)
-      ) throw new Error("Invalid arguments");
+      if (!["--harness", "--input", "--output", "--name"].includes(key) || !value || args.has(key))
+        throw new Error("Invalid arguments");
       args.set(key, value);
     }
     const harness = args.get("--harness");

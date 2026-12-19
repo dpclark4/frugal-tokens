@@ -21,22 +21,13 @@ describe("dashboard endpoints aggregate imported sessions", () => {
   afterAll(async () => await server?.[Symbol.asyncDispose]());
   test("all time includes full history across dashboard endpoints", async () => {
     const overview = activityOverviewResponseSchema.parse(
-      await getJson(
-        server.url,
-        "/api/activity-overview?range=all&harness=pi&timeZone=UTC",
-      ),
+      await getJson(server.url, "/api/activity-overview?range=all&harness=pi&timeZone=UTC"),
     );
     const rhythm = workRhythmOverviewResponseSchema.parse(
-      await getJson(
-        server.url,
-        "/api/work-rhythm?range=all&harness=pi&timeZone=UTC",
-      ),
+      await getJson(server.url, "/api/work-rhythm?range=all&harness=pi&timeZone=UTC"),
     );
     const distributions = sessionDistributionResponseSchema.parse(
-      await getJson(
-        server.url,
-        "/api/session-shape?range=all&harness=pi",
-      ),
+      await getJson(server.url, "/api/session-shape?range=all&harness=pi"),
     );
     ok(overview.spendComposition.days.length > 0);
     ok(overview.startDate > "1970-01-01");
@@ -44,10 +35,7 @@ describe("dashboard endpoints aggregate imported sessions", () => {
     deepStrictEqual(distributions.rangeDays, "all");
     ok(distributions.sampleSize > 0);
     const empty = workRhythmOverviewResponseSchema.parse(
-      await getJson(
-        server.url,
-        "/api/work-rhythm?range=all&harness=opencode&timeZone=UTC",
-      ),
+      await getJson(server.url, "/api/work-rhythm?range=all&harness=opencode&timeZone=UTC"),
     );
     deepStrictEqual(empty.workRhythm.range.start, empty.workRhythm.range.end);
   });
@@ -60,23 +48,11 @@ describe("dashboard endpoints aggregate imported sessions", () => {
       "/api/activity-overview?range=30&timeZone=UTC",
       activityOverviewResponseSchema,
     ],
-    [
-      "work rhythm",
-      "/api/work-rhythm?range=30&timeZone=UTC",
-      workRhythmOverviewResponseSchema,
-    ],
-    [
-      "session shape",
-      "/api/session-shape?range=30",
-      sessionDistributionResponseSchema,
-    ],
+    ["work rhythm", "/api/work-rhythm?range=30&timeZone=UTC", workRhythmOverviewResponseSchema],
+    ["session shape", "/api/session-shape?range=30", sessionDistributionResponseSchema],
     ["performance", "/api/performance", performanceResponseSchema],
     ["tool calls", "/api/tool-calls?range=30", toolCallsResponseSchema],
-    [
-      "expanded tool calls",
-      "/api/tool-calls?range=30&expand=true",
-      toolCallsResponseSchema,
-    ],
+    ["expanded tool calls", "/api/tool-calls?range=30&expand=true", toolCallsResponseSchema],
     [
       "Pi activity over 90 days",
       "/api/activity-overview?range=90&harness=pi&timeZone=America/Los_Angeles",
@@ -121,9 +97,7 @@ describe("dashboard endpoints reject invalid filters", () => {
     ...["activity-overview", "work-rhythm", "session-shape", "tool-calls"].map(
       (endpoint) => `/api/${endpoint}?range=invalid`,
     ),
-    ...["activity-overview", "work-rhythm"].map(
-      (endpoint) => `/api/${endpoint}?timeZone=invalid`,
-    ),
+    ...["activity-overview", "work-rhythm"].map((endpoint) => `/api/${endpoint}?timeZone=invalid`),
     "/api/tool-calls?expand=invalid",
     "/api/performance?openai=invalid",
     "/api/performance?anthropic=invalid",

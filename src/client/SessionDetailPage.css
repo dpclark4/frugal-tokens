@@ -32,7 +32,7 @@
   color: var(--sd-ink);
   font-family: Inter, "Avenir Next", "Segoe UI", sans-serif;
   font-feature-settings: "cv11", "ss01";
-  letter-spacing: -.01em;
+  letter-spacing: -0.01em;
 }
 
 .session-detail-page.is-light {
@@ -83,7 +83,9 @@
   color: var(--sd-ink-2);
   font-size: 12.5px;
   text-decoration: none;
-  transition: color 120ms ease, background 120ms ease;
+  transition:
+    color 120ms ease,
+    background 120ms ease;
 }
 
 .sd-back:hover {
@@ -104,7 +106,9 @@
   color: var(--sd-ink-2);
   font-size: 11.5px;
   cursor: pointer;
-  transition: color 120ms ease, background 120ms ease,
+  transition:
+    color 120ms ease,
+    background 120ms ease,
     border-color 120ms ease;
 }
 
@@ -128,7 +132,9 @@
   overflow: hidden;
   border-radius: 14px;
   background: var(--sd-canvas);
-  box-shadow: 0 0 0 1px var(--sd-line), 0 18px 60px #0004;
+  box-shadow:
+    0 0 0 1px var(--sd-line),
+    0 18px 60px #0004;
 }
 
 .sd-session-header {
@@ -160,7 +166,9 @@
   place-items: center;
   border-radius: 10px;
   background: var(--sd-field);
-  box-shadow: 0 0 0 1px var(--sd-line-strong), 0 1px 2px #0000004d;
+  box-shadow:
+    0 0 0 1px var(--sd-line-strong),
+    0 1px 2px #0000004d;
 }
 
 .sd-harness-mark {
@@ -182,7 +190,7 @@
   font-size: clamp(20px, 2.5vw, 28px);
   line-height: 1.18;
   overflow-wrap: anywhere;
-  letter-spacing: -.035em;
+  letter-spacing: -0.035em;
   -webkit-box-orient: vertical;
   -webkit-line-clamp: 2;
 }
@@ -235,8 +243,10 @@
   padding: 12px;
   border-radius: 11px;
   background: var(--sd-surface);
-  box-shadow: 0 0 0 1px var(--sd-line-strong), 0 18px 50px #0009;
-  animation: sd-crumb-pop 140ms cubic-bezier(.23, 1, .32, 1) both;
+  box-shadow:
+    0 0 0 1px var(--sd-line-strong),
+    0 18px 50px #0009;
+  animation: sd-crumb-pop 140ms cubic-bezier(0.23, 1, 0.32, 1) both;
 }
 
 .sd-branch-panel-heading,
@@ -328,7 +338,7 @@
 
 .sd-branch-path {
   display: grid;
-  grid-template-columns: minmax(155px, 1fr) minmax(120px, .75fr) 70px 88px;
+  grid-template-columns: minmax(155px, 1fr) minmax(120px, 0.75fr) 70px 88px;
   gap: 12px;
   padding: 9px 10px 9px calc(10px + var(--sd-branch-offset));
 }
@@ -466,7 +476,7 @@
 
 .sd-launch-button:disabled {
   cursor: default;
-  opacity: .65;
+  opacity: 0.65;
 }
 
 .sd-launch-error {
@@ -599,8 +609,10 @@
   border: 0;
   border-radius: 2px;
   cursor: pointer;
-  opacity: .72;
-  transition: width 160ms cubic-bezier(.23, 1, .32, 1), opacity 120ms ease,
+  opacity: 0.72;
+  transition:
+    width 160ms cubic-bezier(0.23, 1, 0.32, 1),
+    opacity 120ms ease,
     box-shadow 120ms ease;
 }
 
@@ -646,9 +658,11 @@
   padding: 10px;
   border-radius: 9px;
   background: var(--sd-surface);
-  box-shadow: 0 0 0 1px var(--sd-line-strong), 0 8px 24px #0008;
+  box-shadow:
+    0 0 0 1px var(--sd-line-strong),
+    0 8px 24px #0008;
   pointer-events: none;
-  animation: sd-crumb-pop 140ms cubic-bezier(.23, 1, .32, 1) both;
+  animation: sd-crumb-pop 140ms cubic-bezier(0.23, 1, 0.32, 1) both;
 }
 
 .sd-crumb-popover > span {
@@ -682,7 +696,7 @@
 @keyframes sd-crumb-pop {
   from {
     opacity: 0;
-    transform: translateX(-4px) scale(.98);
+    transform: translateX(-4px) scale(0.98);
   }
   to {
     opacity: 1;
@@ -744,11 +758,13 @@
   padding: 12px 14px 13px 12px;
   border-left: 2px solid var(--sd-turn-color, #3d9aff70);
   border-radius: 9px;
-  background: linear-gradient(
-    100deg,
-    color-mix(in srgb, var(--sd-turn-color, #3d9aff) 16%, transparent),
-    transparent 58%
-  ), var(--sd-inset);
+  background:
+    linear-gradient(
+      100deg,
+      color-mix(in srgb, var(--sd-turn-color, #3d9aff) 16%, transparent),
+      transparent 58%
+    ),
+    var(--sd-inset);
   box-shadow: inset 0 0 0 1px var(--sd-line);
   cursor: pointer;
 }
@@ -782,14 +798,9 @@
 }
 
 .sd-user-avatar {
-  background: color-mix(
-    in srgb,
-    var(--sd-turn-color, var(--sd-accent)) 18%,
-    transparent
-  );
+  background: color-mix(in srgb, var(--sd-turn-color, var(--sd-accent)) 18%, transparent);
   color: var(--sd-turn-color, var(--sd-accent));
-  box-shadow: 0 0 0 1px
-    color-mix(in srgb, var(--sd-turn-color, #3d9aff) 55%, transparent);
+  box-shadow: 0 0 0 1px color-mix(in srgb, var(--sd-turn-color, #3d9aff) 55%, transparent);
 }
 
 .sd-user-message > div {
@@ -827,7 +838,7 @@
     minmax(112px, 1fr)
     minmax(108px, 1fr)
     minmax(200px, 1.7fr)
-    minmax(108px, .9fr)
+    minmax(108px, 0.9fr)
     minmax(72px, auto);
   column-gap: clamp(12px, 1.8vw, 28px);
   color: var(--sd-ink-3);
@@ -894,7 +905,9 @@
   background: transparent;
   color: var(--sd-ink-3);
   cursor: pointer;
-  transition: color 100ms ease, background 100ms ease;
+  transition:
+    color 100ms ease,
+    background 100ms ease;
 }
 
 .sd-turn-toggle:hover,
@@ -904,7 +917,7 @@
 }
 
 .sd-turn-toggle svg {
-  transition: transform 220ms cubic-bezier(.23, 1, .32, 1);
+  transition: transform 220ms cubic-bezier(0.23, 1, 0.32, 1);
 }
 
 .sd-turn.is-collapsed .sd-turn-toggle svg {
@@ -1047,7 +1060,10 @@
 
 .sd-call-heading strong {
   color: var(--sd-ink-2);
-  font: 600 12.5px Inter, "Avenir Next", sans-serif;
+  font:
+    600 12.5px Inter,
+    "Avenir Next",
+    sans-serif;
 }
 
 .sd-cache-issue {
@@ -1155,7 +1171,9 @@
   color: var(--sd-ink-2);
   cursor: pointer;
   text-align: left;
-  transition: color 100ms ease, background 100ms ease;
+  transition:
+    color 100ms ease,
+    background 100ms ease;
 }
 
 .sd-disclosure > button:hover {
@@ -1180,7 +1198,7 @@
 .sd-disclosure-chevron {
   flex: none;
   color: var(--sd-ink-3);
-  transition: transform 300ms cubic-bezier(.23, 1, .32, 1);
+  transition: transform 300ms cubic-bezier(0.23, 1, 0.32, 1);
 }
 
 .sd-disclosure.is-open > button .sd-disclosure-chevron {
@@ -1284,7 +1302,7 @@
   background: color-mix(in srgb, var(--sd-accent) 12%, transparent);
   color: var(--sd-accent);
   font: 9px var(--mono);
-  letter-spacing: .02em;
+  letter-spacing: 0.02em;
   text-transform: uppercase;
 }
 
@@ -1359,7 +1377,9 @@
   padding: 12px 14px;
   border-radius: 10px;
   background: var(--sd-surface);
-  box-shadow: 0 0 0 1px var(--sd-line), 0 1px 2px #0003;
+  box-shadow:
+    0 0 0 1px var(--sd-line),
+    0 1px 2px #0003;
 }
 
 .sd-call-stats {
@@ -1448,7 +1468,7 @@
   color: var(--sd-ink-3);
   font-size: 10.5px;
   font-weight: 500;
-  letter-spacing: .08em;
+  letter-spacing: 0.08em;
   text-transform: uppercase;
 }
 
@@ -1686,7 +1706,7 @@
 
 .sd-subagent-link:disabled {
   cursor: default;
-  opacity: .6;
+  opacity: 0.6;
 }
 
 .sd-subagent-link > svg:first-child {
@@ -1945,7 +1965,9 @@
   border-radius: 7px;
   background: var(--sd-field);
   color: var(--sd-ink-2);
-  box-shadow: 0 0 0 1px var(--sd-line-strong), 0 1px 2px #0000004d;
+  box-shadow:
+    0 0 0 1px var(--sd-line-strong),
+    0 1px 2px #0000004d;
   font: 11px var(--mono);
 }
 
@@ -1957,7 +1979,9 @@
   border-radius: 7px;
   background: var(--sd-field);
   color: var(--sd-ink-2);
-  box-shadow: 0 0 0 1px var(--sd-line-strong), 0 1px 2px #0000004d;
+  box-shadow:
+    0 0 0 1px var(--sd-line-strong),
+    0 1px 2px #0000004d;
   cursor: pointer;
   font-family: inherit;
   font-size: 11px;
@@ -2000,7 +2024,9 @@
 .sd-setting-segmented button.is-active {
   background: var(--sd-surface);
   color: var(--sd-ink);
-  box-shadow: 0 0 0 1px var(--sd-line-strong), 0 1px 2px #0005;
+  box-shadow:
+    0 0 0 1px var(--sd-line-strong),
+    0 1px 2px #0005;
 }
 
 .sd-cost-scenario-result {
@@ -2085,7 +2111,9 @@
 
 .session-detail-page.is-light .sd-shell {
   border-radius: 12px;
-  box-shadow: 0 0 0 1px var(--sd-line), 0 18px 60px rgba(32, 53, 48, .09);
+  box-shadow:
+    0 0 0 1px var(--sd-line),
+    0 18px 60px rgba(32, 53, 48, 0.09);
 }
 
 .session-detail-page.is-light .sd-session-header h1,
@@ -2098,11 +2126,13 @@
 }
 
 .session-detail-page.is-light .sd-user-message {
-  background: linear-gradient(
-    100deg,
-    color-mix(in srgb, var(--sd-turn-color, var(--sd-accent)) 13%, transparent),
-    transparent 58%
-  ), var(--sd-surface);
+  background:
+    linear-gradient(
+      100deg,
+      color-mix(in srgb, var(--sd-turn-color, var(--sd-accent)) 13%, transparent),
+      transparent 58%
+    ),
+    var(--sd-surface);
 }
 
 .session-detail-page.is-light .sd-session-badges span {
@@ -2155,7 +2185,7 @@
   height: 4px;
   border-radius: 1px;
   background: var(--sd-accent);
-  opacity: .15;
+  opacity: 0.15;
   animation: sd-pixel-on 650ms ease-in-out infinite;
 }
 
@@ -2169,7 +2199,7 @@
 @keyframes sd-pixel-on {
   0%,
   100% {
-    opacity: .15;
+    opacity: 0.15;
   }
   50% {
     opacity: 1;
@@ -2271,7 +2301,7 @@
   }
 
   .sd-branch-path {
-    grid-template-columns: minmax(100px, 1fr) minmax(70px, .7fr) 76px;
+    grid-template-columns: minmax(100px, 1fr) minmax(70px, 0.7fr) 76px;
     gap: 8px;
   }
 
@@ -2438,8 +2468,8 @@
   .session-detail-page *::before,
   .session-detail-page *::after {
     scroll-behavior: auto !important;
-    animation-duration: .01ms !important;
+    animation-duration: 0.01ms !important;
     animation-iteration-count: 1 !important;
-    transition-duration: .01ms !important;
+    transition-duration: 0.01ms !important;
   }
 }

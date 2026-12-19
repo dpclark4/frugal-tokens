@@ -32,7 +32,7 @@
 .composition-header h2 {
   margin: 0;
   font-size: var(--dashboard-type-section-title);
-  letter-spacing: -.035em;
+  letter-spacing: -0.035em;
 }
 
 .composition-header-controls {
@@ -53,13 +53,13 @@
   color: var(--dashboard-ink);
   font-size: var(--dashboard-type-summary);
   line-height: 1;
-  letter-spacing: -.04em;
+  letter-spacing: -0.04em;
 }
 
 .composition-body {
   display: grid;
   min-height: 380px;
-  grid-template-columns: minmax(440px, .92fr) minmax(560px, 1.08fr);
+  grid-template-columns: minmax(440px, 0.92fr) minmax(560px, 1.08fr);
   gap: 12px;
 }
 
@@ -76,8 +76,7 @@
 .composition-table-header,
 .composition-models li {
   display: grid;
-  grid-template-columns: minmax(0, 1.6fr) minmax(60px, 1fr) minmax(60px,
-    1fr) 84px 92px;
+  grid-template-columns: minmax(0, 1.6fr) minmax(60px, 1fr) minmax(60px, 1fr) 84px 92px;
   gap: 12px;
   align-items: center;
 }
@@ -88,7 +87,7 @@
   border-bottom: 1px solid #e4ebe8;
   color: #73807c;
   font: var(--dashboard-type-label) var(--mono);
-  letter-spacing: .07em;
+  letter-spacing: 0.07em;
   text-transform: uppercase;
 }
 
@@ -167,7 +166,7 @@
   position: absolute;
   inset: 2px auto 2px 0;
   border-radius: 2px;
-  opacity: .82;
+  opacity: 0.82;
 }
 
 .composition-bar-value strong {

@@ -209,9 +209,7 @@ type Options = {
 };
 
 function usage(): never {
-  throw new Error(
-    "Usage: pnpm demo:db:create -- --output <path-to-new-demo.sqlite>",
-  );
+  throw new Error("Usage: pnpm demo:db:create -- --output <path-to-new-demo.sqlite>");
 }
 
 function parseOptions(args: string[]): Options {
@@ -233,7 +231,8 @@ function parseOptions(args: string[]): Options {
 function randomIndex(length: number) {
   const upperBound = Math.floor(0x1_0000_0000 / length) * length;
   const value = new Uint32Array(1);
-  do crypto.getRandomValues(value); while (value[0] >= upperBound);
+  do crypto.getRandomValues(value);
+  while (value[0] >= upperBound);
   return value[0] % length;
 }
 
@@ -266,9 +265,9 @@ function createPathRedactor() {
 
     let alias: string;
     do {
-      alias = `~/${adjectives[randomIndex(adjectives.length)].toLowerCase()}-${
-        animals[randomIndex(animals.length)].toLowerCase()
-      }`;
+      alias = `~/${adjectives[randomIndex(adjectives.length)].toLowerCase()}-${animals[
+        randomIndex(animals.length)
+      ].toLowerCase()}`;
     } while (usedAliases.has(alias));
     usedAliases.add(alias);
     aliases.set(key, alias);
@@ -280,19 +279,18 @@ function removeIfExists(path: string) {
   try {
     rmSync(path);
   } catch (error) {
-    if (
-      !(error instanceof Error) || !("code" in error) ||
-      error.code !== "ENOENT"
-    ) throw error;
+    if (!(error instanceof Error) || !("code" in error) || error.code !== "ENOENT") throw error;
   }
 }
 
 function tableCount(db: DatabaseSync, table: string) {
   return Number(
     // SAFETY: The static SQL projection and migrated schema define this row contract.
-    (db.prepare(`SELECT COUNT(*) AS count FROM ${table}`).get() as {
-      count: number;
-    }).count,
+    (
+      db.prepare(`SELECT COUNT(*) AS count FROM ${table}`).get() as {
+        count: number;
+      }
+    ).count,
   );
 }
 
@@ -300,9 +298,7 @@ function retainYearToDate(db: DatabaseSync) {
   db.exec("PRAGMA foreign_keys = ON");
   db.exec("BEGIN IMMEDIATE");
   try {
-    db.prepare("DELETE FROM conversations WHERE updated_at < ?").run(
-      DEMO_START_AT,
-    );
+    db.prepare("DELETE FROM conversations WHERE updated_at < ?").run(DEMO_START_AT);
     db.exec(`
       DELETE FROM source_sessions
       WHERE id NOT IN (
@@ -327,15 +323,18 @@ function redact(db: DatabaseSync) {
   try {
     const redactPath = createPathRedactor();
     // SAFETY: The static SQL projection and migrated schema define this row contract.
-    const sourceLocations = db.prepare(
-      "SELECT id, location FROM sources",
-    ).all() as Array<{ id: number; location: string }>;
+    const sourceLocations = db.prepare("SELECT id, location FROM sources").all() as Array<{
+      id: number;
+      location: string;
+    }>;
     // SAFETY: The static SQL projection and migrated schema define this row contract.
-    const conversationWorkingDirectories = db.prepare(`
+    const conversationWorkingDirectories = db
+      .prepare(`
       SELECT id, working_directory
       FROM conversations
       WHERE working_directory IS NOT NULL
-    `).all() as Array<{ id: number; working_directory: string }>;
+    `)
+      .all() as Array<{ id: number; working_directory: string }>;
 
     db.exec(`
       UPDATE sources
@@ -470,9 +469,7 @@ function redact(db: DatabaseSync) {
       ), 'demo-unresolved-identity-' || child_source_session_id || '-' || relationship_kind);
     `);
 
-    const updateSourceLocation = db.prepare(
-      "UPDATE sources SET location = ? WHERE id = ?",
-    );
+    const updateSourceLocation = db.prepare("UPDATE sources SET location = ? WHERE id = ?");
     for (const source of sourceLocations) {
       updateSourceLocation.run(redactPath(source.location), source.id);
     }
@@ -488,12 +485,10 @@ function redact(db: DatabaseSync) {
     }
 
     // SAFETY: The static SQL projection and migrated schema define this row contract.
-    const conversationTitles = db.prepare(
-      "SELECT id FROM conversations ORDER BY id",
-    ).all() as Array<{ id: number }>;
-    const updateConversationTitle = db.prepare(
-      "UPDATE conversations SET title = ? WHERE id = ?",
-    );
+    const conversationTitles = db
+      .prepare("SELECT id FROM conversations ORDER BY id")
+      .all() as Array<{ id: number }>;
+    const updateConversationTitle = db.prepare("UPDATE conversations SET title = ? WHERE id = ?");
     const usedTitles = new Set<string>();
     for (const { id } of conversationTitles) {
       updateConversationTitle.run(`Demo ${generatedTitle(usedTitles)}`, id);
@@ -543,18 +538,12 @@ function redact(db: DatabaseSync) {
 
 async function compact(path: string) {
   // Run the existing SQLite CLI compaction after closing the copy.
-  const child = spawn("sqlite3", [
-    path,
-    "PRAGMA journal_mode = DELETE; VACUUM; PRAGMA optimize;",
-  ], { stdio: ["ignore", "ignore", "pipe"] });
-  const [[code], stderr] = await Promise.all([
-    once(child, "close"),
-    text(child.stderr),
-  ]);
+  const child = spawn("sqlite3", [path, "PRAGMA journal_mode = DELETE; VACUUM; PRAGMA optimize;"], {
+    stdio: ["ignore", "ignore", "pipe"],
+  });
+  const [[code], stderr] = await Promise.all([once(child, "close"), text(child.stderr)]);
   if (code !== 0) {
-    throw new Error(
-      `Could not compact demo database: ${stderr.trim()}`,
-    );
+    throw new Error(`Could not compact demo database: ${stderr.trim()}`);
   }
 }
 
@@ -567,10 +556,7 @@ function audit(db: DatabaseSync) {
         OR artifact_path IS NOT NULL
         OR generated_title IS NOT NULL`,
     ],
-    [
-      "title_generation_runs",
-      `output_title IS NOT NULL OR error IS NOT NULL`,
-    ],
+    ["title_generation_runs", `output_title IS NOT NULL OR error IS NOT NULL`],
     [
       "artifact_import_projections",
       `source_checksum NOT GLOB 'demo-checksum-*'
@@ -586,10 +572,7 @@ function audit(db: DatabaseSync) {
         OR agent IS NOT NULL
         OR (working_directory IS NOT NULL AND working_directory NOT GLOB '~/*')`,
     ],
-    [
-      "conversation_turns",
-      `source_turn_id IS NOT NULL AND source_turn_id NOT GLOB 'demo-turn-*'`,
-    ],
+    ["conversation_turns", `source_turn_id IS NOT NULL AND source_turn_id NOT GLOB 'demo-turn-*'`],
     [
       "conversation_model_calls",
       `source_call_id IS NOT NULL AND source_call_id NOT GLOB 'demo-call-*'`,
@@ -652,29 +635,28 @@ function audit(db: DatabaseSync) {
         )
       )`,
     ],
-    [
-      "source_artifact_identities",
-      "identity_value NOT GLOB 'demo-identity-*'",
-    ],
-    [
-      "source_artifact_lineage",
-      "parent_identity_value NOT GLOB 'demo-*'",
-    ],
+    ["source_artifact_identities", "identity_value NOT GLOB 'demo-identity-*'"],
+    ["source_artifact_lineage", "parent_identity_value NOT GLOB 'demo-*'"],
   ] as const;
 
-  const failures = checks.map(([table, predicate]) => ({
-    table,
-    count: Number(
-      // SAFETY: The static SQL projection and migrated schema define this row contract.
-      (db.prepare(`SELECT COUNT(*) AS count FROM ${table} WHERE ${predicate}`)
-        .get() as { count: number }).count,
-    ),
-  })).filter(({ count }) => count > 0);
+  const failures = checks
+    .map(([table, predicate]) => ({
+      table,
+      count: Number(
+        // SAFETY: The static SQL projection and migrated schema define this row contract.
+        (
+          db.prepare(`SELECT COUNT(*) AS count FROM ${table} WHERE ${predicate}`).get() as {
+            count: number;
+          }
+        ).count,
+      ),
+    }))
+    .filter(({ count }) => count > 0);
   if (failures.length > 0) {
     throw new Error(
-      `Demo database redaction audit failed: ${
-        failures.map(({ table, count }) => `${table} (${count})`).join(", ")
-      }`,
+      `Demo database redaction audit failed: ${failures
+        .map(({ table, count }) => `${table} (${count})`)
+        .join(", ")}`,
     );
   }
 }
@@ -694,10 +676,7 @@ try {
   statSync(outputPath);
   throw new Error(`Refusing to overwrite existing output: ${outputPath}`);
 } catch (error) {
-  if (
-    !(error instanceof Error) || !("code" in error) ||
-    error.code !== "ENOENT"
-  ) throw error;
+  if (!(error instanceof Error) || !("code" in error) || error.code !== "ENOENT") throw error;
 }
 
 mkdirSync(dirname(outputPath), { recursive: true });
@@ -731,13 +710,11 @@ try {
   console.log(`Created demo database: ${outputPath}`);
   console.log("Copied SQLite database snapshot.");
   console.log(
-    `Compacted from ${copiedBytes.toLocaleString()} to ${
-      statSync(outputPath).size.toLocaleString()
-    } bytes.`,
+    `Compacted from ${copiedBytes.toLocaleString()} to ${statSync(
+      outputPath,
+    ).size.toLocaleString()} bytes.`,
   );
-  console.log(
-    `Redacted ${sessions} conversations and ${toolEvents} tool events.`,
-  );
+  console.log(`Redacted ${sessions} conversations and ${toolEvents} tool events.`);
 } catch (error) {
   if (outputCreated) {
     removeIfExists(outputPath);

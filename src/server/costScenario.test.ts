@@ -1,10 +1,6 @@
 import { test } from "vitest";
 import { strictEqual } from "node:assert";
-import type {
-  ModelCall,
-  SessionDetail,
-  TokenUsage,
-} from "../shared/sessionSchemas.ts";
+import type { ModelCall, SessionDetail, TokenUsage } from "../shared/sessionSchemas.ts";
 import { estimateSessionCostScenario } from "./costScenario.ts";
 
 function tokens(uncachedInput: number): TokenUsage {
@@ -52,22 +48,14 @@ const session: SessionDetail = {
 };
 
 test("Anthropic cost scenarios simulate the selected cache duration", () => {
-  const fiveMinutes = estimateSessionCostScenario(
-    session,
-    "claude-sonnet-4-5",
-    "5m",
-  );
-  const oneHour = estimateSessionCostScenario(
-    session,
-    "claude-sonnet-4-5",
-    "1h",
-  );
+  const fiveMinutes = estimateSessionCostScenario(session, "claude-sonnet-4-5", "5m");
+  const oneHour = estimateSessionCostScenario(session, "claude-sonnet-4-5", "1h");
 
   strictEqual(fiveMinutes.breakdown.cacheRead, 0);
-  strictEqual(fiveMinutes.breakdown.cacheWrite, 2_100 * 3.75 / 1_000_000);
-  strictEqual(oneHour.breakdown.cacheRead, 1_000 * 0.3 / 1_000_000);
-  strictEqual(oneHour.breakdown.cacheWrite, 1_100 * 6 / 1_000_000);
-  strictEqual(oneHour.breakdown.output, 20 * 15 / 1_000_000);
+  strictEqual(fiveMinutes.breakdown.cacheWrite, (2_100 * 3.75) / 1_000_000);
+  strictEqual(oneHour.breakdown.cacheRead, (1_000 * 0.3) / 1_000_000);
+  strictEqual(oneHour.breakdown.cacheWrite, (1_100 * 6) / 1_000_000);
+  strictEqual(oneHour.breakdown.output, (20 * 15) / 1_000_000);
   strictEqual(oneHour.cost < fiveMinutes.cost, true);
 });
 
@@ -88,28 +76,28 @@ test("an identical Anthropic 1-hour scenario preserves recorded billing", () => 
     providers: ["anthropic"],
     models: ["claude-fable-5"],
     modelCalls: 1,
-    turns: [{
-      number: 1,
-      startedAt: 0,
-      calls: [{
-        ...call("fable", 0, 0),
-        provider: "anthropic",
-        model: "claude-fable-5",
-        tokens: recordedTokens,
-      }],
-    }],
+    turns: [
+      {
+        number: 1,
+        startedAt: 0,
+        calls: [
+          {
+            ...call("fable", 0, 0),
+            provider: "anthropic",
+            model: "claude-fable-5",
+            tokens: recordedTokens,
+          },
+        ],
+      },
+    ],
   };
 
-  const estimate = estimateSessionCostScenario(
-    recorded,
-    "claude-fable-5",
-    "1h",
-  );
+  const estimate = estimateSessionCostScenario(recorded, "claude-fable-5", "1h");
 
-  strictEqual(estimate.breakdown.input, 2 * 10 / 1_000_000);
-  strictEqual(estimate.breakdown.cacheRead, 19_535 * 1 / 1_000_000);
-  strictEqual(estimate.breakdown.cacheWrite, 13_625 * 20 / 1_000_000);
-  strictEqual(estimate.breakdown.output, 296 * 50 / 1_000_000);
+  strictEqual(estimate.breakdown.input, (2 * 10) / 1_000_000);
+  strictEqual(estimate.breakdown.cacheRead, (19_535 * 1) / 1_000_000);
+  strictEqual(estimate.breakdown.cacheWrite, (13_625 * 20) / 1_000_000);
+  strictEqual(estimate.breakdown.output, (296 * 50) / 1_000_000);
   strictEqual(estimate.cost, 0.306855);
 });
 
@@ -155,29 +143,24 @@ test("a matching TTL preserves provider cache reads after a long gap", () => {
     "1h",
   );
 
-  strictEqual(estimate.breakdown.cacheRead, (18_762 * 2) * 0.5 / 1_000_000);
-  strictEqual(
-    estimate.breakdown.cacheWrite,
-    (5_518 + 55_651) * 10 / 1_000_000,
-  );
+  strictEqual(estimate.breakdown.cacheRead, (18_762 * 2 * 0.5) / 1_000_000);
+  strictEqual(estimate.breakdown.cacheWrite, ((5_518 + 55_651) * 10) / 1_000_000);
 });
 
 test("cost scenarios exclude delegated subagent calls", () => {
-  const rootOnly = estimateSessionCostScenario(
-    session,
-    "claude-sonnet-4-5",
-    "1h",
-  );
+  const rootOnly = estimateSessionCostScenario(session, "claude-sonnet-4-5", "1h");
   const withSubagent = estimateSessionCostScenario(
     {
       ...session,
-      subagents: [{
-        ...session,
-        id: "child",
-        title: "Haiku subagent",
-        models: ["claude-haiku-4-5"],
-        subagents: [],
-      }],
+      subagents: [
+        {
+          ...session,
+          id: "child",
+          title: "Haiku subagent",
+          models: ["claude-haiku-4-5"],
+          subagents: [],
+        },
+      ],
     },
     "claude-sonnet-4-5",
     "1h",

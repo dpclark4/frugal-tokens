@@ -29,7 +29,7 @@
   min-height: 2.4em;
   color: var(--dashboard-signal);
   font: 650 var(--dashboard-type-micro)/1.2 var(--mono);
-  letter-spacing: .09em;
+  letter-spacing: 0.09em;
   text-transform: uppercase;
 }
 
@@ -37,7 +37,7 @@
   color: var(--dashboard-ink);
   font: 650 var(--dashboard-type-summary)/1.05 var(--mono);
   font-variant-numeric: tabular-nums;
-  letter-spacing: -.045em;
+  letter-spacing: -0.045em;
   white-space: nowrap;
 }
 
@@ -65,7 +65,7 @@
   color: #73807c;
   font: var(--dashboard-type-label) var(--mono);
   font-weight: 500;
-  letter-spacing: .07em;
+  letter-spacing: 0.07em;
   text-transform: uppercase;
   white-space: nowrap;
 }

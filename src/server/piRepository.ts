@@ -7,11 +7,7 @@ import {
   type SessionSummary,
   type TokenUsage,
 } from "../shared/sessionSchemas.ts";
-import {
-  type JsonObject,
-  type JsonValue,
-  jsonValueSchema,
-} from "../shared/json.ts";
+import { type JsonObject, type JsonValue, jsonValueSchema } from "../shared/json.ts";
 import { usageCallsFromSession } from "./usage.ts";
 import type {
   CompactionDetailImport,
@@ -35,66 +31,78 @@ import {
 
 const contentPreviewLimit = 2_048;
 
-const contentBlockSchema = z.object({
-  type: z.string(),
-  text: z.string().optional(),
-  thinking: z.string().optional(),
-  id: z.string().optional(),
-  name: z.string().optional(),
-  isError: z.boolean().optional(),
-  mime: z.string().optional(),
-  mediaType: z.string().optional(),
-  arguments: jsonValueSchema.optional(),
-}).passthrough();
-
-const recordSchema = z.object({
-  type: z.string(),
-  id: z.string().optional(),
-  thinkingLevel: z.string().optional(),
-  parentId: z.string().nullable().optional(),
-  timestamp: z.string().optional(),
-  cwd: z.string().optional(),
-  name: z.string().optional().catch(undefined),
-  summary: jsonValueSchema.optional(),
-  firstKeptEntryId: jsonValueSchema.optional(),
-  retainedTail: jsonValueSchema.optional(),
-  tokensBefore: jsonValueSchema.optional(),
-  fromHook: jsonValueSchema.optional(),
-  details: jsonValueSchema.optional(),
-  usage: jsonValueSchema.optional(),
-  message: z.object({
-    role: z.string().optional(),
-    // Pi persists string content for system, user, and custom messages.
-    content: z.union([
-      z.string().transform(
-        (
-          text,
-        ): z.infer<typeof contentBlockSchema>[] => [{ type: "text", text }],
-      ),
-      z.array(contentBlockSchema),
-    ]).optional(),
-    api: z.string().optional(),
-    provider: z.string().optional(),
-    model: z.string().optional(),
-    stopReason: z.string().optional(),
-    toolCallId: z.string().optional(),
-    toolName: z.string().optional(),
-    timestamp: z.number().optional(),
+const contentBlockSchema = z
+  .object({
+    type: z.string(),
+    text: z.string().optional(),
+    thinking: z.string().optional(),
+    id: z.string().optional(),
+    name: z.string().optional(),
     isError: z.boolean().optional(),
-    usage: z.object({
-      input: z.number().int().nonnegative().default(0),
-      output: z.number().int().nonnegative().default(0),
-      cacheRead: z.number().int().nonnegative().default(0),
-      cacheWrite: z.number().int().nonnegative().default(0),
-      cacheWrite1h: z.number().int().nonnegative().default(0),
-      totalTokens: z.number().int().nonnegative().optional(),
-      reasoning: z.number().int().nonnegative().default(0),
-      cost: z.object({
-        total: z.number().nonnegative().default(0),
-      }).passthrough().optional(),
-    }).optional(),
-  }).passthrough().optional(),
-}).passthrough();
+    mime: z.string().optional(),
+    mediaType: z.string().optional(),
+    arguments: jsonValueSchema.optional(),
+  })
+  .passthrough();
+
+const recordSchema = z
+  .object({
+    type: z.string(),
+    id: z.string().optional(),
+    thinkingLevel: z.string().optional(),
+    parentId: z.string().nullable().optional(),
+    timestamp: z.string().optional(),
+    cwd: z.string().optional(),
+    name: z.string().optional().catch(undefined),
+    summary: jsonValueSchema.optional(),
+    firstKeptEntryId: jsonValueSchema.optional(),
+    retainedTail: jsonValueSchema.optional(),
+    tokensBefore: jsonValueSchema.optional(),
+    fromHook: jsonValueSchema.optional(),
+    details: jsonValueSchema.optional(),
+    usage: jsonValueSchema.optional(),
+    message: z
+      .object({
+        role: z.string().optional(),
+        // Pi persists string content for system, user, and custom messages.
+        content: z
+          .union([
+            z
+              .string()
+              .transform((text): z.infer<typeof contentBlockSchema>[] => [{ type: "text", text }]),
+            z.array(contentBlockSchema),
+          ])
+          .optional(),
+        api: z.string().optional(),
+        provider: z.string().optional(),
+        model: z.string().optional(),
+        stopReason: z.string().optional(),
+        toolCallId: z.string().optional(),
+        toolName: z.string().optional(),
+        timestamp: z.number().optional(),
+        isError: z.boolean().optional(),
+        usage: z
+          .object({
+            input: z.number().int().nonnegative().default(0),
+            output: z.number().int().nonnegative().default(0),
+            cacheRead: z.number().int().nonnegative().default(0),
+            cacheWrite: z.number().int().nonnegative().default(0),
+            cacheWrite1h: z.number().int().nonnegative().default(0),
+            totalTokens: z.number().int().nonnegative().optional(),
+            reasoning: z.number().int().nonnegative().default(0),
+            cost: z
+              .object({
+                total: z.number().nonnegative().default(0),
+              })
+              .passthrough()
+              .optional(),
+          })
+          .optional(),
+      })
+      .passthrough()
+      .optional(),
+  })
+  .passthrough();
 
 type Record = z.infer<typeof recordSchema>;
 const checkpointEntrySchema = z.object({
@@ -104,10 +112,12 @@ const checkpointEntrySchema = z.object({
   content: jsonValueSchema.optional(),
   customType: z.string().optional(),
   summary: z.string().optional(),
-  message: z.object({
-    role: z.string().optional(),
-    content: jsonValueSchema.optional(),
-  }).optional(),
+  message: z
+    .object({
+      role: z.string().optional(),
+      content: jsonValueSchema.optional(),
+    })
+    .optional(),
 });
 type CheckpointEntry = z.infer<typeof checkpointEntrySchema>;
 
@@ -214,18 +224,16 @@ function userText(record: Record) {
 
 function userImages(record: Record) {
   const content = record.message?.content ?? [];
-  const blocks =
-    content.filter((block) =>
-      block.type === "image" || block.type === "input_image"
-    ).length;
+  const blocks = content.filter(
+    (block) => block.type === "image" || block.type === "input_image",
+  ).length;
   if (blocks > 0) return blocks;
   // Pi may persist a clipboard attachment as its temporary image path in a
   // text block rather than as an image content block.
-  return content.filter((block) =>
-    block.type === "text" &&
-    /(?:^|[\s"'(])[^\s"')]+\.(?:png|jpe?g|gif|webp|bmp)(?:$|[\s"')])/i.test(
-      block.text ?? "",
-    )
+  return content.filter(
+    (block) =>
+      block.type === "text" &&
+      /(?:^|[\s"'(])[^\s"')]+\.(?:png|jpe?g|gif|webp|bmp)(?:$|[\s"')])/i.test(block.text ?? ""),
   ).length;
 }
 
@@ -277,10 +285,7 @@ function piEntryCheckpointItem(entry: CheckpointEntry) {
   return undefined;
 }
 
-function piCompactionDetails(
-  record: Record,
-  records: Record[],
-): CompactionDetailImport {
+function piCompactionDetails(record: Record, records: Record[]): CompactionDetailImport {
   const issues: string[] = [];
   const summary = stringValue(record.summary);
   if (record.summary !== undefined && summary === undefined) {
@@ -292,9 +297,7 @@ function piCompactionDetails(
   }
 
   const byID = new Map(
-    records.flatMap((entry) =>
-      entry.id === undefined ? [] : [[entry.id, entry] as const]
-    ),
+    records.flatMap((entry) => (entry.id === undefined ? [] : [[entry.id, entry] as const])),
   );
   const branch: Record[] = [];
   const visited = new Set<string>();
@@ -326,15 +329,11 @@ function piCompactionDetails(
       issues.push("retained-tail-not-array");
     }
     const firstKeptEntryID = stringValue(record.firstKeptEntryId);
-    if (
-      record.firstKeptEntryId !== undefined && firstKeptEntryID === undefined
-    ) {
+    if (record.firstKeptEntryId !== undefined && firstKeptEntryID === undefined) {
       issues.push("first-kept-entry-id-not-string");
     }
     if (firstKeptEntryID !== undefined) {
-      const firstKeptIndex = branch.findIndex((entry) =>
-        entry.id === firstKeptEntryID
-      );
+      const firstKeptIndex = branch.findIndex((entry) => entry.id === firstKeptEntryID);
       if (firstKeptIndex >= 0) {
         retainedCandidates = branch.slice(firstKeptIndex);
         droppedItemCount = firstKeptIndex;
@@ -351,29 +350,32 @@ function piCompactionDetails(
     const item = piEntryCheckpointItem(parsed.data);
     return item === undefined ? [] : [item];
   });
-  if (
-    retainedCandidates !== undefined &&
-    retainedItems.length !== retainedCandidates.length
-  ) {
+  if (retainedCandidates !== undefined && retainedItems.length !== retainedCandidates.length) {
     issues.push("retained-entry-unsupported");
   }
   const checkpointItems = [
-    ...(summary === undefined ? [] : [textCheckpointItem({
-      sourceEntryID: record.id,
-      kind: "summary",
-      role: "user",
-      text: summary,
-    })]),
+    ...(summary === undefined
+      ? []
+      : [
+          textCheckpointItem({
+            sourceEntryID: record.id,
+            kind: "summary",
+            role: "user",
+            text: summary,
+          }),
+        ]),
     ...retainedItems,
   ];
-  const resultKind = summary === undefined
-    ? "unavailable" as const
-    : "plaintext-summary" as const;
-  const checkpointCompleteness = retainedCandidates !== undefined
-    ? summary === undefined ? "partial" as const : "complete" as const
-    : summary === undefined
-    ? "unknown" as const
-    : "summary-only" as const;
+  const resultKind =
+    summary === undefined ? ("unavailable" as const) : ("plaintext-summary" as const);
+  const checkpointCompleteness =
+    retainedCandidates !== undefined
+      ? summary === undefined
+        ? ("partial" as const)
+        : ("complete" as const)
+      : summary === undefined
+        ? ("unknown" as const)
+        : ("summary-only" as const);
   const usage = objectValue(record.usage);
   const fromHook = booleanValue(record.fromHook);
   const firstKeptEntryID = stringValue(record.firstKeptEntryId);
@@ -401,21 +403,18 @@ function piCompactionDetails(
 }
 
 function sessionBounds(
-  turns: Array<
-    {
-      startedAt: number;
-      calls: Array<{ startedAt: number; completedAt?: number }>;
-    }
-  >,
+  turns: Array<{
+    startedAt: number;
+    calls: Array<{ startedAt: number; completedAt?: number }>;
+  }>,
 ) {
   if (turns.length === 0) return {};
   const startedAt = Math.min(...turns.map((turn) => turn.startedAt));
   const ends = turns.flatMap((turn) =>
-    turn.calls.map((call) => call.completedAt ?? call.startedAt)
+    turn.calls.map((call) => call.completedAt ?? call.startedAt),
   );
-  const endedAt = ends.length > 0
-    ? Math.max(...ends)
-    : Math.max(...turns.map((turn) => turn.startedAt));
+  const endedAt =
+    ends.length > 0 ? Math.max(...ends) : Math.max(...turns.map((turn) => turn.startedAt));
   return { startedAt, endedAt };
 }
 
@@ -437,32 +436,28 @@ function decodeRecords(records: Record[]) {
   // order can put the change before the call it occurred during. Associate a
   // timestamped change with calls by start time, using source order only when
   // timestamps are unavailable.
-  const reasoningChanges: ReasoningSettingState[] = records.flatMap(
-    (record, recordIndex) => {
-      const timestamp = Date.parse(record.timestamp ?? "") || 0;
-      if (
-        record.type !== "thinking_level_change" ||
-        record.thinkingLevel === undefined
-      ) return [];
-      const change: ReasoningSettingState = {
-        settingName: "thinkingLevel",
-        settingValue: record.thinkingLevel,
-        sourceFieldPath: "thinkingLevel",
-        sourceOrder: recordIndex + 1,
-      };
-      if (timestamp !== 0) change.observedAt = timestamp;
-      return [change];
-    },
-  );
+  const reasoningChanges: ReasoningSettingState[] = records.flatMap((record, recordIndex) => {
+    const timestamp = Date.parse(record.timestamp ?? "") || 0;
+    if (record.type !== "thinking_level_change" || record.thinkingLevel === undefined) return [];
+    const change: ReasoningSettingState = {
+      settingName: "thinkingLevel",
+      settingValue: record.thinkingLevel,
+      sourceFieldPath: "thinkingLevel",
+      sourceOrder: recordIndex + 1,
+    };
+    if (timestamp !== 0) change.observedAt = timestamp;
+    return [change];
+  });
   const reasoningSettingAt = (
     timestamp: number,
     sourceOrder: number,
   ): ReasoningSettingState | undefined => {
     let setting: ReasoningSettingState | undefined;
     for (const change of reasoningChanges) {
-      const applies = change.observedAt !== undefined && timestamp > 0
-        ? change.observedAt <= timestamp
-        : (change.sourceOrder ?? 0) < sourceOrder;
+      const applies =
+        change.observedAt !== undefined && timestamp > 0
+          ? change.observedAt <= timestamp
+          : (change.sourceOrder ?? 0) < sourceOrder;
       if (applies) setting = change;
     }
     return setting;
@@ -470,19 +465,14 @@ function decodeRecords(records: Record[]) {
 
   for (const [recordIndex, record] of records.entries()) {
     const timestamp = Date.parse(record.timestamp ?? "") || 0;
-    if (
-      record.type === "thinking_level_change" &&
-      record.thinkingLevel !== undefined
-    ) {
+    if (record.type === "thinking_level_change" && record.thinkingLevel !== undefined) {
       continue;
     }
     if (record.type === "compaction") {
       const event: PendingContextEvent = {
         type: "compaction",
         sourceOrder: recordIndex + 1,
-        compaction: numberCheckpointItems(
-          piCompactionDetails(record, records),
-        ),
+        compaction: numberCheckpointItems(piCompactionDetails(record, records)),
       };
       if (timestamp !== 0) event.occurredAt = timestamp;
       contextEvents.push(event);
@@ -496,10 +486,7 @@ function decodeRecords(records: Record[]) {
     if (message.role === "user") {
       const text = userText(record);
       if (text?.trim()) {
-        const reasoningSetting = reasoningSettingAt(
-          messageTimestamp,
-          recordIndex + 1,
-        );
+        const reasoningSetting = reasoningSettingAt(messageTimestamp, recordIndex + 1);
         const turn: ConversationTurnImport & { images?: number } = {
           number: turns.length + 1,
           startedAt: messageTimestamp,
@@ -525,9 +512,9 @@ function decodeRecords(records: Record[]) {
       tool.status = message.isError ? "error" : "completed";
       tool.completedAt = timestamp;
       tool.output = serializedPreview(
-        message.content?.map((block) => block.text ?? block.thinking).filter(
-          Boolean,
-        )
+        message.content
+          ?.map((block) => block.text ?? block.thinking)
+          .filter(Boolean)
           .join("\n"),
       );
       tool.outputPreview = tool.output?.preview;
@@ -541,9 +528,8 @@ function decodeRecords(records: Record[]) {
     const source = message.usage;
     const cacheWrite = source.cacheWrite > 0 ? source.cacheWrite : undefined;
     const cacheWrite1h = source.cacheWrite1h;
-    const cacheWrite5m = cacheWrite === undefined
-      ? undefined
-      : Math.max(0, cacheWrite - cacheWrite1h);
+    const cacheWrite5m =
+      cacheWrite === undefined ? undefined : Math.max(0, cacheWrite - cacheWrite1h);
     const callTokens: TokenUsage = {
       uncachedInput: source.input,
       cacheRead: source.cacheRead,
@@ -555,9 +541,9 @@ function decodeRecords(records: Record[]) {
       // the shared pricing formula (output + reasoning) bills them once.
       output: Math.max(0, source.output - source.reasoning),
       reasoning: source.reasoning,
-      processed: source.totalTokens ??
-        source.input + source.cacheRead + source.cacheWrite + source.output +
-          source.reasoning,
+      processed:
+        source.totalTokens ??
+        source.input + source.cacheRead + source.cacheWrite + source.output + source.reasoning,
     };
     const cost = source.cost?.total ?? 0;
     if (callTokens.processed === 0 && cost === 0) continue;
@@ -566,10 +552,7 @@ function decodeRecords(records: Record[]) {
     const provider = message.provider ?? "unknown";
     const model = message.model ?? "unknown";
     const content = contentMetadata(message.content ?? [], true);
-    const reasoningSetting = reasoningSettingAt(
-      messageTimestamp,
-      recordIndex + 1,
-    );
+    const reasoningSetting = reasoningSettingAt(messageTimestamp, recordIndex + 1);
     const call: ConversationCallImport = {
       id: record.id ?? `${turn.number}-${turn.calls.length + 1}`,
       callWithinTurn: turn.calls.length + 1,
@@ -632,23 +615,23 @@ function decodeRecords(records: Record[]) {
   const nonEmptyTurns = turns
     .filter((turn) => turn.calls.length > 0)
     .map((turn, index) => ({ ...turn, number: index + 1 }));
-  const normalizedContextEvents: ConversationContextEventImport[] =
-    contextEvents
-      .map(
-        ({ affectedCallReference, ...event }) => {
-          if (affectedCallReference === undefined) return event;
-          const turn = nonEmptyTurns.find((candidate) =>
-            candidate.calls.includes(affectedCallReference)
-          );
-          return turn === undefined ? event : {
+  const normalizedContextEvents: ConversationContextEventImport[] = contextEvents.map(
+    ({ affectedCallReference, ...event }) => {
+      if (affectedCallReference === undefined) return event;
+      const turn = nonEmptyTurns.find((candidate) =>
+        candidate.calls.includes(affectedCallReference),
+      );
+      return turn === undefined
+        ? event
+        : {
             ...event,
             affectedCall: {
               turn: turn.number,
               call: affectedCallReference.callWithinTurn,
             },
           };
-        },
-      );
+    },
+  );
   return {
     turns: nonEmptyTurns,
     contextEvents: normalizedContextEvents,
@@ -668,9 +651,9 @@ export class PiRepository {
 
   listSessions(page: number, pageSize: number) {
     const files = this.#files();
-    const items = files.map((file) =>
-      this.#summary(file.id, file.path, file.updatedAt)
-    ).sort((a, b) => b.updatedAt - a.updatedAt || b.id.localeCompare(a.id))
+    const items = files
+      .map((file) => this.#summary(file.id, file.path, file.updatedAt))
+      .sort((a, b) => b.updatedAt - a.updatedAt || b.id.localeCompare(a.id))
       .slice((page - 1) * pageSize, page * pageSize);
     return sessionListResponseSchema.parse({
       items,
@@ -690,11 +673,10 @@ export class PiRepository {
   }
 
   listUsageCalls(startedAt?: number) {
-    return this.#files().filter((file) =>
-      startedAt === undefined || file.updatedAt >= startedAt
-    ).flatMap((file) => usageCallsFromSession(this.#detail(file))).filter((
-      call,
-    ) => startedAt === undefined || call.startedAt >= startedAt);
+    return this.#files()
+      .filter((file) => startedAt === undefined || file.updatedAt >= startedAt)
+      .flatMap((file) => usageCallsFromSession(this.#detail(file)))
+      .filter((call) => startedAt === undefined || call.startedAt >= startedAt);
   }
 
   #summary(id: string, path: string, updatedAt: number): SessionSummary {
@@ -702,28 +684,25 @@ export class PiRepository {
   }
 
   #detail(file: PiSessionCandidate): SessionDetail {
-    const normalized = piSession(
-      readRecords(file.path),
-      file.id,
-      file.updatedAt,
-    );
+    const normalized = piSession(readRecords(file.path), file.id, file.updatedAt);
     const turns = normalized.turns.map((turn) => ({
       ...turn,
       calls: turn.calls.map((call) => ({
         ...call,
-        contextEventsBefore: normalized.contextEvents.filter((event) =>
-          event.affectedCall?.turn === turn.number &&
-          event.affectedCall.call === call.callWithinTurn
-        ).map(({ affectedCall: _affectedCall, ...event }) => event),
+        contextEventsBefore: normalized.contextEvents
+          .filter(
+            (event) =>
+              event.affectedCall?.turn === turn.number &&
+              event.affectedCall.call === call.callWithinTurn,
+          )
+          .map(({ affectedCall: _affectedCall, ...event }) => event),
       })),
     }));
     return sessionDetailSchema.parse({
       ...normalized.summary,
       parentID: undefined,
       turns,
-      contextEvents: normalized.contextEvents.filter((event) =>
-        event.affectedCall === undefined
-      ),
+      contextEvents: normalized.contextEvents.filter((event) => event.affectedCall === undefined),
       subagents: [],
     });
   }
@@ -759,49 +738,41 @@ export function discoverPiSessions(directory: string) {
       });
     }
   }
-  return files.sort((a, b) =>
-    b.updatedAt - a.updatedAt || b.id.localeCompare(a.id)
-  );
+  return files.sort((a, b) => b.updatedAt - a.updatedAt || b.id.localeCompare(a.id));
 }
 
 function piSession(records: Record[], id: string, updatedAt: number) {
   const decoded = decodeRecords(records);
   const header = records.find((record) => record.type === "session");
-  const firstPrompt = records.find((record) =>
-    record.type === "message" && record.message?.role === "user" &&
-    userText(record)?.trim()
+  const firstPrompt = records.find(
+    (record) =>
+      record.type === "message" && record.message?.role === "user" && userText(record)?.trim(),
   );
-  const promptTitle = userText(firstPrompt ?? { type: "" })?.replace(
-    /\s+/g,
-    " ",
-  )
-    .trim().slice(0, 100);
-  const sessionInfo = [...records].reverse().find((record) =>
-    record.type === "session_info"
-  );
+  const promptTitle = userText(firstPrompt ?? { type: "" })
+    ?.replace(/\s+/g, " ")
+    .trim()
+    .slice(0, 100);
+  const sessionInfo = [...records].reverse().find((record) => record.type === "session_info");
   const customTitle = sessionInfo?.name?.trim() || undefined;
-  const title = customTitle ?? promptTitle ??
+  const title =
+    customTitle ??
+    promptTitle ??
     `Pi session ${basename(header?.cwd) ?? id.split("/").at(-1)?.slice(0, 8)}`;
-  const transcriptUpdatedAt = [...records].reverse().find((record) =>
-    record.timestamp && Number.isFinite(Date.parse(record.timestamp))
-  )?.timestamp;
+  const transcriptUpdatedAt = [...records]
+    .reverse()
+    .find((record) => record.timestamp && Number.isFinite(Date.parse(record.timestamp)))?.timestamp;
   const bounds = sessionBounds(decoded.turns);
   const summary: SessionSummary = {
     id,
     harness: "pi",
     title,
-    updatedAt: transcriptUpdatedAt
-      ? Date.parse(transcriptUpdatedAt)
-      : updatedAt,
+    updatedAt: transcriptUpdatedAt ? Date.parse(transcriptUpdatedAt) : updatedAt,
     startedAt: bounds.startedAt,
     endedAt: bounds.endedAt,
     providers: [...decoded.providers],
     models: [...decoded.models],
     userTurns: decoded.turns.length,
-    modelCalls: decoded.turns.reduce(
-      (sum, turn) => sum + turn.calls.length,
-      0,
-    ),
+    modelCalls: decoded.turns.reduce((sum, turn) => sum + turn.calls.length, 0),
     reportedCost: decoded.reportedCost,
     tokens: decoded.tokens,
   };
@@ -813,18 +784,15 @@ function piSession(records: Record[], id: string, updatedAt: number) {
 }
 
 function sessionWorkingDirectory(records: Record[]) {
-  return records.find((record) => record.type === "session" && record.cwd)
-    ?.cwd ?? records.find((record) => record.cwd)?.cwd;
+  return (
+    records.find((record) => record.type === "session" && record.cwd)?.cwd ??
+    records.find((record) => record.cwd)?.cwd
+  );
 }
 
-export function normalizePiSession(
-  candidate: PiSessionCandidate,
-  text: string,
-) {
+export function normalizePiSession(candidate: PiSessionCandidate, text: string) {
   const records = readRecordsFromText(text, true);
   const normalized = piSession(records, candidate.id, candidate.updatedAt);
   const workingDirectory = sessionWorkingDirectory(records);
-  return workingDirectory === undefined
-    ? normalized
-    : { ...normalized, workingDirectory };
+  return workingDirectory === undefined ? normalized : { ...normalized, workingDirectory };
 }

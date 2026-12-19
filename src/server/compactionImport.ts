@@ -3,11 +3,7 @@ import type {
   CompactionCheckpointItemImport,
   CompactionDetailImport,
 } from "./conversationImportTypes.ts";
-import {
-  type JsonObject,
-  jsonObjectSchema,
-  type JsonValue,
-} from "../shared/json.ts";
+import { type JsonObject, jsonObjectSchema, type JsonValue } from "../shared/json.ts";
 
 export const compactionPreviewLimit = 2_048;
 
@@ -16,9 +12,7 @@ const booleanSchema = z.boolean();
 const nonnegativeIntegerSchema = z.number().int().nonnegative();
 const stringArraySchema = z.array(stringSchema);
 
-export function objectValue(
-  value: JsonValue | undefined,
-): JsonObject | undefined {
+export function objectValue(value: JsonValue | undefined): JsonObject | undefined {
   const parsed = jsonObjectSchema.safeParse(value);
   return parsed.success ? parsed.data : undefined;
 }
@@ -28,30 +22,22 @@ export function stringValue(value: JsonValue | undefined): string | undefined {
   return parsed.success ? parsed.data : undefined;
 }
 
-export function booleanValue(
-  value: JsonValue | undefined,
-): boolean | undefined {
+export function booleanValue(value: JsonValue | undefined): boolean | undefined {
   const parsed = booleanSchema.safeParse(value);
   return parsed.success ? parsed.data : undefined;
 }
 
-export function nonnegativeInteger(
-  value: JsonValue | undefined,
-): number | undefined {
+export function nonnegativeInteger(value: JsonValue | undefined): number | undefined {
   const parsed = nonnegativeIntegerSchema.safeParse(value);
   return parsed.success ? parsed.data : undefined;
 }
 
-export function stringArray(
-  value: JsonValue | undefined,
-): string[] | undefined {
+export function stringArray(value: JsonValue | undefined): string[] | undefined {
   const parsed = stringArraySchema.safeParse(value);
   return parsed.success ? parsed.data : undefined;
 }
 
-export function serializedJsonValue(
-  value: JsonValue | undefined,
-): string | undefined {
+export function serializedJsonValue(value: JsonValue | undefined): string | undefined {
   if (value === undefined) return undefined;
   return stringValue(value) ?? JSON.stringify(value);
 }
@@ -60,17 +46,17 @@ export function contentText(value: JsonValue | undefined): string | undefined {
   const directText = stringValue(value);
   if (directText !== undefined) return directText;
   if (!Array.isArray(value)) return undefined;
-  const text = value.flatMap((block) => {
-    const object = objectValue(block);
-    const text = stringValue(object?.text);
-    return text === undefined ? [] : [text];
-  }).join("");
+  const text = value
+    .flatMap((block) => {
+      const object = objectValue(block);
+      const text = stringValue(object?.text);
+      return text === undefined ? [] : [text];
+    })
+    .join("");
   return text.length > 0 ? text : undefined;
 }
 
-export function contentBlockTypes(
-  value: JsonValue | undefined,
-): string[] | undefined {
+export function contentBlockTypes(value: JsonValue | undefined): string[] | undefined {
   if (!Array.isArray(value)) return undefined;
   const types = value.flatMap((block) => {
     const object = objectValue(block);
@@ -125,32 +111,26 @@ export function messageCheckpointItem(options: {
   const blockTypes = contentBlockTypes(options.content);
   const nativeMetadata: JsonObject = { ...options.nativeMetadata };
   if (blockTypes !== undefined) nativeMetadata.contentBlockTypes = blockTypes;
-  const kind = options.kind ??
-    (options.role === "toolResult" ? "tool-result" : "message");
+  const kind = options.kind ?? (options.role === "toolResult" ? "tool-result" : "message");
   const text = contentText(options.content);
   return text === undefined
     ? referenceCheckpointItem({
-      kind,
-      sourceEntryID: options.sourceEntryID,
-      role: options.role,
-      nativeMetadata,
-    })
+        kind,
+        sourceEntryID: options.sourceEntryID,
+        role: options.role,
+        nativeMetadata,
+      })
     : textCheckpointItem({
-      kind,
-      text,
-      sourceEntryID: options.sourceEntryID,
-      role: options.role,
-      nativeMetadata,
-    });
+        kind,
+        text,
+        sourceEntryID: options.sourceEntryID,
+        role: options.role,
+        nativeMetadata,
+      });
 }
 
-export function numberCheckpointItems(
-  compaction: CompactionDetailImport,
-): CompactionDetailImport {
-  compaction.checkpointItems = compaction.checkpointItems.map((
-    item,
-    index,
-  ) => ({
+export function numberCheckpointItems(compaction: CompactionDetailImport): CompactionDetailImport {
+  compaction.checkpointItems = compaction.checkpointItems.map((item, index) => ({
     ...item,
     ordinal: index + 1,
   }));

@@ -3,7 +3,7 @@
 A local, read-only view of token usage and reported cost in OpenCode, Claude
 Code, PI, Codex, Cursor, and Amp sessions.
 
-Requires Node 26 and pnpm 12.10.1. Deno 2.9.2 is needed only for formatting.
+Requires Node 26 and pnpm 12.10.1.
 Node 24 is not supported because the application uses native `Temporal`.
 
 If you use a version manager, [fnm](https://github.com/Schniz/fnm) reads the
@@ -52,7 +52,6 @@ pnpm test:e2e
 ```
 
 Use `pnpm run setup`, not pnpm's unrelated built-in `pnpm setup` command.
-`pnpm fmt` and `pnpm fmt:check` still use Deno; formatter migration is separate.
 
 Existing task names are preserved as pnpm scripts. Database commands (`db:new`,
 `db:migrate`, `db:rollback`, `db:status`) use the exported

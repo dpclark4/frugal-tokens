@@ -2,38 +2,41 @@ import { test } from "vitest";
 import { deepStrictEqual, strictEqual } from "node:assert/strict";
 import { openArchiveDatabase } from "./database.ts";
 import { migrateTestDatabase } from "./databaseTestUtils.ts";
-import {
-  titleGenerationCandidates,
-  titleGenerationEligible,
-} from "./titleGeneration.ts";
+import { titleGenerationCandidates, titleGenerationEligible } from "./titleGeneration.ts";
 
 test("uses the session start time rather than import time for title fences", () => {
   const db = openArchiveDatabase(":memory:");
   migrateTestDatabase(db);
   try {
     const sourceID = Number(
-      db.prepare(`
+      db
+        .prepare(`
         INSERT INTO sources (harness, kind, label, location, created_at)
         VALUES ('codex', 'directory', 'Codex', '/sessions', 1)
         RETURNING id
-      `).get()!.id,
+      `)
+        .get()!.id,
     );
     const sourceSessionID = Number(
-      db.prepare(`
+      db
+        .prepare(`
         INSERT INTO source_sessions (
           source_id, external_id, availability, first_seen_at, last_seen_at
         ) VALUES (?, 'old-session', 'available', 2_000, 2_000)
         RETURNING id
-      `).get(sourceID)!.id,
+      `)
+        .get(sourceID)!.id,
     );
     const conversationID = Number(
-      db.prepare(`
+      db
+        .prepare(`
         INSERT INTO conversations (
           source_id, external_id, title, updated_at, started_at,
           providers_json, models_json
         ) VALUES (?, 'old-session', 'Old prompt', 100, 100, '[]', '[]')
         RETURNING id
-      `).get(sourceID)!.id,
+      `)
+        .get(sourceID)!.id,
     );
     db.prepare(`
       INSERT INTO conversation_branches (
@@ -56,9 +59,7 @@ test("uses the session start time rather than import time for title fences", () 
       [],
     );
     deepStrictEqual(
-      titleGenerationCandidates(db, "backfill").map((candidate) =>
-        candidate.id
-      ),
+      titleGenerationCandidates(db, "backfill").map((candidate) => candidate.id),
       [sourceSessionID],
     );
     for (let attempt = 0; attempt < 3; attempt += 1) {

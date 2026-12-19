@@ -1,10 +1,7 @@
 import { test } from "vitest";
 import { deepStrictEqual, strictEqual } from "node:assert/strict";
 import { aggregateTtlMisses } from "./ttlMissAnalytics.ts";
-import type {
-  StoredCacheMiss,
-  StoredCacheMissAggregate,
-} from "./conversationRepository.ts";
+import type { StoredCacheMiss, StoredCacheMissAggregate } from "./conversationRepository.ts";
 import type { UsageCall } from "./usage.ts";
 
 const MINUTE = 60 * 1_000;
@@ -102,113 +99,125 @@ test("counts every root TTL miss in its elapsed-time bucket", () => {
   strictEqual(Math.abs(result.totalSessionCost - 0.001875) < 1e-12, true);
   strictEqual(Math.abs(result.affectedSessionCost - 0.0015) < 1e-12, true);
   strictEqual(Math.abs(result.misses.attributedCost - 0.001125) < 1e-12, true);
-  strictEqual(
-    Math.abs(result.misses.underTwoHoursCost - 0.000375) < 1e-12,
-    true,
-  );
-  strictEqual(
-    Math.abs(result.misses.twoToEightHoursCost - 0.000375) < 1e-12,
-    true,
-  );
-  strictEqual(
-    Math.abs(result.misses.eightHoursOrMoreCost - 0.000375) < 1e-12,
-    true,
-  );
-  deepStrictEqual({
-    ...result,
-    totalCost: 0,
-    totalSessionCost: 0,
-    affectedSessionCost: 0,
-    misses: {
-      ...result.misses,
-      attributedCost: 0,
-      underThirtyMinutesCost: 0,
-      thirtyMinutesToTwoHoursCost: 0,
-      underTwoHoursCost: 0,
-      twoToEightHoursCost: 0,
-      eightHoursOrMoreCost: 0,
+  strictEqual(Math.abs(result.misses.underTwoHoursCost - 0.000375) < 1e-12, true);
+  strictEqual(Math.abs(result.misses.twoToEightHoursCost - 0.000375) < 1e-12, true);
+  strictEqual(Math.abs(result.misses.eightHoursOrMoreCost - 0.000375) < 1e-12, true);
+  deepStrictEqual(
+    {
+      ...result,
+      totalCost: 0,
+      totalSessionCost: 0,
+      affectedSessionCost: 0,
+      misses: {
+        ...result.misses,
+        attributedCost: 0,
+        underThirtyMinutesCost: 0,
+        thirtyMinutesToTwoHoursCost: 0,
+        underTwoHoursCost: 0,
+        twoToEightHoursCost: 0,
+        eightHoursOrMoreCost: 0,
+      },
     },
-  }, {
-    rangeDays: 90,
-    sessions: 2,
-    totalCost: 0,
-    hasUnpricedTotalCost: false,
-    totalSessionCost: 0,
-    hasUnpricedSessionCost: false,
-    affectedSessions: 1,
-    affectedSessionCost: 0,
-    hasUnpricedAffectedSessionCost: false,
-    misses: {
-      total: 3,
-      attributedCost: 0,
-      unpriced: 0,
-      underThirtyMinutes: 0,
-      underThirtyMinutesSessions: 0,
-      underThirtyMinutesCost: 0,
-      thirtyMinutesToTwoHours: 1,
-      thirtyMinutesToTwoHoursSessions: 1,
-      thirtyMinutesToTwoHoursCost: 0,
-      underTwoHours: 1,
-      underTwoHoursSessions: 1,
-      underTwoHoursCost: 0,
-      twoToEightHours: 1,
-      twoToEightHoursSessions: 1,
-      twoToEightHoursCost: 0,
-      eightHoursOrMore: 1,
-      eightHoursOrMoreSessions: 1,
-      eightHoursOrMoreCost: 0,
-    },
-    combined: {
+    {
+      rangeDays: 90,
+      sessions: 2,
+      totalCost: 0,
+      hasUnpricedTotalCost: false,
+      totalSessionCost: 0,
+      hasUnpricedSessionCost: false,
       affectedSessions: 1,
-      misses: 3,
-      attributedCost: 0.0011250000000000001,
-      missedTokens: 300,
-      unpriced: 0,
-    },
-    subagents: emptySubagents(),
-    cacheMisses: {
-      affectedSessions: 1,
-      otherAffectedSessions: 0,
-      affectedSessionCost: 0.0015,
+      affectedSessionCost: 0,
       hasUnpricedAffectedSessionCost: false,
-      modelChange: {
-        affectedSessions: 0,
-        misses: 0,
+      misses: {
+        total: 3,
         attributedCost: 0,
-        expectedReadCost: 0,
-        estimatedExtraCost: 0,
-        missedTokens: 0,
+        unpriced: 0,
+        underThirtyMinutes: 0,
+        underThirtyMinutesSessions: 0,
+        underThirtyMinutesCost: 0,
+        thirtyMinutesToTwoHours: 1,
+        thirtyMinutesToTwoHoursSessions: 1,
+        thirtyMinutesToTwoHoursCost: 0,
+        underTwoHours: 1,
+        underTwoHoursSessions: 1,
+        underTwoHoursCost: 0,
+        twoToEightHours: 1,
+        twoToEightHoursSessions: 1,
+        twoToEightHoursCost: 0,
+        eightHoursOrMore: 1,
+        eightHoursOrMoreSessions: 1,
+        eightHoursOrMoreCost: 0,
+      },
+      combined: {
+        affectedSessions: 1,
+        misses: 3,
+        attributedCost: 0.0011250000000000001,
+        missedTokens: 300,
         unpriced: 0,
       },
-      compaction: {
-        affectedSessions: 0,
-        misses: 0,
-        attributedCost: 0,
-        expectedReadCost: 0,
-        estimatedExtraCost: 0,
-        missedTokens: 0,
-        unpriced: 0,
-      },
-      thinkingChange: {
-        affectedSessions: 0,
-        misses: 0,
-        attributedCost: 0,
-        expectedReadCost: 0,
-        estimatedExtraCost: 0,
-        missedTokens: 0,
-        unpriced: 0,
-      },
-      unexpected: {
-        affectedSessions: 0,
-        affectedSessionCost: 0,
+      subagents: emptySubagents(),
+      cacheMisses: {
+        affectedSessions: 1,
+        otherAffectedSessions: 0,
+        affectedSessionCost: 0.0015,
         hasUnpricedAffectedSessionCost: false,
-        full: {
+        modelChange: {
           affectedSessions: 0,
           misses: 0,
           attributedCost: 0,
           expectedReadCost: 0,
           estimatedExtraCost: 0,
           missedTokens: 0,
+          unpriced: 0,
+        },
+        compaction: {
+          affectedSessions: 0,
+          misses: 0,
+          attributedCost: 0,
+          expectedReadCost: 0,
+          estimatedExtraCost: 0,
+          missedTokens: 0,
+          unpriced: 0,
+        },
+        thinkingChange: {
+          affectedSessions: 0,
+          misses: 0,
+          attributedCost: 0,
+          expectedReadCost: 0,
+          estimatedExtraCost: 0,
+          missedTokens: 0,
+          unpriced: 0,
+        },
+        unexpected: {
+          affectedSessions: 0,
+          affectedSessionCost: 0,
+          hasUnpricedAffectedSessionCost: false,
+          full: {
+            affectedSessions: 0,
+            misses: 0,
+            attributedCost: 0,
+            expectedReadCost: 0,
+            estimatedExtraCost: 0,
+            missedTokens: 0,
+            unpriced: 0,
+          },
+          partial: {
+            affectedSessions: 0,
+            misses: 0,
+            attributedCost: 0,
+            expectedReadCost: 0,
+            estimatedExtraCost: 0,
+            missedTokens: 0,
+            unpriced: 0,
+          },
+        },
+        full: {
+          affectedSessions: 1,
+          misses: 3,
+          attributedCost: 0.0011250000000000001,
+          expectedReadCost: 0.00009,
+          estimatedExtraCost: 0.001035,
+          missedTokens: 300,
           unpriced: 0,
         },
         partial: {
@@ -221,26 +230,8 @@ test("counts every root TTL miss in its elapsed-time bucket", () => {
           unpriced: 0,
         },
       },
-      full: {
-        affectedSessions: 1,
-        misses: 3,
-        attributedCost: 0.0011250000000000001,
-        expectedReadCost: 0.00009,
-        estimatedExtraCost: 0.001035,
-        missedTokens: 300,
-        unpriced: 0,
-      },
-      partial: {
-        affectedSessions: 0,
-        misses: 0,
-        attributedCost: 0,
-        expectedReadCost: 0,
-        estimatedExtraCost: 0,
-        missedTokens: 0,
-        unpriced: 0,
-      },
     },
-  });
+  );
 });
 
 test("aggregates precomputed cache misses without reclassifying them", () => {
@@ -268,13 +259,15 @@ test("aggregates precomputed cache misses without reclassifying them", () => {
     hasUnpricedTotalCost: false,
     totalSessionCost: 2,
     hasUnpricedSessionCost: false,
-    sessions: [{
-      harness: "claude-code",
-      rootID: "stored",
-      sessionStartedAt: start,
-      rootCost: 2,
-      hasUnpricedRootCost: false,
-    }],
+    sessions: [
+      {
+        harness: "claude-code",
+        rootID: "stored",
+        sessionStartedAt: start,
+        rootCost: 2,
+        hasUnpricedRootCost: false,
+      },
+    ],
   });
 
   strictEqual(result.totalCost, 3);
@@ -533,9 +526,7 @@ test("reports incomplete affected-session and miss pricing", () => {
 });
 
 test("aggregates every subagent cause from stored summary rows", () => {
-  const aggregate = (
-    overrides: Partial<StoredCacheMissAggregate>,
-  ): StoredCacheMissAggregate => ({
+  const aggregate = (overrides: Partial<StoredCacheMissAggregate>): StoredCacheMissAggregate => ({
     harness: "claude-code",
     rootID: "root",
     scope: "subagent",
@@ -564,19 +555,28 @@ test("aggregates every subagent cause from stored summary rows", () => {
     }),
     aggregate({ scope: "root", cause: "compaction" }),
   ];
-  const result = aggregateTtlMisses([], start, 90, undefined, {
-    totalCost: 20,
-    hasUnpricedTotalCost: false,
-    totalSessionCost: 10,
-    hasUnpricedSessionCost: false,
-    sessions: [{
-      harness: "claude-code",
-      rootID: "root",
-      sessionStartedAt: start,
-      rootCost: 10,
-      hasUnpricedRootCost: false,
-    }],
-  }, stored);
+  const result = aggregateTtlMisses(
+    [],
+    start,
+    90,
+    undefined,
+    {
+      totalCost: 20,
+      hasUnpricedTotalCost: false,
+      totalSessionCost: 10,
+      hasUnpricedSessionCost: false,
+      sessions: [
+        {
+          harness: "claude-code",
+          rootID: "root",
+          sessionStartedAt: start,
+          rootCost: 10,
+          hasUnpricedRootCost: false,
+        },
+      ],
+    },
+    stored,
+  );
 
   strictEqual(result.subagents.misses, 6);
   strictEqual(result.subagents.affectedSessions, 1);

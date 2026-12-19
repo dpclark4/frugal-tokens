@@ -52,12 +52,16 @@ function digest(values: unknown[]) {
 function aggregates(db: DatabaseSync, table: "message" | "part") {
   return new Map(
     // SAFETY: The static SQL projection and migrated schema define this row contract.
-    (db.prepare(`
+    (
+      db
+        .prepare(`
       SELECT session_id, COUNT(*) AS row_count
       FROM ${table}
       GROUP BY session_id
       ORDER BY session_id
-    `).all() as AggregateRow[]).map((row) => [row.session_id, row]),
+    `)
+        .all() as AggregateRow[]
+    ).map((row) => [row.session_id, row]),
   );
 }
 
@@ -73,28 +77,28 @@ function candidate(
     parts: parts.get(session.id) ?? null,
   }));
   return {
-    id: ordered.find((session) => session.parent_id === null)?.id ??
-      ordered[0].id,
+    id: ordered.find((session) => session.parent_id === null)?.id ?? ordered[0].id,
     sessions: ordered,
     changeHint: digest(hintValues),
     rowCount: ordered.reduce(
       (total, session) =>
-        total + 1 + (messages.get(session.id)?.row_count ?? 0) +
+        total +
+        1 +
+        (messages.get(session.id)?.row_count ?? 0) +
         (parts.get(session.id)?.row_count ?? 0),
       0,
     ),
-    updatedAt: ordered.reduce(
-      (latest, session) => Math.max(latest, session.time_updated),
-      0,
-    ),
+    updatedAt: ordered.reduce((latest, session) => Math.max(latest, session.time_updated), 0),
   };
 }
 
 function discover(db: DatabaseSync) {
   // SAFETY: The static SQL projection and migrated schema define this row contract.
-  const sessions = db.prepare(`
+  const sessions = db
+    .prepare(`
     SELECT ${sessionColumns} FROM session ORDER BY id
-  `).all() as OpenCodeSessionRow[];
+  `)
+    .all() as OpenCodeSessionRow[];
   const messages = aggregates(db, "message");
   const parts = aggregates(db, "part");
   const children = Map.groupBy(
@@ -116,7 +120,8 @@ function discover(db: DatabaseSync) {
     return result;
   }
 
-  return sessions.filter((session) => session.parent_id === null)
+  return sessions
+    .filter((session) => session.parent_id === null)
     .map((root) => candidate(tree(root), messages, parts))
     .sort((a, b) => b.updatedAt - a.updatedAt || b.id.localeCompare(a.id));
 }
@@ -127,7 +132,8 @@ function placeholders(values: unknown[]) {
 
 function snapshot(db: DatabaseSync, rootID: string): OpenCodeSnapshot {
   // SAFETY: The static SQL projection and migrated schema define this row contract.
-  const sessions = db.prepare(`
+  const sessions = db
+    .prepare(`
     WITH RECURSIVE tree(id) AS (
       SELECT id FROM session WHERE id = ?
       UNION ALL
@@ -136,36 +142,39 @@ function snapshot(db: DatabaseSync, rootID: string): OpenCodeSnapshot {
     SELECT ${sessionColumns} FROM session
     WHERE id IN (SELECT id FROM tree)
     ORDER BY id
-  `).all(rootID) as OpenCodeSessionRow[];
+  `)
+    .all(rootID) as OpenCodeSessionRow[];
   if (sessions.length === 0) {
     throw new Error("OpenCode session tree disappeared");
   }
   const sessionIDs = sessions.map((session) => session.id);
   const ids = placeholders(sessionIDs);
   // SAFETY: The static SQL projection and migrated schema define this row contract.
-  const messages = db.prepare(`
+  const messages = db
+    .prepare(`
     -- OpenCode can store enormous generated diffs in message.summary. The
     -- archive does not use that field, so keep it out of normalization and the checksum.
     SELECT id, session_id, time_created, time_updated,
       json_remove(data, '$.summary') AS data
     FROM message WHERE session_id IN (${ids})
     ORDER BY session_id, time_created, id
-  `).all(...sessionIDs) as OpenCodeMessageRow[];
+  `)
+    .all(...sessionIDs) as OpenCodeMessageRow[];
   // SAFETY: The static SQL projection and migrated schema define this row contract.
-  const parts = db.prepare(`
+  const parts = db
+    .prepare(`
     SELECT id, message_id, session_id, time_created, time_updated, data
     FROM part WHERE session_id IN (${ids})
     ORDER BY session_id, time_created, id
-  `).all(...sessionIDs) as OpenCodePartRow[];
+  `)
+    .all(...sessionIDs) as OpenCodePartRow[];
   return { sessions, messages, parts };
 }
 
 function snapshotCandidate(value: OpenCodeSnapshot) {
   function aggregate<T extends { session_id: string }>(rows: T[]) {
     return new Map(
-      [...Map.groupBy(rows, (row) => row.session_id)].map((
-        [sessionID, values],
-      ) => [
+      [...Map.groupBy(rows, (row) => row.session_id)].map(([sessionID, values]) => [
         sessionID,
         {
           session_id: sessionID,
@@ -174,11 +183,7 @@ function snapshotCandidate(value: OpenCodeSnapshot) {
       ]),
     );
   }
-  return candidate(
-    value.sessions,
-    aggregate(value.messages),
-    aggregate(value.parts),
-  );
+  return candidate(value.sessions, aggregate(value.messages), aggregate(value.parts));
 }
 
 function checksum(value: OpenCodeSnapshot) {
@@ -193,12 +198,7 @@ function checksum(value: OpenCodeSnapshot) {
       row.time_created,
       row.time_updated,
     ]),
-    ...value.messages.map((row) => [
-      row.id,
-      row.session_id,
-      row.time_created,
-      row.data,
-    ]),
+    ...value.messages.map((row) => [row.id, row.session_id, row.time_created, row.data]),
     ...value.parts.map((row) => [
       row.id,
       row.message_id,
@@ -234,9 +234,11 @@ function currentProjection(
   version: string,
   contentChecksum: string,
 ) {
-  return checkpoint?.parserVersion === version &&
+  return (
+    checkpoint?.parserVersion === version &&
     checkpoint.checksum === contentChecksum &&
-    checkpoint.lastError === undefined;
+    checkpoint.lastError === undefined
+  );
 }
 
 export function syncOpenCodeSessions(
@@ -246,12 +248,7 @@ export function syncOpenCodeSessions(
 ) {
   const source = new DatabaseSync(path, { readOnly: true });
   const observedAt = Date.now();
-  const sourceID = repository.ensureSource(
-    "opencode",
-    "database",
-    "OpenCode",
-    path,
-  );
+  const sourceID = repository.ensureSource("opencode", "database", "OpenCode", path);
   let imported = 0;
   let skipped = 0;
   let failed = 0;
@@ -268,11 +265,7 @@ export function syncOpenCodeSessions(
     discoveryDuration = performance.now() - discoveryStartedAt;
     for (const initial of candidates) {
       const checkpointStartedAt = performance.now();
-      const previous = repository.projectionCheckpoint(
-        sourceID,
-        initial.id,
-        projectionName,
-      );
+      const previous = repository.projectionCheckpoint(sourceID, initial.id, projectionName);
       checkpointDuration += performance.now() - checkpointStartedAt;
       if (
         previous?.parserVersion === parserVersion &&
@@ -320,14 +313,7 @@ export function syncOpenCodeSessions(
           );
         }
         if (currentProjection(previous, parserVersion, contentChecksum)) {
-          recordUnchangedTree(
-            repository,
-            sourceID,
-            fresh,
-            observedAt,
-            checkpoint,
-            projectionName,
-          );
+          recordUnchangedTree(repository, sourceID, fresh, observedAt, checkpoint, projectionName);
           skipped++;
           continue;
         }
@@ -343,12 +329,7 @@ export function syncOpenCodeSessions(
             checkpoint,
             projectionName,
           );
-          repository.recordProjectionCheckpoint(
-            sourceID,
-            session.id,
-            projectionName,
-            checkpoint,
-          );
+          repository.recordProjectionCheckpoint(sourceID, session.id, projectionName, checkpoint);
         }
         archiveWriteDuration += performance.now() - archiveWriteStartedAt;
         imported++;
@@ -373,9 +354,7 @@ export function syncOpenCodeSessions(
     const finalizeStartedAt = performance.now();
     repository.markArtifactsSeen(
       sourceID,
-      candidates.flatMap((value) =>
-        value.sessions.map((session) => session.id)
-      ),
+      candidates.flatMap((value) => value.sessions.map((session) => session.id)),
       observedAt,
     );
     repository.markMissingArtifacts(sourceID, observedAt);

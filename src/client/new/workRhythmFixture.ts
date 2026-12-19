@@ -1,8 +1,4 @@
-import type {
-  WorkRhythmData,
-  WorkRhythmDay,
-  WorkRhythmSession,
-} from "./workRhythmTypes.ts";
+import type { WorkRhythmData, WorkRhythmDay, WorkRhythmSession } from "./workRhythmTypes.ts";
 
 type DaySeed = readonly [
   date: string,
@@ -85,17 +81,8 @@ const selectedDaySessions: WorkRhythmSession[] = [
 ];
 
 const harnesses = ["claude-code", "codex", "pi", "opencode"] as const;
-const models = [
-  "Claude Sonnet 4",
-  "GPT-5.2 Codex",
-  "Claude Opus 4.1",
-  null,
-] as const;
-const generatedTitles = [
-  "Tighten session parser",
-  null,
-  "Review analytics layout",
-] as const;
+const models = ["Claude Sonnet 4", "GPT-5.2 Codex", "Claude Opus 4.1", null] as const;
+const generatedTitles = ["Tighten session parser", null, "Review analytics layout"] as const;
 
 function intensity(minutes: number): WorkRhythmDay["intensity"] {
   if (minutes === 0) return 0;
@@ -110,44 +97,39 @@ function sessionsForDay(seed: DaySeed, index: number): WorkRhythmSession[] {
   if (date === "2026-08-06") return selectedDaySessions;
   if (rootSessions === 0) return [];
 
-  return Array.from(
-    { length: Math.min(3, rootSessions) },
-    (_, sessionIndex) => {
-      const harness = harnesses[(index + sessionIndex) % harnesses.length];
-      const hour = 9 + sessionIndex * 3 + (index % 3);
-      return {
-        id: `mock-${date}-${sessionIndex + 1}`,
-        title: generatedTitles[(index + sessionIndex) % generatedTitles.length],
-        harness,
-        model: models[(index + sessionIndex) % models.length],
-        startTime: `${date}T${String(hour).padStart(2, "0")}:${
-          sessionIndex === 1 ? "35" : "10"
-        }:00-07:00`,
-        activeDateRange: { start: date, end: date },
-        spend: Number((spend * [0.43, 0.27, 0.16][sessionIndex]).toFixed(2)),
-        hasUnpricedSpend: false,
-        totalSpend: Number(
-          (spend * [0.43, 0.27, 0.16][sessionIndex]).toFixed(2),
-        ),
-        hasUnpricedTotalSpend: false,
-      };
-    },
-  );
+  return Array.from({ length: Math.min(3, rootSessions) }, (_, sessionIndex) => {
+    const harness = harnesses[(index + sessionIndex) % harnesses.length];
+    const hour = 9 + sessionIndex * 3 + (index % 3);
+    return {
+      id: `mock-${date}-${sessionIndex + 1}`,
+      title: generatedTitles[(index + sessionIndex) % generatedTitles.length],
+      harness,
+      model: models[(index + sessionIndex) % models.length],
+      startTime: `${date}T${String(hour).padStart(2, "0")}:${
+        sessionIndex === 1 ? "35" : "10"
+      }:00-07:00`,
+      activeDateRange: { start: date, end: date },
+      spend: Number((spend * [0.43, 0.27, 0.16][sessionIndex]).toFixed(2)),
+      hasUnpricedSpend: false,
+      totalSpend: Number((spend * [0.43, 0.27, 0.16][sessionIndex]).toFixed(2)),
+      hasUnpricedTotalSpend: false,
+    };
+  });
 }
 
 const days: Record<string, WorkRhythmDay> = Object.fromEntries(
   daySeeds.map((seed, index) => {
     const [date, estimatedActiveMinutes, spend, userTurns, rootSessions] = seed;
-    const processedInputTokens = date === "2026-08-06"
-      ? 18_600_000
-      : Math.round(estimatedActiveMinutes * 125_000 + userTurns * 40_000);
+    const processedInputTokens =
+      date === "2026-08-06"
+        ? 18_600_000
+        : Math.round(estimatedActiveMinutes * 125_000 + userTurns * 40_000);
     const topSessions = sessionsForDay(seed, index);
     const sessions = topSessions.map((session, sessionIndex) => {
       const start = new Date(session.startTime).getTime() - 5 * 60_000;
       const duration = Math.max(
         8,
-        Math.round(estimatedActiveMinutes / Math.max(1, topSessions.length)) -
-          sessionIndex * 3,
+        Math.round(estimatedActiveMinutes / Math.max(1, topSessions.length)) - sessionIndex * 3,
       );
       return {
         ...session,
@@ -155,68 +137,40 @@ const days: Record<string, WorkRhythmDay> = Object.fromEntries(
         intervals: [{ start, end: start + duration * 60_000 }],
       };
     });
-    return [date, {
+    return [
       date,
-      estimatedActiveMinutes,
-      spend,
-      hasUnpricedSpend: false,
-      processedInputTokens,
-      userTurns,
-      rootSessions,
-      intensity: intensity(estimatedActiveMinutes),
-      topSessions,
-      sessions,
-      parallelWork: {
-        overlappingShare: rootSessions > 2 ? 0.2 : 0,
-        activeTimeShare: {
-          oneSession: rootSessions > 2
-            ? 0.8
-            : estimatedActiveMinutes > 0
-            ? 1
-            : 0,
-          twoSessions: rootSessions > 2 ? 0.2 : 0,
-          threeSessions: 0,
-          fourPlusSessions: 0,
+      {
+        date,
+        estimatedActiveMinutes,
+        spend,
+        hasUnpricedSpend: false,
+        processedInputTokens,
+        userTurns,
+        rootSessions,
+        intensity: intensity(estimatedActiveMinutes),
+        topSessions,
+        sessions,
+        parallelWork: {
+          overlappingShare: rootSessions > 2 ? 0.2 : 0,
+          activeTimeShare: {
+            oneSession: rootSessions > 2 ? 0.8 : estimatedActiveMinutes > 0 ? 1 : 0,
+            twoSessions: rootSessions > 2 ? 0.2 : 0,
+            threeSessions: 0,
+            fourPlusSessions: 0,
+          },
+          peakConcurrentSessions: estimatedActiveMinutes > 0 ? Math.min(2, rootSessions) : 0,
         },
-        peakConcurrentSessions: estimatedActiveMinutes > 0
-          ? Math.min(2, rootSessions)
-          : 0,
+        workBlocks: { count: estimatedActiveMinutes > 0 ? sessions.length : 0 },
       },
-      workBlocks: { count: estimatedActiveMinutes > 0 ? sessions.length : 0 },
-    }];
+    ];
   }),
 );
 
 const hourlyMinutes = [
-  12,
-  6,
-  4,
-  3,
-  4,
-  18,
-  40,
-  72,
-  105,
-  140,
-  160,
-  180,
-  175,
-  190,
-  215,
-  270,
-  260,
-  235,
-  200,
-  180,
-  130,
-  80,
-  50,
-  43,
+  12, 6, 4, 3, 4, 18, 40, 72, 105, 140, 160, 180, 175, 190, 215, 270, 260, 235, 200, 180, 130, 80,
+  50, 43,
 ];
-const totalMinutes = hourlyMinutes.reduce(
-  (total, minutes) => total + minutes,
-  0,
-);
+const totalMinutes = hourlyMinutes.reduce((total, minutes) => total + minutes, 0);
 
 export const workRhythmFixture: WorkRhythmData = {
   range: { start: "2026-07-08", end: "2026-08-06" },
@@ -289,13 +243,13 @@ export const workRhythmFixture: WorkRhythmData = {
     hour,
     estimatedMinutes,
     shareOfTotal: estimatedMinutes / totalMinutes,
-    activeDates: estimatedMinutes < 20
-      ? Math.max(1, Math.round(estimatedMinutes / 4))
-      : Math.min(26, Math.round(estimatedMinutes / 12) + 3),
+    activeDates:
+      estimatedMinutes < 20
+        ? Math.max(1, Math.round(estimatedMinutes / 4))
+        : Math.min(26, Math.round(estimatedMinutes / 12) + 3),
   })),
   afterHoursShare:
-    hourlyMinutes.slice(20).reduce((sum, minutes) => sum + minutes, 0) /
-    totalMinutes,
+    hourlyMinutes.slice(20).reduce((sum, minutes) => sum + minutes, 0) / totalMinutes,
   peakHour: 15,
   parallelWork: {
     overlappingShare: 0.21,

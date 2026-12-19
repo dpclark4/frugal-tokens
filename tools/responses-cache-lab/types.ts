@@ -1,9 +1,6 @@
 export type JsonPrimitive = string | number | boolean | null;
 
-export type JsonValue =
-  | JsonPrimitive
-  | JsonValue[]
-  | JsonObject;
+export type JsonValue = JsonPrimitive | JsonValue[] | JsonObject;
 
 export type JsonObject = { [key: string]: JsonValue };
 
@@ -24,11 +21,7 @@ export function isJsonObject(value: unknown): value is JsonObject {
   return Object.values(value).every(isJsonValue);
 }
 
-export type ObservedValue =
-  | JsonPrimitive
-  | undefined
-  | ObservedValue[]
-  | ObservedObject;
+export type ObservedValue = JsonPrimitive | undefined | ObservedValue[] | ObservedObject;
 
 export type ObservedObject = { [key: string]: ObservedValue };
 
@@ -50,13 +43,7 @@ export type ScenarioInput = string | JsonValue[];
 
 export type ScenarioMode = "full-replay" | "previous-response-id";
 
-export type ReasoningEffort =
-  | "none"
-  | "minimal"
-  | "low"
-  | "medium"
-  | "high"
-  | "xhigh";
+export type ReasoningEffort = "none" | "minimal" | "low" | "medium" | "high" | "xhigh";
 
 export interface ReasoningConfig {
   effort?: ReasoningEffort;

@@ -3,11 +3,7 @@ import { deepStrictEqual } from "node:assert/strict";
 import { aggregateUsage, aggregateUsageRollups } from "./usageAnalytics.ts";
 import type { UsageCall } from "./usage.ts";
 
-function usageCall(
-  session: string,
-  sessionStartedAt: number,
-  input: number,
-): UsageCall {
+function usageCall(session: string, sessionStartedAt: number, input: number): UsageCall {
   return {
     harness: "opencode",
     session: { id: session, rootID: session },
@@ -129,43 +125,42 @@ test("aggregates subagent adoption, calls, and cost share", () => {
   rootOnlyCall.computedCost = 5;
 
   const response = aggregateUsage([rootCall, childCall, rootOnlyCall]).response;
-  deepStrictEqual(response.subagentDays, [{
-    date: "2026-07-10",
-    rootOnly: 1,
-    withSubagents: 1,
-    withMultipleSubagents: 0,
-    subagents: 1,
-    totalInput: 300,
-    subagentInput: 100,
-    totalCost: 10,
-    subagentCost: 3,
-    hasUnpricedCost: false,
-  }]);
-  deepStrictEqual(response.subagentWeeks, [{
-    date: "2026-07-06",
-    endDate: "2026-07-12",
-    rootOnly: 1,
-    withSubagents: 1,
-    withMultipleSubagents: 0,
-    subagents: 1,
-    totalInput: 300,
-    subagentInput: 100,
-    totalCost: 10,
-    subagentCost: 3,
-    hasUnpricedCost: false,
-  }]);
+  deepStrictEqual(response.subagentDays, [
+    {
+      date: "2026-07-10",
+      rootOnly: 1,
+      withSubagents: 1,
+      withMultipleSubagents: 0,
+      subagents: 1,
+      totalInput: 300,
+      subagentInput: 100,
+      totalCost: 10,
+      subagentCost: 3,
+      hasUnpricedCost: false,
+    },
+  ]);
+  deepStrictEqual(response.subagentWeeks, [
+    {
+      date: "2026-07-06",
+      endDate: "2026-07-12",
+      rootOnly: 1,
+      withSubagents: 1,
+      withMultipleSubagents: 0,
+      subagents: 1,
+      totalInput: 300,
+      subagentInput: 100,
+      totalCost: 10,
+      subagentCost: 3,
+      hasUnpricedCost: false,
+    },
+  ]);
 });
 
 test("aggregates compact usage rollups and sparse subagent activity", () => {
   const firstDay = new Date(2026, 6, 10, 9).getTime();
   const secondDay = new Date(2026, 6, 11, 9).getTime();
   const sessionStartedAt = new Date(2026, 6, 1).getTime();
-  const day = (
-    date: string,
-    startedAt: number,
-    input: number,
-    cost: number,
-  ) => ({
+  const day = (date: string, startedAt: number, input: number, cost: number) => ({
     date,
     turns: 1,
     firstTurnAt: startedAt,
@@ -176,100 +171,113 @@ test("aggregates compact usage rollups and sparse subagent activity", () => {
     cost,
     hasPricedCost: true,
     hasUnpricedCost: false,
-    models: [{
-      model: "claude-sonnet-4-5",
-      input,
-      cacheRead: 0,
-      cost,
-      hasPricedCost: true,
-      hasUnpricedCost: false,
-    }],
+    models: [
+      {
+        model: "claude-sonnet-4-5",
+        input,
+        cacheRead: 0,
+        cost,
+        hasPricedCost: true,
+        hasUnpricedCost: false,
+      },
+    ],
   });
   const response = aggregateUsageRollups(
-    [{
-      rootSessionID: 1,
-      sessionStartedAt,
-      directInput: 100,
-      subagentInput: 150,
-      subagentModelCalls: 2,
-      overview: {
-        days: [
-          day("2026-07-10", firstDay, 200, 5),
-          day("2026-07-11", secondDay, 50, 1),
-        ],
-        executionIntervals: [],
+    [
+      {
+        rootSessionID: 1,
+        sessionStartedAt,
+        directInput: 100,
+        subagentInput: 150,
+        subagentModelCalls: 2,
+        overview: {
+          days: [day("2026-07-10", firstDay, 200, 5), day("2026-07-11", secondDay, 50, 1)],
+          executionIntervals: [],
+        },
       },
-    }, {
-      rootSessionID: 3,
-      sessionStartedAt,
-      directInput: 100,
-      subagentInput: 0,
-      subagentModelCalls: 0,
-      overview: {
-        days: [day("2026-07-10", firstDay + 1, 100, 5)],
-        executionIntervals: [],
+      {
+        rootSessionID: 3,
+        sessionStartedAt,
+        directInput: 100,
+        subagentInput: 0,
+        subagentModelCalls: 0,
+        overview: {
+          days: [day("2026-07-10", firstDay + 1, 100, 5)],
+          executionIntervals: [],
+        },
       },
-    }],
-    [{
-      rootSessionID: 1,
-      subagentSessionID: 2,
-      date: "2026-07-10",
-      input: 100,
-      cost: 3,
-      hasUnpricedCost: false,
-    }, {
-      rootSessionID: 1,
-      subagentSessionID: 2,
-      date: "2026-07-11",
-      input: 50,
-      cost: 1,
-      hasUnpricedCost: false,
-    }],
+    ],
+    [
+      {
+        rootSessionID: 1,
+        subagentSessionID: 2,
+        date: "2026-07-10",
+        input: 100,
+        cost: 3,
+        hasUnpricedCost: false,
+      },
+      {
+        rootSessionID: 1,
+        subagentSessionID: 2,
+        date: "2026-07-11",
+        input: 50,
+        cost: 1,
+        hasUnpricedCost: false,
+      },
+    ],
   ).response;
 
-  deepStrictEqual(response.subagentDays, [{
-    date: "2026-07-10",
-    rootOnly: 1,
-    withSubagents: 1,
-    withMultipleSubagents: 0,
-    subagents: 1,
-    totalInput: 300,
-    subagentInput: 100,
-    totalCost: 10,
-    subagentCost: 3,
-    hasUnpricedCost: false,
-  }, {
-    date: "2026-07-11",
-    rootOnly: 0,
-    withSubagents: 1,
-    withMultipleSubagents: 0,
-    subagents: 1,
-    totalInput: 50,
-    subagentInput: 50,
-    totalCost: 1,
-    subagentCost: 1,
-    hasUnpricedCost: false,
-  }]);
-  deepStrictEqual(response.subagentWeeks, [{
-    date: "2026-07-06",
-    endDate: "2026-07-12",
-    rootOnly: 1,
-    withSubagents: 1,
-    withMultipleSubagents: 0,
-    subagents: 1,
-    totalInput: 350,
-    subagentInput: 150,
-    totalCost: 11,
-    subagentCost: 4,
-    hasUnpricedCost: false,
-  }]);
-  deepStrictEqual(response.days, [{
-    date: "2026-07-10",
-    models: [{ model: "claude-sonnet-4-5", input: 300, cost: 10 }],
-  }, {
-    date: "2026-07-11",
-    models: [{ model: "claude-sonnet-4-5", input: 50, cost: 1 }],
-  }]);
+  deepStrictEqual(response.subagentDays, [
+    {
+      date: "2026-07-10",
+      rootOnly: 1,
+      withSubagents: 1,
+      withMultipleSubagents: 0,
+      subagents: 1,
+      totalInput: 300,
+      subagentInput: 100,
+      totalCost: 10,
+      subagentCost: 3,
+      hasUnpricedCost: false,
+    },
+    {
+      date: "2026-07-11",
+      rootOnly: 0,
+      withSubagents: 1,
+      withMultipleSubagents: 0,
+      subagents: 1,
+      totalInput: 50,
+      subagentInput: 50,
+      totalCost: 1,
+      subagentCost: 1,
+      hasUnpricedCost: false,
+    },
+  ]);
+  deepStrictEqual(response.subagentWeeks, [
+    {
+      date: "2026-07-06",
+      endDate: "2026-07-12",
+      rootOnly: 1,
+      withSubagents: 1,
+      withMultipleSubagents: 0,
+      subagents: 1,
+      totalInput: 350,
+      subagentInput: 150,
+      totalCost: 11,
+      subagentCost: 4,
+      hasUnpricedCost: false,
+    },
+  ]);
+  deepStrictEqual(response.days, [
+    {
+      date: "2026-07-10",
+      models: [{ model: "claude-sonnet-4-5", input: 300, cost: 10 }],
+    },
+    {
+      date: "2026-07-11",
+      models: [{ model: "claude-sonnet-4-5", input: 50, cost: 1 }],
+    },
+  ]);
 });
 
 test("falls back to reported cost when a computed price is unavailable", () => {
@@ -282,13 +290,17 @@ test("falls back to reported cost when a computed price is unavailable", () => {
 
   const response = aggregateUsage([priced, reported]).response;
 
-  deepStrictEqual(response.days, [{
-    date: "2026-07-10",
-    models: [{
-      model: "claude-sonnet-4-5",
-      input: 200,
-      cost: 5,
-    }],
-  }]);
+  deepStrictEqual(response.days, [
+    {
+      date: "2026-07-10",
+      models: [
+        {
+          model: "claude-sonnet-4-5",
+          input: 200,
+          cost: 5,
+        },
+      ],
+    },
+  ]);
   deepStrictEqual(response.hasUnpricedCost, true);
 });

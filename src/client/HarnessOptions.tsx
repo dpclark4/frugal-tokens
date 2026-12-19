@@ -14,7 +14,9 @@ export function HarnessOptions({
       {[...harnesses]
         .sort((a, b) => harnessName(b).localeCompare(harnessName(a)))
         .map((harness) => (
-          <option value={harness} key={harness}>{harnessName(harness)}</option>
+          <option value={harness} key={harness}>
+            {harnessName(harness)}
+          </option>
         ))}
     </>
   );

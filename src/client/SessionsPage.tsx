@@ -10,13 +10,7 @@ import type {
   UsageResponse,
 } from "../shared/sessionSchemas.ts";
 import { parseSessionMissFilters } from "../shared/sessionSchemas.ts";
-import {
-  getHarnesses,
-  getOverview,
-  getSession,
-  getSessions,
-  syncSessions,
-} from "./api.ts";
+import { getHarnesses, getOverview, getSession, getSessions, syncSessions } from "./api.ts";
 import { SessionsPanel } from "./SessionsPanel.tsx";
 import { TtlMissCard } from "./TtlMissCard.tsx";
 import { UsageChart } from "./UsageChart.tsx";
@@ -48,11 +42,8 @@ export function SessionsPage() {
   const navigate = route.useNavigate();
   const missFilters = parseSessionMissFilters(misses);
   const selectedMissFilters = missFilters;
-  const missFilterKey = missFilters === undefined
-    ? "all"
-    : missFilters.length === 0
-    ? "none"
-    : missFilters.join(",");
+  const missFilterKey =
+    missFilters === undefined ? "all" : missFilters.length === 0 ? "none" : missFilters.join(",");
   const [data, setData] = useState<SessionListResponse>();
   const [harnesses, setHarnesses] = useState<SessionSummary["harness"][]>([]);
   const [loadingSessions, setLoadingSessions] = useState(false);
@@ -62,12 +53,8 @@ export function SessionsPage() {
   const [shareCacheMisses, setShareCacheMisses] = useState<TtlMissMetrics>();
   const [shareUsage, setShareUsage] = useState<UsageResponse>();
   const [shareUsageRange, setShareUsageRange] = useState<ReportRange>(30);
-  const [shareState, setShareState] = useState<"idle" | "copied" | "error">(
-    "idle",
-  );
-  const [expandedIDs, setExpandedIDs] = useState<Set<string>>(
-    () => new Set(),
-  );
+  const [shareState, setShareState] = useState<"idle" | "copied" | "error">("idle");
+  const [expandedIDs, setExpandedIDs] = useState<Set<string>>(() => new Set());
   const [details, setDetails] = useState<Record<string, SessionDetail>>({});
   const [error, setError] = useState<string>();
   const [loadingMore, setLoadingMore] = useState(false);
@@ -82,11 +69,13 @@ export function SessionsPage() {
 
   useEffect(() => {
     let active = true;
-    getHarnesses().then((result) => {
-      if (active) setHarnesses(result);
-    }).catch(() => {
-      // The all-harness view remains usable if filter discovery fails.
-    });
+    getHarnesses()
+      .then((result) => {
+        if (active) setHarnesses(result);
+      })
+      .catch(() => {
+        // The all-harness view remains usable if filter discovery fails.
+      });
     return () => {
       active = false;
     };
@@ -96,16 +85,11 @@ export function SessionsPage() {
     let active = true;
     setOverview(undefined);
     setOverviewError(undefined);
-    getOverview(overviewRange, harness).then((result) =>
-      active && setOverview(result)
-    )
+    getOverview(overviewRange, harness)
+      .then((result) => active && setOverview(result))
       .catch((reason) => {
         if (active) {
-          setOverviewError(
-            reason instanceof Error
-              ? reason.message
-              : "Unable to load overview",
-          );
+          setOverviewError(reason instanceof Error ? reason.message : "Unable to load overview");
         }
       });
     return () => {
@@ -122,21 +106,16 @@ export function SessionsPage() {
     setExpandedIDs(new Set());
     setDetails({});
     setLoadingSessions(true);
-    getSessions(1, harness, missFilters).then((result) => {
-      if (!active) return;
-      setData(result);
-    })
-      .catch(
-        (reason) => {
-          if (active) {
-            setError(
-              reason instanceof Error
-                ? reason.message
-                : "Unable to load sessions",
-            );
-          }
-        },
-      )
+    getSessions(1, harness, missFilters)
+      .then((result) => {
+        if (!active) return;
+        setData(result);
+      })
+      .catch((reason) => {
+        if (active) {
+          setError(reason instanceof Error ? reason.message : "Unable to load sessions");
+        }
+      })
       .finally(() => {
         if (active) setLoadingSessions(false);
       });
@@ -147,9 +126,12 @@ export function SessionsPage() {
 
   async function loadNextPage() {
     if (
-      !data || loadingSessions || loadingMoreRef.current ||
+      !data ||
+      loadingSessions ||
+      loadingMoreRef.current ||
       data.pagination.page >= data.pagination.totalPages
-    ) return;
+    )
+      return;
     const requestedHarness = harness;
     const requestedMissFilterKey = missFilterKey;
     const requestedMissFilters = missFilters;
@@ -158,27 +140,20 @@ export function SessionsPage() {
     setLoadingMore(true);
     setLoadMoreError(undefined);
     try {
-      const result = await getSessions(
-        nextPage,
-        requestedHarness,
-        requestedMissFilters,
-      );
+      const result = await getSessions(nextPage, requestedHarness, requestedMissFilters);
       if (
         harnessRef.current !== requestedHarness ||
         missFilterRef.current !== requestedMissFilterKey
-      ) return;
+      )
+        return;
       setData((current) => {
         if (!current) return result;
-        const seen = new Set(
-          current.items.map((session) => `${session.harness}:${session.id}`),
-        );
+        const seen = new Set(current.items.map((session) => `${session.harness}:${session.id}`));
         return {
           ...result,
           items: [
             ...current.items,
-            ...result.items.filter((session) =>
-              !seen.has(`${session.harness}:${session.id}`)
-            ),
+            ...result.items.filter((session) => !seen.has(`${session.harness}:${session.id}`)),
           ],
         };
       });
@@ -187,11 +162,7 @@ export function SessionsPage() {
         harnessRef.current === requestedHarness &&
         missFilterRef.current === requestedMissFilterKey
       ) {
-        setLoadMoreError(
-          reason instanceof Error
-            ? reason.message
-            : "Unable to load more sessions",
-        );
+        setLoadMoreError(reason instanceof Error ? reason.message : "Unable to load more sessions");
       }
     } finally {
       if (
@@ -207,9 +178,12 @@ export function SessionsPage() {
   useEffect(() => {
     const target = loadMoreRef.current;
     if (
-      !target || !data || data.pagination.page >= data.pagination.totalPages ||
+      !target ||
+      !data ||
+      data.pagination.page >= data.pagination.totalPages ||
       !("IntersectionObserver" in globalThis)
-    ) return;
+    )
+      return;
     const observer = new IntersectionObserver(
       ([entry]) => {
         if (entry.isIntersecting) loadNextPage();
@@ -218,13 +192,7 @@ export function SessionsPage() {
     );
     observer.observe(target);
     return () => observer.disconnect();
-  }, [
-    data?.pagination.page,
-    data?.pagination.totalPages,
-    harness,
-    loadingSessions,
-    missFilterKey,
-  ]);
+  }, [data?.pagination.page, data?.pagination.totalPages, harness, loadingSessions, missFilterKey]);
 
   async function toggleSession(id: string) {
     if (expandedIDs.has(id)) {
@@ -248,23 +216,23 @@ export function SessionsPage() {
         next.delete(id);
         return next;
       });
-      setError(
-        reason instanceof Error ? reason.message : "Unable to load session",
-      );
+      setError(reason instanceof Error ? reason.message : "Unable to load session");
     }
   }
 
   async function shareReport() {
     if (!overview || !shareCacheMisses || !shareUsage) return;
     try {
-      await copyToClipboard(buildHomepageReport({
-        overview,
-        cacheMisses: shareCacheMisses,
-        usage: shareUsage,
-        overviewRange,
-        usageRange: shareUsageRange,
-        harness,
-      }));
+      await copyToClipboard(
+        buildHomepageReport({
+          overview,
+          cacheMisses: shareCacheMisses,
+          usage: shareUsage,
+          overviewRange,
+          usageRange: shareUsageRange,
+          harness,
+        }),
+      );
       setShareState("copied");
       globalThis.setTimeout(() => setShareState("idle"), 2_000);
     } catch {
@@ -280,9 +248,7 @@ export function SessionsPage() {
       await syncSessions();
       globalThis.location.reload();
     } catch (reason) {
-      setError(
-        reason instanceof Error ? reason.message : "Unable to refresh sessions",
-      );
+      setError(reason instanceof Error ? reason.message : "Unable to refresh sessions");
       setRefreshing(false);
     }
   }
@@ -294,23 +260,23 @@ export function SessionsPage() {
         action={
           <button
             type="button"
-            className={`share-report-button${
-              shareState === "error" ? " error" : ""
-            }`}
+            className={`share-report-button${shareState === "error" ? " error" : ""}`}
             onClick={shareReport}
             disabled={!overview || !shareCacheMisses || !shareUsage}
-            aria-label={shareState === "copied"
-              ? "Report copied"
-              : "Copy Markdown report"}
-            title={shareState === "copied"
-              ? "Markdown report copied"
-              : shareState === "error"
-              ? "Unable to copy report"
-              : "Copy Markdown report"}
+            aria-label={shareState === "copied" ? "Report copied" : "Copy Markdown report"}
+            title={
+              shareState === "copied"
+                ? "Markdown report copied"
+                : shareState === "error"
+                  ? "Unable to copy report"
+                  : "Copy Markdown report"
+            }
           >
-            {shareState === "copied"
-              ? <Check size={16} aria-hidden="true" />
-              : <Copy size={16} aria-hidden="true" />}
+            {shareState === "copied" ? (
+              <Check size={16} aria-hidden="true" />
+            ) : (
+              <Copy size={16} aria-hidden="true" />
+            )}
           </button>
         }
       />
@@ -351,19 +317,22 @@ export function SessionsPage() {
           navigate({
             search: {
               harness,
-              misses: filters === undefined
-                ? undefined
-                : filters.length === 0
-                ? "none"
-                : filters.join(","),
+              misses:
+                filters === undefined
+                  ? undefined
+                  : filters.length === 0
+                    ? "none"
+                    : filters.join(","),
             },
             resetScroll: false,
-          })}
+          })
+        }
         onHarnessChange={(nextHarness) =>
           navigate({
             search: { harness: nextHarness, misses: misses || undefined },
             resetScroll: false,
-          })}
+          })
+        }
         onOpenSession={(session) =>
           navigate({
             to: "/sessions/$harness/$sessionId",
@@ -375,7 +344,8 @@ export function SessionsPage() {
               model: "recorded",
               thinking: "recorded",
             },
-          })}
+          })
+        }
       />
     </main>
   );

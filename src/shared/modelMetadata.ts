@@ -45,9 +45,7 @@ export function modelMetadata(model: string): ModelMetadata {
   const id = canonicalModelId(model);
 
   if (id.startsWith("claude-")) {
-    const match = id.match(
-      /^claude-(fable|mythos|opus|sonnet|haiku)-(\d+(?:-\d+)?)?/,
-    );
+    const match = id.match(/^claude-(fable|mythos|opus|sonnet|haiku)-(\d+(?:-\d+)?)?/);
     const tier = match?.[1] ?? "other";
     return {
       provider: "anthropic",
@@ -60,8 +58,7 @@ export function modelMetadata(model: string): ModelMetadata {
   if (/^(?:gpt|o\d|chatgpt)-/.test(id)) {
     const namedTier = id.match(/-(astra|sol|terra|luna)(?:-|$)/)?.[1];
     const variant = id.match(/-(pro|max|mini|nano)(?:-|$)/)?.[1];
-    const tier = namedTier ?? variant ??
-      (id.includes("codex") ? "codex" : "standard");
+    const tier = namedTier ?? variant ?? (id.includes("codex") ? "codex" : "standard");
     return {
       provider: "openai",
       tier,
@@ -72,8 +69,7 @@ export function modelMetadata(model: string): ModelMetadata {
   }
 
   if (id.startsWith("gemini-")) {
-    const tier = id.match(/-(neon|carbon|argon|hydrogen|pro|flash)(?:-|$)/)
-      ?.[1] ?? "other";
+    const tier = id.match(/-(neon|carbon|argon|hydrogen|pro|flash)(?:-|$)/)?.[1] ?? "other";
     return {
       provider: "google",
       tier,

@@ -26,14 +26,11 @@ export function assessCache(
   // Treat only cache reads and explicit writes as established reusable state.
   // Uncached input may include fresh prompt tokens or provider block rounding;
   // assuming it will be cached on the next request creates false misses.
-  const previousReusableTokens = previous.tokens.cacheRead +
-    (previous.tokens.cacheWrite ?? 0);
+  const previousReusableTokens = previous.tokens.cacheRead + (previous.tokens.cacheWrite ?? 0);
   if (previousReusableTokens === 0) {
     return { status: "not-comparable", reason: "no-reusable-cache" };
   }
-  if (
-    previous.provider !== current.provider || previous.model !== current.model
-  ) {
+  if (previous.provider !== current.provider || previous.model !== current.model) {
     // Provider caches are model-scoped, so switching models loses the prior
     // reusable prefix even though its retention ratio cannot be observed.
     return {
@@ -46,17 +43,15 @@ export function assessCache(
 
   // Only the overlap with the current request could have been reused. A
   // smaller, fully cached request is therefore a hit rather than a cache miss.
-  const expectedReusable = Math.min(
-    previousReusableTokens,
-    contextSize(current.tokens),
-  );
+  const expectedReusable = Math.min(previousReusableTokens, contextSize(current.tokens));
   const actualCacheRead = Math.min(current.tokens.cacheRead, expectedReusable);
   const retainedRatio = current.tokens.cacheRead / previousReusableTokens;
-  const status = actualCacheRead === expectedReusable
-    ? "hit"
-    : retainedRatio <= CACHE_FULL_MISS_RATIO
-    ? "full-miss"
-    : "partial-hit";
+  const status =
+    actualCacheRead === expectedReusable
+      ? "hit"
+      : retainedRatio <= CACHE_FULL_MISS_RATIO
+        ? "full-miss"
+        : "partial-hit";
   return { status, retainedRatio, previousReusableTokens };
 }
 
@@ -76,15 +71,13 @@ function assessmentSeverity(assessment: CacheAssessment): number {
 }
 
 function isMiss(assessment: CacheAssessment | undefined): boolean {
-  return assessment?.status === "partial-hit" ||
-    assessment?.status === "full-miss";
+  return assessment?.status === "partial-hit" || assessment?.status === "full-miss";
 }
 
-export function isUnexpectedMiss(
-  assessment: CacheAssessment | undefined,
-): boolean {
-  return isMiss(assessment) && assessment?.cause === undefined &&
-    assessment?.reason !== "model-change";
+export function isUnexpectedMiss(assessment: CacheAssessment | undefined): boolean {
+  return (
+    isMiss(assessment) && assessment?.cause === undefined && assessment?.reason !== "model-change"
+  );
 }
 
 export function thinkingSettingChanged(
@@ -92,15 +85,16 @@ export function thinkingSettingChanged(
   current: Pick<ModelCall, "reasoningSetting">,
 ): boolean {
   if (!previous?.reasoningSetting || !current.reasoningSetting) return false;
-  return previous.reasoningSetting.settingName !==
-      current.reasoningSetting.settingName ||
-    previous.reasoningSetting.settingValue !==
-      current.reasoningSetting.settingValue;
+  return (
+    previous.reasoningSetting.settingName !== current.reasoningSetting.settingName ||
+    previous.reasoningSetting.settingValue !== current.reasoningSetting.settingValue
+  );
 }
 
 function isClaude(call: Pick<ModelCall, "provider" | "model">): boolean {
-  return call.provider.toLowerCase().includes("anthropic") ||
-    call.model.toLowerCase().includes("claude");
+  return (
+    call.provider.toLowerCase().includes("anthropic") || call.model.toLowerCase().includes("claude")
+  );
 }
 
 export function ttlExpired(
@@ -110,14 +104,8 @@ export function ttlExpired(
   const elapsed = current.startedAt - previous.startedAt;
   if (elapsed < 0) return false;
   if (isClaude(previous)) {
-    if (
-      (previous.tokens.cacheWrite5m ?? 0) > 0 &&
-      elapsed >= CACHE_TTL_5M_MS
-    ) return true;
-    if (
-      (previous.tokens.cacheWrite1h ?? 0) > 0 &&
-      elapsed >= CACHE_TTL_1H_MS
-    ) return true;
+    if ((previous.tokens.cacheWrite5m ?? 0) > 0 && elapsed >= CACHE_TTL_5M_MS) return true;
+    if ((previous.tokens.cacheWrite1h ?? 0) > 0 && elapsed >= CACHE_TTL_1H_MS) return true;
   }
   return elapsed >= CACHE_TTL_1H_MS;
 }
@@ -156,11 +144,12 @@ function classifyCacheMiss(
   // means none of the cache accumulated by this session was retained. Treat
   // that as a full session-cache miss even if the harness/system prefix makes
   // it look like a partial provider-cache hit against the preceding request.
-  const assessment = rawAssessment.status === "partial-hit" &&
-      initialCacheRead !== undefined &&
-      current.tokens.cacheRead === initialCacheRead
-    ? { ...rawAssessment, status: "full-miss" as const }
-    : rawAssessment;
+  const assessment =
+    rawAssessment.status === "partial-hit" &&
+    initialCacheRead !== undefined &&
+    current.tokens.cacheRead === initialCacheRead
+      ? { ...rawAssessment, status: "full-miss" as const }
+      : rawAssessment;
   // Compaction remains the most specific context reset explanation. Among
   // ordinary misses, TTL wins over a thinking change because the cache would
   // have expired regardless of the requested thinking level.
@@ -237,15 +226,11 @@ export type CacheMissAnalysis = CacheMissRecord & {
   previousCallID: string;
 };
 
-function cacheBaselineKey(
-  call: Pick<ModelCall, "provider" | "model">,
-): string {
+function cacheBaselineKey(call: Pick<ModelCall, "provider" | "model">): string {
   return JSON.stringify([call.provider, call.model]);
 }
 
-export function analyzeCacheMisses(
-  calls: CacheAnalysisCall[],
-): CacheMissAnalysis[] {
+export function analyzeCacheMisses(calls: CacheAnalysisCall[]): CacheMissAnalysis[] {
   const misses: CacheMissAnalysis[] = [];
   const initialCacheReads = new Map<string, number>();
   const callsByID = new Map(calls.map((call) => [call.id, call]));
@@ -287,28 +272,23 @@ export type AssessedUsageCall = UsageCall & {
   previousComparableCall?: UsageCall;
 };
 
-export function categorizeUsageCallCache(
-  calls: UsageCall[],
-): AssessedUsageCall[] {
+export function categorizeUsageCallCache(calls: UsageCall[]): AssessedUsageCall[] {
   const categorized: AssessedUsageCall[] = [];
   const callsByID = new Map(
     calls.flatMap((call) =>
-      call.modelCallID === undefined ? [] : [[call.modelCallID, call] as const]
+      call.modelCallID === undefined ? [] : [[call.modelCallID, call] as const],
     ),
   );
-  for (
-    const chain of Map.groupBy(
-      calls,
-      (call) => `${call.harness}:${call.cacheChainID}`,
-    ).values()
-  ) {
+  for (const chain of Map.groupBy(
+    calls,
+    (call) => `${call.harness}:${call.cacheChainID}`,
+  ).values()) {
     const initialCacheReads = new Map<string, number>();
     let previous: UsageCall | undefined;
     for (const call of chain.toSorted((a, b) => a.startedAt - b.startedAt)) {
       const baselineKey = cacheBaselineKey(call);
-      const comparable = call.previousModelCallID === undefined
-        ? previous
-        : callsByID.get(call.previousModelCallID);
+      const comparable =
+        call.previousModelCallID === undefined ? previous : callsByID.get(call.previousModelCallID);
       const rawAssessment = assessCache(comparable, call);
       const cacheAssessment = classifyCacheMiss(
         rawAssessment,
@@ -352,10 +332,7 @@ export function summarizeTurnCache(calls: ModelCall[]): TurnCacheSummary {
   };
   for (const call of calls) {
     summary.totalCacheRead += call.tokens.cacheRead;
-    summary.peakCacheRead = Math.max(
-      summary.peakCacheRead,
-      call.tokens.cacheRead,
-    );
+    summary.peakCacheRead = Math.max(summary.peakCacheRead, call.tokens.cacheRead);
     summary.totalNewInput += call.tokens.freshPrompt;
     if (call.cacheAssessment?.cause === "compaction") {
       summary.compactionRelatedMisses++;
@@ -409,10 +386,10 @@ export function analyzeSessionCache(session: SessionDetail): SessionDetail {
     const calls = turn.calls.map((call) => {
       // Some importers expose a setting at turn scope only. Treat it as the
       // effective setting for calls that do not have a more specific value.
-      const effectiveCall = call.reasoningSetting === undefined &&
-          turn.reasoningSetting !== undefined
-        ? { ...call, reasoningSetting: turn.reasoningSetting }
-        : call;
+      const effectiveCall =
+        call.reasoningSetting === undefined && turn.reasoningSetting !== undefined
+          ? { ...call, reasoningSetting: turn.reasoningSetting }
+          : call;
       const previous = effectiveCall.predecessorResolved
         ? effectiveCall.previousCallID === undefined
           ? undefined
@@ -420,8 +397,8 @@ export function analyzeSessionCache(session: SessionDetail): SessionDetail {
         : sequentialPrevious;
       const baselineKey = cacheBaselineKey(effectiveCall);
       const rawAssessment = assessCache(previous, effectiveCall);
-      const followsCompaction = (call.contextEventsBefore ?? []).some((event) =>
-        event.type === "compaction"
+      const followsCompaction = (call.contextEventsBefore ?? []).some(
+        (event) => event.type === "compaction",
       );
       const cacheAssessment = classifyCacheMiss(
         rawAssessment,
@@ -438,30 +415,26 @@ export function analyzeSessionCache(session: SessionDetail): SessionDetail {
         }
         sequentialPrevious = effectiveCall;
       }
-      const cacheMissCost = previous && isMiss(cacheAssessment)
-        ? estimateModelCacheMissCost(
-          previous.tokens,
-          effectiveCall.tokens,
-          effectiveCall.model,
-          effectiveCall.startedAt,
-          effectiveCall.provider,
-          cacheAssessment.previousReusableTokens,
-        )?.actualMissedCost
-        : undefined;
+      const cacheMissCost =
+        previous && isMiss(cacheAssessment)
+          ? estimateModelCacheMissCost(
+              previous.tokens,
+              effectiveCall.tokens,
+              effectiveCall.model,
+              effectiveCall.startedAt,
+              effectiveCall.provider,
+              cacheAssessment.previousReusableTokens,
+            )?.actualMissedCost
+          : undefined;
       if (cacheMissCost === undefined) return { ...call, cacheAssessment };
       return { ...call, cacheAssessment, cacheMissCost };
     });
-    const cacheAssessment = calls.reduce<CacheAssessment | undefined>(
-      (worst, call) => {
-        if (call.cacheAssessment.cause === "compaction") return worst;
-        return !worst ||
-            assessmentSeverity(call.cacheAssessment) >
-              assessmentSeverity(worst)
-          ? call.cacheAssessment
-          : worst;
-      },
-      undefined,
-    );
+    const cacheAssessment = calls.reduce<CacheAssessment | undefined>((worst, call) => {
+      if (call.cacheAssessment.cause === "compaction") return worst;
+      return !worst || assessmentSeverity(call.cacheAssessment) > assessmentSeverity(worst)
+        ? call.cacheAssessment
+        : worst;
+    }, undefined);
     return {
       ...turn,
       calls,
@@ -471,22 +444,15 @@ export function analyzeSessionCache(session: SessionDetail): SessionDetail {
   });
 
   const subagents = session.subagents.map(analyzeSessionCache);
-  const missCalls = turns.flatMap((turn) => turn.calls).filter((call) =>
-    isMiss(call.cacheAssessment)
-  );
-  const cacheMissCost = missCalls.reduce(
-    (sum, call) => sum + (call.cacheMissCost ?? 0),
-    0,
-  );
-  const hasUnpricedCacheMissCost = missCalls.some((call) =>
-    call.cacheMissCost === undefined
-  );
-  const inclusiveCacheMissCost = cacheMissCost + subagents.reduce(
-    (sum, child) => sum + (child.inclusiveCacheMissCost ?? 0),
-    0,
-  );
-  const inclusiveHasUnpricedCacheMissCost = hasUnpricedCacheMissCost ||
-    subagents.some((child) => child.inclusiveHasUnpricedCacheMissCost);
+  const missCalls = turns
+    .flatMap((turn) => turn.calls)
+    .filter((call) => isMiss(call.cacheAssessment));
+  const cacheMissCost = missCalls.reduce((sum, call) => sum + (call.cacheMissCost ?? 0), 0);
+  const hasUnpricedCacheMissCost = missCalls.some((call) => call.cacheMissCost === undefined);
+  const inclusiveCacheMissCost =
+    cacheMissCost + subagents.reduce((sum, child) => sum + (child.inclusiveCacheMissCost ?? 0), 0);
+  const inclusiveHasUnpricedCacheMissCost =
+    hasUnpricedCacheMissCost || subagents.some((child) => child.inclusiveHasUnpricedCacheMissCost);
 
   return {
     ...session,
@@ -566,12 +532,11 @@ export function summarizeSessionCache(session: SessionDetail): CacheSummary {
   return summary;
 }
 
-export function sessionCacheIssues(
-  session: SessionDetail,
-  nested = false,
-): CacheIssue[] {
+export function sessionCacheIssues(session: SessionDetail, nested = false): CacheIssue[] {
   const scope = nested
-    ? session.agent ? `${session.agent}: ${session.title}` : session.title
+    ? session.agent
+      ? `${session.agent}: ${session.title}`
+      : session.title
     : undefined;
   return [
     ...session.turns.flatMap((turn) => {
@@ -596,46 +561,44 @@ export function sessionCacheIssues(
         }
       }
       addIssues(
-        turn.calls.filter((call) =>
-          isMiss(call.cacheAssessment) &&
-          call.cacheAssessment?.cause === "compaction"
+        turn.calls.filter(
+          (call) => isMiss(call.cacheAssessment) && call.cacheAssessment?.cause === "compaction",
         ),
         "compaction",
       );
       addIssues(
-        turn.calls.filter((call) =>
-          isMiss(call.cacheAssessment) &&
-          call.cacheAssessment?.cause === "ttl"
+        turn.calls.filter(
+          (call) => isMiss(call.cacheAssessment) && call.cacheAssessment?.cause === "ttl",
         ),
         "ttl",
       );
       addIssues(
-        turn.calls.filter((call) =>
-          isMiss(call.cacheAssessment) &&
-          call.cacheAssessment?.cause === "thinking-change"
+        turn.calls.filter(
+          (call) =>
+            isMiss(call.cacheAssessment) && call.cacheAssessment?.cause === "thinking-change",
         ),
         "thinking-change",
       );
       addIssues(
-        turn.calls.filter((call) =>
-          isMiss(call.cacheAssessment) &&
-          call.cacheAssessment?.cause === undefined &&
-          call.cacheAssessment?.reason === "model-change"
+        turn.calls.filter(
+          (call) =>
+            isMiss(call.cacheAssessment) &&
+            call.cacheAssessment?.cause === undefined &&
+            call.cacheAssessment?.reason === "model-change",
         ),
         undefined,
         "model-change",
       );
       addIssues(
-        turn.calls.filter((call) =>
-          isMiss(call.cacheAssessment) &&
-          call.cacheAssessment?.cause === undefined &&
-          call.cacheAssessment?.reason !== "model-change"
+        turn.calls.filter(
+          (call) =>
+            isMiss(call.cacheAssessment) &&
+            call.cacheAssessment?.cause === undefined &&
+            call.cacheAssessment?.reason !== "model-change",
         ),
       );
       return issues;
     }),
-    ...session.subagents.flatMap((subagent) =>
-      sessionCacheIssues(subagent, true)
-    ),
+    ...session.subagents.flatMap((subagent) => sessionCacheIssues(subagent, true)),
   ];
 }

@@ -10,11 +10,13 @@ if (!databaseURL) {
 const db = openArchiveDatabase(sqlitePath(databaseURL));
 try {
   // SAFETY: The static SQL projection and migrated schema define this row contract.
-  const rows = db.prepare(`
+  const rows = db
+    .prepare(`
     SELECT conversation_id, summary_json
     FROM conversation_rollups
     WHERE summary_json IS NOT NULL
-  `).all() as Array<{ conversation_id: number; summary_json: string }>;
+  `)
+    .all() as Array<{ conversation_id: number; summary_json: string }>;
 
   const update = db.prepare(`
     UPDATE conversation_rollups SET summary_json = json_set(summary_json, '$.displayModel', ?)
@@ -32,9 +34,7 @@ try {
     updated++;
   }
 
-  console.log(
-    `[backfill-display-model] rows=${rows.length} updated=${updated}`,
-  );
+  console.log(`[backfill-display-model] rows=${rows.length} updated=${updated}`);
 } finally {
   db.close();
 }

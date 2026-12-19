@@ -31,20 +31,24 @@ test("cleanup migrations preserve canonical checkpoints and remove V1 tables", (
   try {
     for (const migration of migrations.slice(0, -2)) migrate(db, migration);
     const sourceID = Number(
-      db.prepare(`
+      db
+        .prepare(`
       INSERT INTO sources (harness, kind, label, location, created_at)
       VALUES ('codex', 'directory', 'Codex', '/sessions', 1)
       RETURNING id
-    `).get()!.id,
+    `)
+        .get()!.id,
     );
     const artifactID = Number(
-      db.prepare(`
+      db
+        .prepare(`
       INSERT INTO source_sessions (
         source_id, external_id, public_id, availability,
         first_seen_at, last_seen_at
       ) VALUES (?, 'rollout', 'rollout', 'available', 1, 2)
       RETURNING id
-    `).get(sourceID)!.id,
+    `)
+        .get(sourceID)!.id,
     );
     db.prepare(`
       INSERT INTO artifact_import_projections (
@@ -58,31 +62,40 @@ test("cleanup migrations preserve canonical checkpoints and remove V1 tables", (
     migrate(db, migrations.at(-1)!);
 
     deepStrictEqual(
-      db.prepare(`
+      db
+        .prepare(`
         SELECT projection_name, parser_version, source_checksum, imported_at
         FROM artifact_import_projections
-      `).all().map((row) => ({ ...row })),
-      [{
-        projection_name: "conversation",
-        parser_version: "codex-conversation-family-7",
-        source_checksum: "checksum",
-        imported_at: 3,
-      }],
+      `)
+        .all()
+        .map((row) => ({ ...row })),
+      [
+        {
+          projection_name: "conversation",
+          parser_version: "codex-conversation-family-7",
+          source_checksum: "checksum",
+          imported_at: 3,
+        },
+      ],
     );
     strictEqual(
-      db.prepare(`
+      db
+        .prepare(`
         SELECT COUNT(*) AS count FROM sqlite_schema
         WHERE type = 'table' AND name IN (
           'sessions', 'turns', 'model_calls', 'models', 'tool_events'
         )
-      `).get()!.count,
+      `)
+        .get()!.count,
       0,
     );
     const columns =
       // SAFETY: The static SQL projection and migrated schema define this row contract.
-      (db.prepare("PRAGMA table_info(source_sessions)").all() as Array<{
-        name: string;
-      }>).map((column) => column.name);
+      (
+        db.prepare("PRAGMA table_info(source_sessions)").all() as Array<{
+          name: string;
+        }>
+      ).map((column) => column.name);
     strictEqual(columns.includes("parent_id"), false);
     strictEqual(columns.includes("checksum"), false);
     strictEqual(db.prepare("PRAGMA foreign_key_check").all().length, 0);

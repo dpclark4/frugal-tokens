@@ -25,10 +25,7 @@ test("imports PI sessions directly from the configured directory", async () => {
   const directory = temporaryDirectory();
   const sessions = `${directory}/sessions`;
   mkdirSync(sessions);
-  writeFileSync(
-    `${sessions}/root-session.jsonl`,
-    transcript("Root session"),
-  );
+  writeFileSync(`${sessions}/root-session.jsonl`, transcript("Root session"));
 
   const db = openArchiveDatabase(`${directory}/archive.sqlite`);
   migrateTestDatabase(db);
@@ -39,24 +36,13 @@ test("imports PI sessions directly from the configured directory", async () => {
     const result = await syncPiSessions(sessions, repository, conversations);
     strictEqual(result.discovered, 1);
     strictEqual(result.imported, 1);
+    strictEqual(db.prepare("SELECT COUNT(*) AS count FROM conversations").get()!.count, 1);
+    strictEqual(db.prepare("SELECT COUNT(*) AS count FROM conversation_branches").get()!.count, 1);
     strictEqual(
-      db.prepare("SELECT COUNT(*) AS count FROM conversations").get()!.count,
-      1,
-    );
-    strictEqual(
-      db.prepare("SELECT COUNT(*) AS count FROM conversation_branches").get()!
-        .count,
-      1,
-    );
-    strictEqual(
-      db.prepare("SELECT COUNT(*) AS count FROM conversation_model_calls")
-        .get()!.count,
+      db.prepare("SELECT COUNT(*) AS count FROM conversation_model_calls").get()!.count,
       2,
     );
-    strictEqual(
-      reads.getSession("pi", "root-session")?.workingDirectory,
-      "/Users/test/project",
-    );
+    strictEqual(reads.getSession("pi", "root-session")?.workingDirectory, "/Users/test/project");
   } finally {
     db.close();
     rmSync(directory, { recursive: true });
@@ -91,41 +77,37 @@ test("imports PI thinking levels for turns and model calls", async () => {
     strictEqual(result.imported, 1);
     const detail = reads.getSession("pi", "thinking")!;
     strictEqual(detail.turns[0].reasoningSetting?.settingValue, "low");
-    strictEqual(
-      detail.turns[0].calls[0].reasoningSetting?.settingValue,
-      "low",
-    );
-    strictEqual(
-      detail.turns[0].calls[1].reasoningSetting?.settingValue,
-      "high",
-    );
+    strictEqual(detail.turns[0].calls[0].reasoningSetting?.settingValue, "low");
+    strictEqual(detail.turns[0].calls[1].reasoningSetting?.settingValue, "high");
     strictEqual(detail.turns[1].reasoningSetting?.settingValue, "high");
+    deepStrictEqual(new SessionBrowserRepository(db).listSessions(1, 10, "pi").items[0].thinking, {
+      latest: "high",
+      values: ["low", "high"],
+      classifiedCalls: 3,
+    });
     deepStrictEqual(
-      new SessionBrowserRepository(db).listSessions(1, 10, "pi").items[0]
-        .thinking,
-      {
-        latest: "high",
-        values: ["low", "high"],
-        classifiedCalls: 3,
-      },
-    );
-    deepStrictEqual(
-      db.prepare(`
+      db
+        .prepare(`
         SELECT ordinal, reasoning_setting_value AS value,
           reasoning_provenance AS provenance
         FROM conversation_turns ORDER BY ordinal
-      `).all().map((row) => ({ ...row })),
+      `)
+        .all()
+        .map((row) => ({ ...row })),
       [
         { ordinal: 1, value: "low", provenance: "inherited" },
         { ordinal: 2, value: "high", provenance: "inherited" },
       ],
     );
     deepStrictEqual(
-      db.prepare(`
+      db
+        .prepare(`
         SELECT reasoning_setting_value AS value,
           reasoning_provenance AS provenance
         FROM conversation_model_calls ORDER BY ordinal
-      `).all().map((row) => ({ ...row })),
+      `)
+        .all()
+        .map((row) => ({ ...row })),
       [
         { value: "low", provenance: "inherited" },
         { value: "high", provenance: "inherited" },
@@ -193,32 +175,30 @@ test("incrementally imports PI sessions and preserves the last good archive", as
   try {
     const initial = await syncPiSessions(sessions, repository, conversations);
     strictEqual(initial.imported, 1);
+    strictEqual(reads.getSession("pi", "project/session")?.title, "Initial prompt");
     strictEqual(
-      reads.getSession("pi", "project/session")?.title,
-      "Initial prompt",
-    );
-    strictEqual(
-      db.prepare(`
+      db
+        .prepare(`
         SELECT COUNT(*) AS count FROM conversation_entries
         WHERE role = 'user'
-      `).get()!.count,
+      `)
+        .get()!.count,
       2,
     );
     strictEqual(
-      db.prepare(`
+      db
+        .prepare(`
         SELECT COUNT(*) AS count FROM conversation_entries
         WHERE producer_model_call_id IS NOT NULL
-      `).get()!.count,
+      `)
+        .get()!.count,
       2,
     );
-    const compaction = reads.getSession("pi", "project/session")!
-      .turns[1].calls[0].contextEventsBefore![0];
+    const compaction = reads.getSession("pi", "project/session")!.turns[1].calls[0]
+      .contextEventsBefore![0];
     strictEqual(compaction.type, "compaction");
     strictEqual(compaction.sourceOrder, 4);
-    strictEqual(
-      compaction.occurredAt,
-      Date.parse("2026-07-11T13:37:00.000Z"),
-    );
+    strictEqual(compaction.occurredAt, Date.parse("2026-07-11T13:37:00.000Z"));
     strictEqual(compaction.compaction?.resultKind, "plaintext-summary");
     strictEqual(compaction.compaction?.checkpointCompleteness, "complete");
     strictEqual(compaction.compaction?.preContextTokens, 50_000);
@@ -233,43 +213,39 @@ test("incrementally imports PI sessions and preserves the last good archive", as
         { kind: "message", sourceEntryID: "assistant-1" },
       ],
     );
-    deepStrictEqual(
-      compaction.compaction?.nativeMetadata?.captureIssues,
-      ["retained-tail-not-array"],
-    );
+    deepStrictEqual(compaction.compaction?.nativeMetadata?.captureIssues, [
+      "retained-tail-not-array",
+    ]);
     strictEqual(
-      db.prepare(`
+      db
+        .prepare(`
         SELECT COUNT(*) AS count FROM conversation_entries
         WHERE content_preview LIKE '%Sensitive generated summary%'
-      `).get()!.count,
+      `)
+        .get()!.count,
       0,
     );
 
     const unchanged = await syncPiSessions(sessions, repository, conversations);
     strictEqual(unchanged.skipped, 1);
 
-    writeFileSync(
-      transcriptPath,
-      `${transcript("Broken replacement")}\n{`,
-    );
+    writeFileSync(transcriptPath, `${transcript("Broken replacement")}\n{`);
     const failed = await syncPiSessions(sessions, repository, conversations);
     strictEqual(failed.failed, 1);
-    strictEqual(
-      reads.getSession("pi", "project/session")?.title,
-      "Initial prompt",
-    );
+    strictEqual(reads.getSession("pi", "project/session")?.title, "Initial prompt");
 
     rmSync(transcriptPath);
     await syncPiSessions(sessions, repository, conversations);
     strictEqual(
-      new SessionBrowserRepository(db).listSessions(1, 10, "pi").pagination
-        .totalItems,
+      new SessionBrowserRepository(db).listSessions(1, 10, "pi").pagination.totalItems,
       1,
     );
     strictEqual(
-      db.prepare(`
+      db
+        .prepare(`
         SELECT availability FROM source_sessions WHERE external_id = 'project/session'
-      `).get()!.availability,
+      `)
+        .get()!.availability,
       "missing",
     );
   } finally {

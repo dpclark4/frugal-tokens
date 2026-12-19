@@ -19,28 +19,20 @@ test("cache writes fall back to generic rates with or without durations", () => 
         { cacheWrite: 100, ...durations },
         { cacheWrite: 4, cacheWrite5m: 6.25 },
       ),
-      100 * 4 / 1_000_000,
+      (100 * 4) / 1_000_000,
     );
   }
 });
 
 test("only absent duration data permits the five-minute estimate", () => {
   const rates = { cacheWrite5m: 6.25, cacheWrite1h: 10 };
-  strictEqual(
-    computeCacheWriteCost({ cacheWrite: 100 }, rates),
-    100 * 6.25 / 1_000_000,
-  );
-  for (
-    const durations of [
-      { cacheWrite5m: 25 },
-      { cacheWrite1h: 75 },
-      { cacheWrite5m: 25, cacheWrite1h: 70 },
-    ]
-  ) {
-    strictEqual(
-      computeCacheWriteCost({ cacheWrite: 100, ...durations }, rates),
-      undefined,
-    );
+  strictEqual(computeCacheWriteCost({ cacheWrite: 100 }, rates), (100 * 6.25) / 1_000_000);
+  for (const durations of [
+    { cacheWrite5m: 25 },
+    { cacheWrite1h: 75 },
+    { cacheWrite5m: 25, cacheWrite1h: 70 },
+  ]) {
+    strictEqual(computeCacheWriteCost({ cacheWrite: 100, ...durations }, rates), undefined);
   }
 });
 

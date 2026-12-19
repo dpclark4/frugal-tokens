@@ -31,24 +31,27 @@ function day(
 test("aggregates compact rollups into in-range session distributions", () => {
   const start = new Date(2026, 6, 1).getTime();
   const end = new Date(2026, 6, 2, 23, 59).getTime();
-  const roots: StoredSessionDistributionRollup[] = [{
-    rootSessionID: 1,
-    initialInput: 20,
-    overview: {
-      days: [
-        day("2026-06-30", start - 86_400_000, 9_999, 0, 99, 9, 1_000),
-        day("2026-07-01", start + 3_600_000, 100, 25, 1, 2, 120_000),
-      ],
-      executionIntervals: [],
+  const roots: StoredSessionDistributionRollup[] = [
+    {
+      rootSessionID: 1,
+      initialInput: 20,
+      overview: {
+        days: [
+          day("2026-06-30", start - 86_400_000, 9_999, 0, 99, 9, 1_000),
+          day("2026-07-01", start + 3_600_000, 100, 25, 1, 2, 120_000),
+        ],
+        executionIntervals: [],
+      },
     },
-  }, {
-    rootSessionID: 2,
-    initialInput: 200,
-    overview: {
-      days: [day("2026-07-02", start + 86_400_000, 300, 150, 3, 6, 60_000)],
-      executionIntervals: [],
+    {
+      rootSessionID: 2,
+      initialInput: 200,
+      overview: {
+        days: [day("2026-07-02", start + 86_400_000, 300, 150, 3, 6, 60_000)],
+        executionIntervals: [],
+      },
     },
-  }];
+  ];
 
   const result = aggregateSessionDistributions(roots, start, end, 30);
 
@@ -141,13 +144,15 @@ test("aggregates compact rollups into in-range session distributions", () => {
 test("keeps the root sample when token reuse is unavailable", () => {
   const start = new Date(2026, 6, 1).getTime();
   const result = aggregateSessionDistributions(
-    [{
-      rootSessionID: 1,
-      overview: {
-        days: [day("2026-07-01", start, 0, 0, 0, 1, 0)],
-        executionIntervals: [],
+    [
+      {
+        rootSessionID: 1,
+        overview: {
+          days: [day("2026-07-01", start, 0, 0, 0, 1, 0)],
+          executionIntervals: [],
+        },
       },
-    }],
+    ],
     start,
     start + 86_400_000,
     30,

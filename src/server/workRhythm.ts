@@ -1,8 +1,4 @@
-import type {
-  WorkRhythmData,
-  WorkRhythmDay,
-  WorkRhythmSession,
-} from "../shared/sessionSchemas.ts";
+import type { WorkRhythmData, WorkRhythmDay, WorkRhythmSession } from "../shared/sessionSchemas.ts";
 import type { StoredOverviewRollup } from "./overviewAnalytics.ts";
 import { canonicalModelId } from "../shared/modelNames.ts";
 import {
@@ -37,7 +33,9 @@ function zonedAt(date: Temporal.PlainDate, timeZone: string) {
 
 function zonedDateKey(timestamp: number, timeZone: string) {
   return Temporal.Instant.fromEpochMilliseconds(timestamp)
-    .toZonedDateTimeISO(timeZone).toPlainDate().toString();
+    .toZonedDateTimeISO(timeZone)
+    .toPlainDate()
+    .toString();
 }
 
 function overlapMs(intervals: Interval[], span: Interval) {
@@ -45,10 +43,7 @@ function overlapMs(intervals: Interval[], span: Interval) {
   for (const interval of intervals) {
     if (interval.end <= span.start) continue;
     if (interval.start >= span.end) break;
-    total += Math.max(
-      0,
-      Math.min(interval.end, span.end) - Math.max(interval.start, span.start),
-    );
+    total += Math.max(0, Math.min(interval.end, span.end) - Math.max(interval.start, span.start));
   }
   return total;
 }
@@ -88,25 +83,25 @@ function workStructure(
   }
 
   const totalMs = concurrentMs.reduce((sum, duration) => sum + duration, 0);
-  const share = (duration: number) => totalMs === 0 ? 0 : duration / totalMs;
-  const durationMinutes = merged.map((interval) =>
-    (interval.end - interval.start) / 60_000
-  ).toSorted((a, b) => a - b);
-  const durationDistribution = durationMinutes.length === 0 ? undefined : {
-    p10: percentile(durationMinutes, 0.1),
-    p25: percentile(durationMinutes, 0.25),
-    median: percentile(durationMinutes, 0.5),
-    average: durationMinutes.reduce((sum, value) => sum + value, 0) /
-      durationMinutes.length,
-    p75: percentile(durationMinutes, 0.75),
-    p90: percentile(durationMinutes, 0.9),
-  };
+  const share = (duration: number) => (totalMs === 0 ? 0 : duration / totalMs);
+  const durationMinutes = merged
+    .map((interval) => (interval.end - interval.start) / 60_000)
+    .toSorted((a, b) => a - b);
+  const durationDistribution =
+    durationMinutes.length === 0
+      ? undefined
+      : {
+          p10: percentile(durationMinutes, 0.1),
+          p25: percentile(durationMinutes, 0.25),
+          median: percentile(durationMinutes, 0.5),
+          average: durationMinutes.reduce((sum, value) => sum + value, 0) / durationMinutes.length,
+          p75: percentile(durationMinutes, 0.75),
+          p90: percentile(durationMinutes, 0.9),
+        };
 
   return {
     parallelWork: {
-      overlappingShare: share(
-        concurrentMs[1] + concurrentMs[2] + concurrentMs[3],
-      ),
+      overlappingShare: share(concurrentMs[1] + concurrentMs[2] + concurrentMs[3]),
       activeTimeShare: {
         oneSession: share(concurrentMs[0]),
         twoSessions: share(concurrentMs[1]),
@@ -117,44 +112,35 @@ function workStructure(
     },
     workBlocks: {
       count: durationMinutes.length,
-      blocksPerActiveDay: activeDays === 0
-        ? 0
-        : durationMinutes.length / activeDays,
+      blocksPerActiveDay: activeDays === 0 ? 0 : durationMinutes.length / activeDays,
       durationShare: {
-        underFifteenMinutes: durationMinutes.length === 0
-          ? 0
-          : durationMinutes.filter((duration) => duration < 15).length /
-            durationMinutes.length,
-        fifteenToSixtyMinutes: durationMinutes.length === 0
-          ? 0
-          : durationMinutes.filter((duration) =>
-            duration >= 15 && duration < 60
-          ).length / durationMinutes.length,
-        oneHourPlus: durationMinutes.length === 0
-          ? 0
-          : durationMinutes.filter((duration) => duration >= 60).length /
-            durationMinutes.length,
+        underFifteenMinutes:
+          durationMinutes.length === 0
+            ? 0
+            : durationMinutes.filter((duration) => duration < 15).length / durationMinutes.length,
+        fifteenToSixtyMinutes:
+          durationMinutes.length === 0
+            ? 0
+            : durationMinutes.filter((duration) => duration >= 15 && duration < 60).length /
+              durationMinutes.length,
+        oneHourPlus:
+          durationMinutes.length === 0
+            ? 0
+            : durationMinutes.filter((duration) => duration >= 60).length / durationMinutes.length,
       },
       durationMinutes: durationDistribution,
     },
   };
 }
 
-function intensity(
-  minutes: number,
-  nonzero: number[],
-): WorkRhythmDay["intensity"] {
+function intensity(minutes: number, nonzero: number[]): WorkRhythmDay["intensity"] {
   if (minutes <= 0) return 0;
   const lower = nonzero.filter((value) => value < minutes).length;
   const levels = [1, 2, 3, 4] as const;
-  return levels[Math.min(3, Math.floor(lower * 4 / nonzero.length))];
+  return levels[Math.min(3, Math.floor((lower * 4) / nonzero.length))];
 }
 
-export function allTimeStart(
-  roots: StoredOverviewRollup[],
-  end: number,
-  timeZone: string,
-) {
+export function allTimeStart(roots: StoredOverviewRollup[], end: number, timeZone: string) {
   let earliest = end;
   for (const root of roots) {
     for (const day of root.overview.days) {
@@ -165,24 +151,20 @@ export function allTimeStart(
     }
   }
   const date = Temporal.Instant.fromEpochMilliseconds(earliest)
-    .toZonedDateTimeISO(timeZone).toPlainDate();
+    .toZonedDateTimeISO(timeZone)
+    .toPlainDate();
   return zonedAt(date, timeZone).epochMilliseconds;
 }
 
-export function workRhythmRange(
-  rangeDays: 30 | 90 | "all",
-  timeZone: string,
-  now = Date.now(),
-) {
+export function workRhythmRange(rangeDays: 30 | 90 | "all", timeZone: string, now = Date.now()) {
   const endDate = Temporal.Instant.fromEpochMilliseconds(now)
-    .toZonedDateTimeISO(timeZone).toPlainDate();
+    .toZonedDateTimeISO(timeZone)
+    .toPlainDate();
   const startDate = endDate.subtract({
     days: rangeDays === "all" ? 0 : rangeDays - 1,
   });
   return {
-    start: rangeDays === "all"
-      ? 0
-      : zonedAt(startDate, timeZone).epochMilliseconds,
+    start: rangeDays === "all" ? 0 : zonedAt(startDate, timeZone).epochMilliseconds,
     end: now,
   };
 }
@@ -198,9 +180,9 @@ export function primaryModel(models: ModelTotal[]) {
     total.input += item.input;
     totals.set(model, total);
   }
-  return [...totals.values()].sort((a, b) =>
-    b.cost - a.cost || b.input - a.input || a.model.localeCompare(b.model)
-  ).at(0);
+  return [...totals.values()]
+    .sort((a, b) => b.cost - a.cost || b.input - a.input || a.model.localeCompare(b.model))
+    .at(0);
 }
 
 export function aggregateWorkRhythm(
@@ -212,33 +194,33 @@ export function aggregateWorkRhythm(
   // Constructing a ZonedDateTime validates the IANA identifier as well as
   // giving all calendar boundaries their correct DST-sensitive instants.
   const startDate = Temporal.Instant.fromEpochMilliseconds(start)
-    .toZonedDateTimeISO(timeZone).toPlainDate();
+    .toZonedDateTimeISO(timeZone)
+    .toPlainDate();
   const endDate = Temporal.Instant.fromEpochMilliseconds(end)
-    .toZonedDateTimeISO(timeZone).toPlainDate();
+    .toZonedDateTimeISO(timeZone)
+    .toPlainDate();
   const dates: Temporal.PlainDate[] = [];
   for (
     let date = startDate;
     Temporal.PlainDate.compare(date, endDate) <= 0;
     date = date.add({ days: 1 })
-  ) dates.push(date);
+  )
+    dates.push(date);
 
-  const rootActivity = roots.map((root) => ({
-    root,
-    rootKey: `${root.harness ?? "unknown"}: ${
-      root.sessionID ?? root.rootSessionID
-    }`,
-    intervals: mergeWorkIntervals(
-      estimatedWorkIntervals(root.rootExecutionIntervals ?? []),
-      start,
-      end,
-    ),
-  })).filter(({ intervals }) => intervals.length > 0);
+  const rootActivity = roots
+    .map((root) => ({
+      root,
+      rootKey: `${root.harness ?? "unknown"}: ${root.sessionID ?? root.rootSessionID}`,
+      intervals: mergeWorkIntervals(
+        estimatedWorkIntervals(root.rootExecutionIntervals ?? []),
+        start,
+        end,
+      ),
+    }))
+    .filter(({ intervals }) => intervals.length > 0);
   const intervalsByRoot = rootActivity.map(({ intervals }) => intervals);
   const merged = mergeWorkIntervals(intervalsByRoot.flat(), start, end);
-  const totalMs = merged.reduce(
-    (sum, interval) => sum + interval.end - interval.start,
-    0,
-  );
+  const totalMs = merged.reduce((sum, interval) => sum + interval.end - interval.start, 0);
 
   const dayValues = new Map<string, Omit<WorkRhythmDay, "intensity">>();
   const daySpans = new Map<string, Interval>();
@@ -284,23 +266,16 @@ export function aggregateWorkRhythm(
     >
   >();
   for (const root of roots) {
-    const rootKey = `${root.harness ?? "unknown"}: ${
-      root.sessionID ?? root.rootSessionID
-    }`;
-    const rootDates = root.overview.days.map((day) =>
-      zonedDateKey(day.firstTurnAt, timeZone)
-    ).toSorted();
+    const rootKey = `${root.harness ?? "unknown"}: ${root.sessionID ?? root.rootSessionID}`;
+    const rootDates = root.overview.days
+      .map((day) => zonedDateKey(day.firstTurnAt, timeZone))
+      .toSorted();
     const activeDateRange = {
       start: rootDates[0] ?? startDate.toString(),
       end: rootDates.at(-1) ?? endDate.toString(),
     };
-    const totalSpend = root.overview.days.reduce(
-      (sum, day) => sum + day.cost,
-      0,
-    );
-    const hasUnpricedTotalSpend = root.overview.days.some((day) =>
-      day.hasUnpricedCost
-    );
+    const totalSpend = root.overview.days.reduce((sum, day) => sum + day.cost, 0);
+    const hasUnpricedTotalSpend = root.overview.days.some((day) => day.hasUnpricedCost);
     for (const rollupDay of root.overview.days) {
       if (rollupDay.firstTurnAt < start || rollupDay.firstTurnAt > end) {
         continue;
@@ -320,54 +295,53 @@ export function aggregateWorkRhythm(
           rootKey,
           previous
             ? {
-              ...previous,
-              model: (rankedModel?.cost ?? -1) > previous.modelSpend
-                ? rankedModel!.model
-                : previous.model,
-              modelSpend: Math.max(
-                previous.modelSpend,
-                rankedModel?.cost ?? -1,
-              ),
-              startTime: new Date(Math.min(
-                new Date(previous.startTime).getTime(),
-                rollupDay.firstTurnAt,
-              )).toISOString(),
-              spend: previous.spend + rollupDay.cost,
-              hasUnpricedSpend: previous.hasUnpricedSpend ||
-                rollupDay.hasUnpricedCost,
-              processedInput: previous.processedInput + rollupDay.input,
-            }
+                ...previous,
+                model:
+                  (rankedModel?.cost ?? -1) > previous.modelSpend
+                    ? rankedModel!.model
+                    : previous.model,
+                modelSpend: Math.max(previous.modelSpend, rankedModel?.cost ?? -1),
+                startTime: new Date(
+                  Math.min(new Date(previous.startTime).getTime(), rollupDay.firstTurnAt),
+                ).toISOString(),
+                spend: previous.spend + rollupDay.cost,
+                hasUnpricedSpend: previous.hasUnpricedSpend || rollupDay.hasUnpricedCost,
+                processedInput: previous.processedInput + rollupDay.input,
+              }
             : {
-              id: root.sessionID,
-              title: root.title ?? null,
-              harness: root.harness,
-              model: rankedModel?.model ?? null,
-              modelSpend: rankedModel?.cost ?? -1,
-              startTime: new Date(rollupDay.firstTurnAt).toISOString(),
-              activeDateRange,
-              spend: rollupDay.cost,
-              hasUnpricedSpend: rollupDay.hasUnpricedCost,
-              totalSpend,
-              hasUnpricedTotalSpend,
-              processedInput: rollupDay.input,
-            },
+                id: root.sessionID,
+                title: root.title ?? null,
+                harness: root.harness,
+                model: rankedModel?.model ?? null,
+                modelSpend: rankedModel?.cost ?? -1,
+                startTime: new Date(rollupDay.firstTurnAt).toISOString(),
+                activeDateRange,
+                spend: rollupDay.cost,
+                hasUnpricedSpend: rollupDay.hasUnpricedCost,
+                totalSpend,
+                hasUnpricedTotalSpend,
+                processedInput: rollupDay.input,
+              },
         );
         dailySessions.set(key, sessions);
       }
     }
   }
 
-  const nonzero = [...dayValues.values()].map((day) =>
-    day.estimatedActiveMinutes
-  ).filter((minutes) => minutes > 0).toSorted((a, b) => a - b);
+  const nonzero = [...dayValues.values()]
+    .map((day) => day.estimatedActiveMinutes)
+    .filter((minutes) => minutes > 0)
+    .toSorted((a, b) => a - b);
   const days: Record<string, WorkRhythmDay> = {};
   for (const day of dayValues.values()) {
     const span = daySpans.get(day.date)!;
-    const activityOnDate = rootActivity.map(({ root, rootKey, intervals }) => ({
-      root,
-      rootKey,
-      intervals: mergeWorkIntervals(intervals, span.start, span.end),
-    })).filter(({ intervals }) => intervals.length > 0);
+    const activityOnDate = rootActivity
+      .map(({ root, rootKey, intervals }) => ({
+        root,
+        rootKey,
+        intervals: mergeWorkIntervals(intervals, span.start, span.end),
+      }))
+      .filter(({ intervals }) => intervals.length > 0);
     const mergedOnDate = mergeWorkIntervals(
       activityOnDate.flatMap(({ intervals }) => intervals),
       span.start,
@@ -383,60 +357,51 @@ export function aggregateWorkRhythm(
     day.parallelWork = structure.parallelWork;
     day.workBlocks = { count: structure.workBlocks.count };
     day.topSessions = [...(dailySessions.get(day.date)?.values() ?? [])]
-      .toSorted((a, b) =>
-        b.spend - a.spend || b.processedInput - a.processedInput ||
-        a.id.localeCompare(b.id)
-      ).slice(0, 3).map(({
-        processedInput: _processedInput,
-        modelSpend: _modelSpend,
-        ...session
-      }) => session);
-    day.sessions = activityOnDate.flatMap(({ root, rootKey, intervals }) => {
-      if (!root.harness || !root.sessionID) return [];
-      const daily = dailySessions.get(day.date)?.get(rootKey);
-      const rootDates = root.overview.days.map((entry) =>
-        zonedDateKey(entry.firstTurnAt, timeZone)
-      ).toSorted();
-      const totalSpend = root.overview.days.reduce(
-        (sum, entry) => sum + entry.cost,
-        0,
-      );
-      const fallback: WorkRhythmSession = {
-        id: root.sessionID,
-        title: root.title ?? null,
-        harness: root.harness,
-        model: null,
-        startTime: new Date(intervals[0].start).toISOString(),
-        activeDateRange: {
-          start: rootDates[0] ?? day.date,
-          end: rootDates.at(-1) ?? day.date,
-        },
-        spend: 0,
-        hasUnpricedSpend: false,
-        totalSpend,
-        hasUnpricedTotalSpend: root.overview.days.some((entry) =>
-          entry.hasUnpricedCost
-        ),
-      };
-      const session = daily
-        ? (({
-          processedInput: _processedInput,
-          modelSpend: _modelSpend,
-          ...value
-        }) => value)(daily)
-        : fallback;
-      return [{
-        ...session,
-        startTime: new Date(intervals[0].start).toISOString(),
-        estimatedActiveMinutes: intervals.reduce(
-          (sum, interval) => sum + interval.end - interval.start,
-          0,
-        ) / 60_000,
-        intervals,
-      }];
-    }).toSorted((a, b) =>
-      a.intervals[0].start - b.intervals[0].start || a.id.localeCompare(b.id)
-    );
+      .toSorted(
+        (a, b) =>
+          b.spend - a.spend || b.processedInput - a.processedInput || a.id.localeCompare(b.id),
+      )
+      .slice(0, 3)
+      .map(({ processedInput: _processedInput, modelSpend: _modelSpend, ...session }) => session);
+    day.sessions = activityOnDate
+      .flatMap(({ root, rootKey, intervals }) => {
+        if (!root.harness || !root.sessionID) return [];
+        const daily = dailySessions.get(day.date)?.get(rootKey);
+        const rootDates = root.overview.days
+          .map((entry) => zonedDateKey(entry.firstTurnAt, timeZone))
+          .toSorted();
+        const totalSpend = root.overview.days.reduce((sum, entry) => sum + entry.cost, 0);
+        const fallback: WorkRhythmSession = {
+          id: root.sessionID,
+          title: root.title ?? null,
+          harness: root.harness,
+          model: null,
+          startTime: new Date(intervals[0].start).toISOString(),
+          activeDateRange: {
+            start: rootDates[0] ?? day.date,
+            end: rootDates.at(-1) ?? day.date,
+          },
+          spend: 0,
+          hasUnpricedSpend: false,
+          totalSpend,
+          hasUnpricedTotalSpend: root.overview.days.some((entry) => entry.hasUnpricedCost),
+        };
+        const session = daily
+          ? (({ processedInput: _processedInput, modelSpend: _modelSpend, ...value }) => value)(
+              daily,
+            )
+          : fallback;
+        return [
+          {
+            ...session,
+            startTime: new Date(intervals[0].start).toISOString(),
+            estimatedActiveMinutes:
+              intervals.reduce((sum, interval) => sum + interval.end - interval.start, 0) / 60_000,
+            intervals,
+          },
+        ];
+      })
+      .toSorted((a, b) => a.intervals[0].start - b.intervals[0].start || a.id.localeCompare(b.id));
     days[day.date] = {
       ...day,
       intensity: intensity(day.estimatedActiveMinutes, nonzero),
@@ -444,24 +409,17 @@ export function aggregateWorkRhythm(
   }
 
   const weekdayActivity = WEEKDAYS.map(({ weekday, label }) => {
-    const matching = dates.map((date) => days[date.toString()]).filter((day) =>
-      dateWeekday(day.date) === weekday
-    );
-    const totalMinutes = matching.reduce(
-      (sum, day) => sum + day.estimatedActiveMinutes,
-      0,
-    );
+    const matching = dates
+      .map((date) => days[date.toString()])
+      .filter((day) => dateWeekday(day.date) === weekday);
+    const totalMinutes = matching.reduce((sum, day) => sum + day.estimatedActiveMinutes, 0);
     return {
       weekday,
       label,
-      averageMinutes: matching.length === 0
-        ? 0
-        : totalMinutes / matching.length,
+      averageMinutes: matching.length === 0 ? 0 : totalMinutes / matching.length,
       totalMinutes,
       occurrences: matching.length,
-      activeOccurrences: matching.filter((day) =>
-        day.estimatedActiveMinutes > 0
-      ).length,
+      activeOccurrences: matching.filter((day) => day.estimatedActiveMinutes > 0).length,
     };
   });
 
@@ -488,14 +446,12 @@ export function aggregateWorkRhythm(
     shareOfTotal: totalMs === 0 ? 0 : duration / totalMs,
     activeDates: hourlyDates[hour].size,
   }));
-  const peakHour = totalMs === 0 ? undefined : hourlyMs.reduce(
-    (best, value, hour) => value > hourlyMs[best] ? hour : best,
-    0,
-  );
+  const peakHour =
+    totalMs === 0
+      ? undefined
+      : hourlyMs.reduce((best, value, hour) => (value > hourlyMs[best] ? hour : best), 0);
 
-  const activeDays =
-    [...dayValues.values()].filter((day) => day.estimatedActiveMinutes > 0)
-      .length;
+  const activeDays = [...dayValues.values()].filter((day) => day.estimatedActiveMinutes > 0).length;
   const structure = workStructure(intervalsByRoot, merged, activeDays);
 
   return {
@@ -509,9 +465,8 @@ export function aggregateWorkRhythm(
     },
     weekdayActivity,
     hourlyActivity,
-    afterHoursShare: totalMs === 0
-      ? 0
-      : hourlyMs.slice(20).reduce((sum, value) => sum + value, 0) / totalMs,
+    afterHoursShare:
+      totalMs === 0 ? 0 : hourlyMs.slice(20).reduce((sum, value) => sum + value, 0) / totalMs,
     peakHour,
     ...structure,
     days,

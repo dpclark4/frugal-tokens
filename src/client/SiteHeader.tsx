@@ -1,13 +1,15 @@
 import { useEffect, useState } from "react";
 import type { ReactNode } from "react";
 
-export function SiteHeader({ active, action }: {
+export function SiteHeader({
+  active,
+  action,
+}: {
   active: "overview" | "old" | "performance" | "tool-calls";
   action?: ReactNode;
 }) {
   const [showSecondaryPages, setShowSecondaryPages] = useState(
-    () =>
-      sessionStorage.getItem("frugal-tokens:show-secondary-pages") === "true",
+    () => sessionStorage.getItem("frugal-tokens:show-secondary-pages") === "true",
   );
 
   useEffect(() => {
@@ -22,15 +24,8 @@ export function SiteHeader({ active, action }: {
         return next;
       });
     };
-    globalThis.addEventListener(
-      "frugal-tokens:toggle-secondary-pages",
-      toggle,
-    );
-    return () =>
-      globalThis.removeEventListener(
-        "frugal-tokens:toggle-secondary-pages",
-        toggle,
-      );
+    globalThis.addEventListener("frugal-tokens:toggle-secondary-pages", toggle);
+    return () => globalThis.removeEventListener("frugal-tokens:toggle-secondary-pages", toggle);
   }, []);
 
   return (
@@ -39,10 +34,7 @@ export function SiteHeader({ active, action }: {
         <h1>Frugal Tokens</h1>
       </div>
       <nav className="page-tabs" aria-label="Primary navigation">
-        <a
-          className={active === "overview" ? "active" : undefined}
-          href="/"
-        >
+        <a className={active === "overview" ? "active" : undefined} href="/">
           Overview
         </a>
         {showSecondaryPages && (
@@ -50,17 +42,11 @@ export function SiteHeader({ active, action }: {
             Old
           </a>
         )}
-        <a
-          className={active === "performance" ? "active" : undefined}
-          href="/performance"
-        >
+        <a className={active === "performance" ? "active" : undefined} href="/performance">
           Performance
         </a>
         {showSecondaryPages && (
-          <a
-            className={active === "tool-calls" ? "active" : undefined}
-            href="/tool-calls"
-          >
+          <a className={active === "tool-calls" ? "active" : undefined} href="/tool-calls">
             Tool calls
           </a>
         )}

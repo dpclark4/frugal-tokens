@@ -29,7 +29,7 @@
 
 .share-report-button:disabled {
   cursor: wait;
-  opacity: .45;
+  opacity: 0.45;
 }
 
 .share-report-button.error {
@@ -51,7 +51,7 @@
   padding: 10px 1px;
   color: var(--muted);
   font: 11px var(--mono);
-  letter-spacing: .06em;
+  letter-spacing: 0.06em;
   text-decoration: none;
   text-transform: uppercase;
 }
@@ -82,13 +82,13 @@
 .performance-intro h2 {
   margin: 0;
   font-size: 26px;
-  letter-spacing: -.025em;
+  letter-spacing: -0.025em;
 }
 
 .performance-page .performance-intro h2 {
   color: var(--dashboard-ink);
   font-size: var(--dashboard-type-section-title);
-  letter-spacing: -.035em;
+  letter-spacing: -0.035em;
 }
 
 .performance-intro p:last-child,
@@ -103,7 +103,7 @@
   gap: 5px;
   color: var(--muted);
   font: 9px var(--mono);
-  letter-spacing: .05em;
+  letter-spacing: 0.05em;
   text-transform: uppercase;
 }
 
@@ -130,7 +130,7 @@
   border: 1px solid #cbd6d2;
   border-radius: 12px;
   background: var(--dashboard-bg);
-  box-shadow: 0 22px 60px rgba(32, 53, 48, .09);
+  box-shadow: 0 22px 60px rgba(32, 53, 48, 0.09);
 }
 
 .performance-comparison-shell .performance-grid {
@@ -146,7 +146,7 @@
   margin: 0;
   color: var(--dashboard-ink);
   font-size: var(--dashboard-type-section-title);
-  letter-spacing: -.035em;
+  letter-spacing: -0.035em;
 }
 
 .performance-comparison-section > h2 {
@@ -175,7 +175,7 @@
   background: transparent;
   color: var(--dashboard-muted);
   font: 650 var(--dashboard-type-label) var(--mono);
-  letter-spacing: .025em;
+  letter-spacing: 0.025em;
   cursor: pointer;
 }
 
@@ -244,7 +244,7 @@
   min-width: 0;
   border: 1px solid var(--panel-border);
   background: var(--panel);
-  box-shadow: 0 18px 60px rgba(57, 51, 40, .08);
+  box-shadow: 0 18px 60px rgba(57, 51, 40, 0.08);
 }
 
 .comparison-data-panel {
@@ -288,7 +288,7 @@
 
 .comparison-controls {
   display: grid;
-  grid-template-columns: .72fr 1fr 1.25fr;
+  grid-template-columns: 0.72fr 1fr 1.25fr;
   gap: 10px;
 }
 
@@ -298,7 +298,7 @@
   gap: 4px;
   color: var(--dashboard-muted);
   font: 650 var(--dashboard-type-micro) var(--mono);
-  letter-spacing: .06em;
+  letter-spacing: 0.06em;
   text-transform: uppercase;
 }
 
@@ -339,7 +339,7 @@
 
 .comparison-metrics button:not(.active) {
   color: var(--muted);
-  opacity: .4;
+  opacity: 0.4;
 }
 
 .comparison-metrics button:hover,
@@ -359,7 +359,7 @@
   font-size: var(--dashboard-type-detail);
   font-weight: 650;
   font-variant-numeric: tabular-nums;
-  letter-spacing: -.025em;
+  letter-spacing: -0.025em;
 }
 
 .comparison-metrics span,
@@ -371,7 +371,7 @@
   color: var(--dashboard-signal);
   font-size: var(--dashboard-type-micro);
   font-weight: 650;
-  letter-spacing: .06em;
+  letter-spacing: 0.06em;
   text-transform: uppercase;
 }
 
@@ -385,7 +385,7 @@
   margin-top: 12px;
   border: 1px solid var(--panel-border);
   background: var(--panel);
-  box-shadow: 0 18px 60px rgba(57, 51, 40, .06);
+  box-shadow: 0 18px 60px rgba(57, 51, 40, 0.06);
 }
 
 .comparison-summary {
@@ -408,7 +408,7 @@
   background: var(--surface-1);
   font-size: 9px;
   font-weight: 600;
-  letter-spacing: .04em;
+  letter-spacing: 0.04em;
   text-transform: uppercase;
 }
 
@@ -431,7 +431,7 @@
 }
 
 .comparison-summary tbody tr.disabled {
-  opacity: .35;
+  opacity: 0.35;
 }
 
 .comparison-summary button {
@@ -443,7 +443,7 @@
   background: transparent;
   color: var(--ink);
   font: 600 10px var(--mono);
-  letter-spacing: .03em;
+  letter-spacing: 0.03em;
   text-transform: uppercase;
   cursor: pointer;
 }
@@ -541,7 +541,7 @@
   color: var(--dashboard-muted);
   font-size: var(--dashboard-type-micro);
   font-weight: 650;
-  letter-spacing: .04em;
+  letter-spacing: 0.04em;
   text-transform: uppercase;
 }
 
@@ -606,7 +606,7 @@
 .performance-totals span {
   color: var(--muted);
   font: 8px var(--mono);
-  letter-spacing: .04em;
+  letter-spacing: 0.04em;
   text-transform: uppercase;
 }
 
@@ -658,7 +658,7 @@
   color: var(--dashboard-muted);
   font-size: var(--dashboard-type-micro);
   font-weight: 650;
-  letter-spacing: .04em;
+  letter-spacing: 0.04em;
   text-transform: uppercase;
 }
 
@@ -767,7 +767,7 @@
 .tool-calls-intro h2 {
   margin: 0;
   font-size: 26px;
-  letter-spacing: -.025em;
+  letter-spacing: -0.025em;
 }
 
 .tool-calls-intro p {
@@ -787,7 +787,7 @@
   gap: 5px;
   color: var(--muted);
   font: 9px var(--mono);
-  letter-spacing: .05em;
+  letter-spacing: 0.05em;
   text-transform: uppercase;
 }
 
@@ -807,7 +807,7 @@
   background: var(--surface-1);
   color: var(--muted);
   font: 10px var(--mono);
-  letter-spacing: .04em;
+  letter-spacing: 0.04em;
   text-transform: uppercase;
   cursor: pointer;
 }
@@ -822,7 +822,7 @@
   width: 66.6667%;
   border: 1px solid var(--panel-border);
   background: var(--panel);
-  box-shadow: 0 18px 60px rgba(57, 51, 40, .08);
+  box-shadow: 0 18px 60px rgba(57, 51, 40, 0.08);
 }
 
 .tool-calls-table-wrap {
@@ -851,7 +851,7 @@
   background: var(--surface-1);
   font-size: 9px;
   font-weight: 500;
-  letter-spacing: .04em;
+  letter-spacing: 0.04em;
   text-transform: uppercase;
 }
 

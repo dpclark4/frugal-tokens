@@ -22,10 +22,7 @@ const projectionName = "conversation";
 const sourceIdentityNamespace = "session";
 const forkRelationship = "fork";
 
-function externalID(
-  candidate: ClaudeCodeSessionCandidate,
-  artifactPath: string,
-) {
+function externalID(candidate: ClaudeCodeSessionCandidate, artifactPath: string) {
   return artifactPath === candidate.artifactPath
     ? candidate.id
     : `${candidate.id}::${artifactPath}`;
@@ -53,15 +50,12 @@ function recordUnchangedTree(
 }
 
 function dependencyHint(candidate: ClaudeCodeSessionCandidate) {
-  return candidate.dependencies.map((dependency) =>
-    `${dependency.artifactPath}\0${dependency.size}\0${dependency.updatedAt}`
-  ).join("\n");
+  return candidate.dependencies
+    .map((dependency) => `${dependency.artifactPath}\0${dependency.size}\0${dependency.updatedAt}`)
+    .join("\n");
 }
 
-function fingerprint(
-  candidate: ClaudeCodeSessionCandidate,
-  snapshots: Map<string, Uint8Array>,
-) {
+function fingerprint(candidate: ClaudeCodeSessionCandidate, snapshots: Map<string, Uint8Array>) {
   const hash = createHash("sha256");
   for (const dependency of candidate.dependencies) {
     hash.update(`${dependency.artifactPath}\0${dependency.size}\0`);
@@ -84,17 +78,13 @@ function collectConnected<T>(seeds: T[], neighbors: Map<T, Set<T>>) {
 }
 
 function connectedArtifactFamilies(records: SourceArtifactProjectionRecord[]) {
-  const byID = new Map(
-    records.map((record) => [record.sourceArtifactID, record]),
-  );
+  const byID = new Map(records.map((record) => [record.sourceArtifactID, record]));
   const neighbors = new Map<number, Set<number>>(
     records.map((record) => [record.sourceArtifactID, new Set<number>()]),
   );
   for (const record of records) {
-    if (
-      record.parentSourceArtifactID === undefined ||
-      !byID.has(record.parentSourceArtifactID)
-    ) continue;
+    if (record.parentSourceArtifactID === undefined || !byID.has(record.parentSourceArtifactID))
+      continue;
     neighbors.get(record.sourceArtifactID)!.add(record.parentSourceArtifactID);
     neighbors.get(record.parentSourceArtifactID)!.add(record.sourceArtifactID);
   }
@@ -127,9 +117,7 @@ function quarantineIdentityFamily(
   // and neither old nor new family members may project against ambiguous owners.
   for (const record of records) {
     const node = artifactNode(record.externalID);
-    for (
-      const identity of [record.sourceIdentity, record.parentSourceIdentity]
-    ) {
+    for (const identity of [record.sourceIdentity, record.parentSourceIdentity]) {
       if (identity !== undefined) {
         link(node, identityNode(sourceIdentityNamespace, identity));
       }
@@ -141,13 +129,7 @@ function quarantineIdentityFamily(
       link(node, identityNode(identity.namespace, identity.value));
     }
     for (const lineage of value.lineage) {
-      link(
-        node,
-        identityNode(
-          lineage.parentIdentityNamespace,
-          lineage.parentIdentityValue,
-        ),
-      );
+      link(node, identityNode(lineage.parentIdentityNamespace, lineage.parentIdentityValue));
     }
   }
   const visited = collectConnected(
@@ -155,12 +137,10 @@ function quarantineIdentityFamily(
     neighbors,
   );
   const quarantined = new Set<string>();
-  for (
-    const id of new Set([
-      ...records.map((record) => record.externalID),
-      ...proposed.map((value) => value.externalID),
-    ])
-  ) {
+  for (const id of new Set([
+    ...records.map((record) => record.externalID),
+    ...proposed.map((value) => value.externalID),
+  ])) {
     if (visited.has(artifactNode(id))) quarantined.add(id);
   }
   return quarantined;
@@ -194,13 +174,11 @@ function storeMetadataWithQuarantine(
         conflicts.set(id, error);
       }
       if (quarantined.size === previousSize) throw error;
-      pendingMetadata = metadata.filter((value) =>
-        !quarantined.has(value.externalID)
-      );
+      pendingMetadata = metadata.filter((value) => !quarantined.has(value.externalID));
       console.warn(
-        `[sync] harness=claude-code identity conflict; quarantined=${
-          JSON.stringify([...affected])
-        }`,
+        `[sync] harness=claude-code identity conflict; quarantined=${JSON.stringify([
+          ...affected,
+        ])}`,
         error.message,
       );
     }
@@ -208,47 +186,38 @@ function storeMetadataWithQuarantine(
   return { quarantined, conflicts };
 }
 
-function assertAcyclicArtifactLineage(
-  family: SourceArtifactProjectionRecord[],
-) {
-  const byID = new Map(
-    family.map((record) => [record.sourceArtifactID, record]),
-  );
+function assertAcyclicArtifactLineage(family: SourceArtifactProjectionRecord[]) {
+  const byID = new Map(family.map((record) => [record.sourceArtifactID, record]));
   for (const start of family) {
     const path = new Set<number>();
     let current: SourceArtifactProjectionRecord | undefined = start;
     while (current !== undefined) {
       if (path.has(current.sourceArtifactID)) {
-        throw new Error(
-          `Malformed source artifact ancestry cycle: ${start.externalID}`,
-        );
+        throw new Error(`Malformed source artifact ancestry cycle: ${start.externalID}`);
       }
       path.add(current.sourceArtifactID);
-      current = current.parentSourceArtifactID === undefined
-        ? undefined
-        : byID.get(current.parentSourceArtifactID);
+      current =
+        current.parentSourceArtifactID === undefined
+          ? undefined
+          : byID.get(current.parentSourceArtifactID);
     }
   }
 }
 
-async function familyDigest(
-  family: SourceArtifactProjectionRecord[],
-  parserVersion: string,
-) {
-  const bytes = new TextEncoder().encode(JSON.stringify({
-    parserVersion,
-    artifacts: family.map((record) => ({
-      externalID: record.externalID,
-      checksum: record.checksum ?? null,
-      parentSourceIdentity: record.parentSourceIdentity ?? null,
-      availability: record.availability,
-    })),
-  }));
+async function familyDigest(family: SourceArtifactProjectionRecord[], parserVersion: string) {
+  const bytes = new TextEncoder().encode(
+    JSON.stringify({
+      parserVersion,
+      artifacts: family.map((record) => ({
+        externalID: record.externalID,
+        checksum: record.checksum ?? null,
+        parentSourceIdentity: record.parentSourceIdentity ?? null,
+        availability: record.availability,
+      })),
+    }),
+  );
   const digest = await crypto.subtle.digest("SHA-256", bytes);
-  return Array.from(
-    new Uint8Array(digest),
-    (byte) => byte.toString(16).padStart(2, "0"),
-  ).join("");
+  return Array.from(new Uint8Array(digest), (byte) => byte.toString(16).padStart(2, "0")).join("");
 }
 
 function readCandidateSnapshots(candidate: ClaudeCodeSessionCandidate) {
@@ -256,10 +225,7 @@ function readCandidateSnapshots(candidate: ClaudeCodeSessionCandidate) {
   for (const dependency of candidate.dependencies) {
     const bytes = readFileSync(dependency.path);
     const stat = statSync(dependency.path);
-    if (
-      stat.size !== dependency.size ||
-      (stat.mtime?.getTime() ?? 0) !== dependency.updatedAt
-    ) {
+    if (stat.size !== dependency.size || (stat.mtime?.getTime() ?? 0) !== dependency.updatedAt) {
       throw new Error("Claude Code dependency changed while it was being read");
     }
     snapshots.set(dependency.path, bytes);
@@ -273,16 +239,9 @@ export async function syncClaudeCodeSessions(
   conversations: ConversationWriteRepository,
 ) {
   const observedAt = Date.now();
-  const sourceID = repository.ensureSource(
-    "claude-code",
-    "directory",
-    "Claude Code",
-    directory,
-  );
+  const sourceID = repository.ensureSource("claude-code", "directory", "Claude Code", directory);
   const candidates = discoverClaudeCodeSessions(directory);
-  const candidateByID = new Map(
-    candidates.map((candidate) => [candidate.id, candidate]),
-  );
+  const candidateByID = new Map(candidates.map((candidate) => [candidate.id, candidate]));
   // The scan retains only checksums and lineage metadata. Transcript snapshots
   // and normalized values are reloaded for one affected family at a time.
   const observedChecksums = new Map<string, string>();
@@ -293,13 +252,11 @@ export async function syncClaudeCodeSessions(
 
   const snapshot = (candidate: ClaudeCodeSessionCandidate) => {
     const snapshots = readCandidateSnapshots(candidate);
-    const afterRead = discoverClaudeCodeSessions(directory).find((item) =>
-      item.id === candidate.id
+    const afterRead = discoverClaudeCodeSessions(directory).find(
+      (item) => item.id === candidate.id,
     );
     if (!afterRead || dependencyHint(afterRead) !== dependencyHint(candidate)) {
-      throw new Error(
-        "Claude Code dependency tree changed while it was being read",
-      );
+      throw new Error("Claude Code dependency tree changed while it was being read");
     }
     const checksum = fingerprint(candidate, snapshots);
     const checkpoint: ProjectionCheckpoint = {
@@ -312,12 +269,9 @@ export async function syncClaudeCodeSessions(
   };
 
   for (const candidate of candidates) {
-    const previous = repository.projectionCheckpoint(
-      sourceID,
-      candidate.id,
-      projectionName,
-    );
-    const physicalUnchanged = previous?.parserVersion === parserVersion &&
+    const previous = repository.projectionCheckpoint(sourceID, candidate.id, projectionName);
+    const physicalUnchanged =
+      previous?.parserVersion === parserVersion &&
       previous.sourceSize === candidate.size &&
       previous.sourceModifiedAt === candidate.changeHint &&
       previous.lastError === undefined;
@@ -338,22 +292,27 @@ export async function syncClaudeCodeSessions(
         );
       }
       const rootBytes = captured.snapshots.get(candidate.path)!;
-      const sourceMetadata = claudeCodeSourceArtifactMetadata(
-        new TextDecoder().decode(rootBytes),
-      );
+      const sourceMetadata = claudeCodeSourceArtifactMetadata(new TextDecoder().decode(rootBytes));
       const sourceIdentity = sourceMetadata.sourceIdentity ?? candidate.id;
       metadata.push({
         externalID: candidate.id,
-        identities: [{
-          namespace: sourceIdentityNamespace,
-          value: sourceIdentity,
-        }],
-        lineage: sourceMetadata.parentSourceIdentity === undefined ? [] : [{
-          relationship: forkRelationship,
-          parentIdentityNamespace: sourceIdentityNamespace,
-          parentIdentityValue: sourceMetadata.parentSourceIdentity,
-          provenance: "preserved-source-session-id",
-        }],
+        identities: [
+          {
+            namespace: sourceIdentityNamespace,
+            value: sourceIdentity,
+          },
+        ],
+        lineage:
+          sourceMetadata.parentSourceIdentity === undefined
+            ? []
+            : [
+                {
+                  relationship: forkRelationship,
+                  parentIdentityNamespace: sourceIdentityNamespace,
+                  parentIdentityValue: sourceMetadata.parentSourceIdentity,
+                  provenance: "preserved-source-session-id",
+                },
+              ],
       });
       recordUnchangedTree(
         repository,
@@ -365,10 +324,7 @@ export async function syncClaudeCodeSessions(
       );
     } catch (error) {
       const failure = artifactImportFailure(error);
-      console.warn(
-        `[sync] harness=claude-code source=${candidate.path} failed`,
-        error,
-      );
+      console.warn(`[sync] harness=claude-code source=${candidate.path} failed`, error);
       repository.recordArtifactError(
         sourceID,
         candidate.id,
@@ -383,11 +339,7 @@ export async function syncClaudeCodeSessions(
 
   repository.markMissingArtifacts(sourceID, observedAt);
   try {
-    const { quarantined, conflicts } = storeMetadataWithQuarantine(
-      repository,
-      sourceID,
-      metadata,
-    );
+    const { quarantined, conflicts } = storeMetadataWithQuarantine(repository, sourceID, metadata);
     for (const [id, conflict] of conflicts) {
       repository.recordProjectionError(
         sourceID,
@@ -397,28 +349,31 @@ export async function syncClaudeCodeSessions(
       );
       if (candidateByID.has(id)) failedIDs.add(id);
     }
-    const records = repository.listSourceArtifactsForProjection(
-      sourceID,
-      projectionName,
-      sourceIdentityNamespace,
-      forkRelationship,
-    ).filter((record) =>
-      record.sourceIdentity !== undefined &&
-      !quarantined.has(record.externalID) &&
-      !failedIDs.has(record.externalID)
-    );
+    const records = repository
+      .listSourceArtifactsForProjection(
+        sourceID,
+        projectionName,
+        sourceIdentityNamespace,
+        forkRelationship,
+      )
+      .filter(
+        (record) =>
+          record.sourceIdentity !== undefined &&
+          !quarantined.has(record.externalID) &&
+          !failedIDs.has(record.externalID),
+      );
     for (const family of connectedArtifactFamilies(records)) {
-      const available = family.filter((record) =>
-        record.availability === "available" &&
-        candidateByID.has(record.externalID)
+      const available = family.filter(
+        (record) => record.availability === "available" && candidateByID.has(record.externalID),
       );
       try {
         assertAcyclicArtifactLineage(family);
         const dependencyDigest = await familyDigest(family, parserVersion);
-        const current = family.every((record) =>
-          record.parserVersion === parserVersion &&
-          record.dependencyDigest === dependencyDigest &&
-          record.lastError === undefined
+        const current = family.every(
+          (record) =>
+            record.parserVersion === parserVersion &&
+            record.dependencyDigest === dependencyDigest &&
+            record.lastError === undefined,
         );
         if (current) {
           skipped += available.length;
@@ -426,12 +381,11 @@ export async function syncClaudeCodeSessions(
         }
         if (family.some((record) => record.availability === "missing")) {
           for (const record of family) {
-            repository.recordProjectionCheckpoint(
-              sourceID,
-              record.externalID,
-              projectionName,
-              { parserVersion, checksum: record.checksum, dependencyDigest },
-            );
+            repository.recordProjectionCheckpoint(sourceID, record.externalID, projectionName, {
+              parserVersion,
+              checksum: record.checksum,
+              dependencyDigest,
+            });
           }
           skipped += available.length;
           continue;
@@ -442,15 +396,9 @@ export async function syncClaudeCodeSessions(
         for (const record of available) {
           const candidate = candidateByID.get(record.externalID)!;
           const captured = snapshot(candidate);
-          const expectedChecksum = observedChecksums.get(record.externalID) ??
-            record.checksum;
-          if (
-            expectedChecksum !== undefined &&
-            captured.checksum !== expectedChecksum
-          ) {
-            throw new Error(
-              "Claude Code dependency tree changed while it was being read",
-            );
+          const expectedChecksum = observedChecksums.get(record.externalID) ?? record.checksum;
+          if (expectedChecksum !== undefined && captured.checksum !== expectedChecksum) {
+            throw new Error("Claude Code dependency tree changed while it was being read");
           }
           const values = normalizeClaudeCodeSessionTree({
             candidate,
@@ -463,9 +411,7 @@ export async function syncClaudeCodeSessions(
           if (value === undefined) {
             throw new Error(`Missing Claude Code root import: ${candidate.id}`);
           }
-          subagents.push(
-            ...values.filter((item) => item.externalID !== candidate.id),
-          );
+          subagents.push(...values.filter((item) => item.externalID !== candidate.id));
           artifacts.push({
             externalID: candidate.id,
             sourceIdentity: record.sourceIdentity,
@@ -474,12 +420,12 @@ export async function syncClaudeCodeSessions(
             checkpoint: captured.checkpoint,
           });
         }
-        const root = artifacts.find((artifact) =>
-          artifact.parentSourceIdentity === undefined ||
-          !family.some((record) =>
-            record.sourceIdentity === artifact.parentSourceIdentity
-          )
-        ) ?? artifacts[0];
+        const root =
+          artifacts.find(
+            (artifact) =>
+              artifact.parentSourceIdentity === undefined ||
+              !family.some((record) => record.sourceIdentity === artifact.parentSourceIdentity),
+          ) ?? artifacts[0];
         conversations.replaceConversationFamily({
           sourceID,
           externalID: root.sourceIdentity ?? root.externalID,
@@ -487,12 +433,10 @@ export async function syncClaudeCodeSessions(
           subagents,
         });
         for (const artifact of artifacts) {
-          repository.recordProjectionCheckpoint(
-            sourceID,
-            artifact.externalID,
-            projectionName,
-            { ...artifact.checkpoint, dependencyDigest },
-          );
+          repository.recordProjectionCheckpoint(sourceID, artifact.externalID, projectionName, {
+            ...artifact.checkpoint,
+            dependencyDigest,
+          });
         }
         imported += available.length;
       } catch (error) {
@@ -502,29 +446,16 @@ export async function syncClaudeCodeSessions(
           error,
         );
         for (const record of available) {
-          repository.recordProjectionError(
-            sourceID,
-            record.externalID,
-            projectionName,
-            failure,
-          );
+          repository.recordProjectionError(sourceID, record.externalID, projectionName, failure);
         }
         for (const record of available) failedIDs.add(record.externalID);
       }
     }
   } catch (error) {
     const failure = artifactImportFailure(error);
-    console.warn(
-      `[sync] harness=claude-code projection=${projectionName} metadata failed`,
-      error,
-    );
+    console.warn(`[sync] harness=claude-code projection=${projectionName} metadata failed`, error);
     for (const candidate of candidates) {
-      repository.recordProjectionError(
-        sourceID,
-        candidate.id,
-        projectionName,
-        failure,
-      );
+      repository.recordProjectionError(sourceID, candidate.id, projectionName, failure);
     }
     for (const candidate of candidates) failedIDs.add(candidate.id);
   }

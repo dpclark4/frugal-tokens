@@ -7,11 +7,7 @@ import {
   type SessionSummary,
   type TokenUsage,
 } from "../shared/sessionSchemas.ts";
-import {
-  type JsonObject,
-  type JsonValue,
-  jsonValueSchema,
-} from "../shared/json.ts";
+import { type JsonObject, type JsonValue, jsonValueSchema } from "../shared/json.ts";
 import type { UsageCall } from "./usage.ts";
 import type {
   CompactionCheckpointItemImport,
@@ -36,51 +32,67 @@ import {
 
 const contentPreviewLimit = 2_048;
 
-const messageDataSchema = z.object({
-  role: z.string(),
-  providerID: z.string().optional(),
-  modelID: z.string().optional(),
-  variant: z.string().optional(),
-  finish: z.string().optional(),
-  cost: z.number().nonnegative().optional(),
-  time: z.object({
-    created: z.number(),
-    completed: z.number().optional(),
-  }).optional(),
-  tokens: z.object({
-    input: z.number().int().nonnegative().default(0),
-    output: z.number().int().nonnegative().default(0),
-    reasoning: z.number().int().nonnegative().default(0),
-    cache: z.object({
-      read: z.number().int().nonnegative().default(0),
-      write: z.number().int().nonnegative().default(0),
-    }).default({ read: 0, write: 0 }),
-  }).optional(),
-}).passthrough();
+const messageDataSchema = z
+  .object({
+    role: z.string(),
+    providerID: z.string().optional(),
+    modelID: z.string().optional(),
+    variant: z.string().optional(),
+    finish: z.string().optional(),
+    cost: z.number().nonnegative().optional(),
+    time: z
+      .object({
+        created: z.number(),
+        completed: z.number().optional(),
+      })
+      .optional(),
+    tokens: z
+      .object({
+        input: z.number().int().nonnegative().default(0),
+        output: z.number().int().nonnegative().default(0),
+        reasoning: z.number().int().nonnegative().default(0),
+        cache: z
+          .object({
+            read: z.number().int().nonnegative().default(0),
+            write: z.number().int().nonnegative().default(0),
+          })
+          .default({ read: 0, write: 0 }),
+      })
+      .optional(),
+  })
+  .passthrough();
 
-const partDataSchema = z.object({
-  type: z.string(),
-  text: z.string().optional().catch(undefined),
-  synthetic: z.boolean().optional(),
-  mime: z.string().optional(),
-  callID: z.string().optional(),
-  tool: z.string().optional(),
-  auto: jsonValueSchema.optional(),
-  overflow: jsonValueSchema.optional(),
-  tail_start_id: jsonValueSchema.optional(),
-  state: z.object({
-    status: z.string().optional(),
-    input: jsonValueSchema.optional(),
-    output: jsonValueSchema.optional(),
-    metadata: z.object({
-      sessionId: z.string().optional(),
-    }).optional(),
-    time: z.object({
-      start: z.number().optional(),
-      end: z.number().optional(),
-    }).optional(),
-  }).optional(),
-}).passthrough();
+const partDataSchema = z
+  .object({
+    type: z.string(),
+    text: z.string().optional().catch(undefined),
+    synthetic: z.boolean().optional(),
+    mime: z.string().optional(),
+    callID: z.string().optional(),
+    tool: z.string().optional(),
+    auto: jsonValueSchema.optional(),
+    overflow: jsonValueSchema.optional(),
+    tail_start_id: jsonValueSchema.optional(),
+    state: z
+      .object({
+        status: z.string().optional(),
+        input: jsonValueSchema.optional(),
+        output: jsonValueSchema.optional(),
+        metadata: z
+          .object({
+            sessionId: z.string().optional(),
+          })
+          .optional(),
+        time: z
+          .object({
+            start: z.number().optional(),
+            end: z.number().optional(),
+          })
+          .optional(),
+      })
+      .optional(),
+  })
+  .passthrough();
 
 export type OpenCodeSessionRow = {
   id: string;
@@ -269,9 +281,7 @@ function openCodeCheckpointItem(
   if (!parsed.success) return undefined;
   const message = parsed.data;
   const parts = partsByMessage.get(row.id);
-  const text = parts?.content.find((item) =>
-    item.kind === "text" && item.preview !== undefined
-  );
+  const text = parts?.content.find((item) => item.kind === "text" && item.preview !== undefined);
   const nativeMetadata: JsonObject = {};
   if (parts?.activity.tools.length) {
     nativeMetadata.toolCount = parts.activity.tools.length;
@@ -329,10 +339,7 @@ function openCodeCompactionDetails(
     const item = openCodeCheckpointItem(row, partsByMessage);
     return item === undefined ? [] : [item];
   });
-  if (
-    retainedValues !== undefined &&
-    retainedItems.length !== retainedValues.length
-  ) {
+  if (retainedValues !== undefined && retainedItems.length !== retainedValues.length) {
     issues.push("retained-message-unsupported");
   }
   const nativeMetadata: JsonObject = { markerMessageID: markerRow.id };
@@ -342,21 +349,19 @@ function openCodeCompactionDetails(
   if (issues.length > 0) nativeMetadata.captureIssues = issues;
   return {
     sourceID: marker.sourceID,
-    trigger: overflow === true
-      ? "overflow"
-      : auto === true
-      ? "automatic"
-      : auto === false
-      ? "manual"
-      : "unknown",
+    trigger:
+      overflow === true
+        ? "overflow"
+        : auto === true
+          ? "automatic"
+          : auto === false
+            ? "manual"
+            : "unknown",
     resultKind: "unavailable",
-    checkpointCompleteness: retainedValues === undefined
-      ? "unknown"
-      : "partial",
+    checkpointCompleteness: retainedValues === undefined ? "unknown" : "partial",
     retainedItemCount: retainedItems.length,
-    droppedItemCount: retainedValues === undefined
-      ? undefined
-      : Math.max(0, markerIndex - retainedValues.length),
+    droppedItemCount:
+      retainedValues === undefined ? undefined : Math.max(0, markerIndex - retainedValues.length),
     nativeMetadata,
     checkpointItems: retainedItems,
   };
@@ -367,25 +372,24 @@ function completeOpenCodeCompaction(
   summaryRow: OpenCodeMessageRow,
   parts?: DecodedParts,
 ) {
-  const summary = parts?.content.find((item) =>
-    item.kind === "text" && item.preview !== undefined
-  );
+  const summary = parts?.content.find((item) => item.kind === "text" && item.preview !== undefined);
   const metadata = objectValue(compaction.nativeMetadata) ?? {};
   const issues = stringArray(metadata.captureIssues) ?? [];
   if (summary?.preview === undefined) {
     issues.push("summary-text-missing");
-    compaction.checkpointCompleteness = compaction.checkpointItems.length > 0
-      ? "partial"
-      : "unknown";
+    compaction.checkpointCompleteness =
+      compaction.checkpointItems.length > 0 ? "partial" : "unknown";
   } else {
     compaction.resultKind = "plaintext-summary";
-    const retainedContextIncomplete = issues.some((issue) =>
-      issue === "tail-start-message-missing" ||
-      issue === "retained-message-unsupported"
+    const retainedContextIncomplete = issues.some(
+      (issue) => issue === "tail-start-message-missing" || issue === "retained-message-unsupported",
     );
-    compaction.checkpointCompleteness = compaction.checkpointItems.length > 0
-      ? retainedContextIncomplete ? "partial" : "complete"
-      : "summary-only";
+    compaction.checkpointCompleteness =
+      compaction.checkpointItems.length > 0
+        ? retainedContextIncomplete
+          ? "partial"
+          : "complete"
+        : "summary-only";
     compaction.checkpointItems.unshift({
       sourceEntryID: summaryRow.id,
       kind: "summary",
@@ -431,23 +435,24 @@ function decodeMessages(
     }
     const result = messageDataSchema.safeParse(raw);
     if (!result.success) {
-      const invalidTokenCount = result.error.issues.every((issue) =>
-        issue.code === "too_small" && issue.path[0] === "tokens"
+      const invalidTokenCount = result.error.issues.every(
+        (issue) => issue.code === "too_small" && issue.path[0] === "tokens",
       );
       if (strict && !invalidTokenCount) throw result.error;
       continue;
     }
     const message = result.data;
-    const explicitReasoningSetting = message.variant === undefined
-      ? undefined
-      : {
-        settingName: "variant",
-        settingValue: message.variant,
-        sourceFieldPath: "message.data.variant",
-        sourceOrder: messageIndex + 1,
-        observedAt: row.time_created,
-        provenance: "explicit" as const,
-      };
+    const explicitReasoningSetting =
+      message.variant === undefined
+        ? undefined
+        : {
+            settingName: "variant",
+            settingValue: message.variant,
+            sourceFieldPath: "message.data.variant",
+            sourceOrder: messageIndex + 1,
+            observedAt: row.time_created,
+            provenance: "explicit" as const,
+          };
 
     if (message.role === "user") {
       const parts = partsByMessage.get(row.id);
@@ -457,13 +462,9 @@ function decodeMessages(
           sourceOrder: messageIndex + 1,
           occurredAt: row.time_created,
           operationSeen: false,
-          compaction: numberCheckpointItems(openCodeCompactionDetails(
-            row,
-            messageIndex,
-            parts.compaction,
-            rows,
-            partsByMessage,
-          )),
+          compaction: numberCheckpointItems(
+            openCodeCompactionDetails(row, messageIndex, parts.compaction, rows, partsByMessage),
+          ),
         };
         contextEvents.push(event);
         pendingContextEvents.push(event);
@@ -479,18 +480,12 @@ function decodeMessages(
       continue;
     }
     if (message.role !== "assistant") continue;
-    const operationEvents = pendingContextEvents.filter((event) =>
-      !event.operationSeen
-    );
+    const operationEvents = pendingContextEvents.filter((event) => !event.operationSeen);
     const compactionOperation = operationEvents.length > 0;
     for (const event of operationEvents) {
       event.operationSeen = true;
       if (event.compaction !== undefined) {
-        completeOpenCodeCompaction(
-          event.compaction,
-          row,
-          partsByMessage.get(row.id),
-        );
+        completeOpenCodeCompaction(event.compaction, row, partsByMessage.get(row.id));
       }
     }
     if (!message.tokens || turns.length === 0) continue;
@@ -503,9 +498,8 @@ function decodeMessages(
     if (turn.reasoningSetting === undefined && reasoningSetting !== undefined) {
       turn.reasoningSetting = {
         ...reasoningSetting,
-        provenance: reasoningSetting.provenance === "explicit"
-          ? "inherited"
-          : reasoningSetting.provenance,
+        provenance:
+          reasoningSetting.provenance === "explicit" ? "inherited" : reasoningSetting.provenance,
       };
     }
 
@@ -520,8 +514,8 @@ function decodeMessages(
       freshPrompt: source.input + (cacheWrite ?? 0),
       output: source.output,
       reasoning: source.reasoning,
-      processed: source.input + source.cache.read + source.cache.write +
-        source.output + source.reasoning,
+      processed:
+        source.input + source.cache.read + source.cache.write + source.output + source.reasoning,
     };
     const cost = message.cost ?? 0;
     if (callTokens.processed === 0 && cost === 0) continue;
@@ -558,7 +552,7 @@ function decodeMessages(
       tokens: callTokens,
       reasoningSetting,
       activity,
-      content: compactionOperation ? [] : decodedParts?.content ?? [],
+      content: compactionOperation ? [] : (decodedParts?.content ?? []),
     };
     if (textPreview !== undefined) call.preview = textPreview;
     turn.calls.push(call);
@@ -575,25 +569,23 @@ function decodeMessages(
   const nonEmptyTurns = turns
     .filter((turn) => turn.calls.length > 0)
     .map((turn, index) => ({ ...turn, number: index + 1 }));
-  const normalizedContextEvents: ConversationContextEventImport[] =
-    contextEvents
-      .map(
-        (
-          { operationSeen: _operationSeen, affectedCallReference, ...event },
-        ) => {
-          if (affectedCallReference === undefined) return event;
-          const turn = nonEmptyTurns.find((candidate) =>
-            candidate.calls.includes(affectedCallReference)
-          );
-          return turn === undefined ? event : {
+  const normalizedContextEvents: ConversationContextEventImport[] = contextEvents.map(
+    ({ operationSeen: _operationSeen, affectedCallReference, ...event }) => {
+      if (affectedCallReference === undefined) return event;
+      const turn = nonEmptyTurns.find((candidate) =>
+        candidate.calls.includes(affectedCallReference),
+      );
+      return turn === undefined
+        ? event
+        : {
             ...event,
             affectedCall: {
               turn: turn.number,
               call: affectedCallReference.callWithinTurn,
             },
           };
-        },
-      );
+    },
+  );
   return {
     turns: nonEmptyTurns,
     contextEvents: normalizedContextEvents,
@@ -637,8 +629,8 @@ function decodeUsageMessage(
     freshPrompt: source.input + (cacheWrite ?? 0),
     output: source.output,
     reasoning: source.reasoning,
-    processed: source.input + source.cache.read + source.cache.write +
-      source.output + source.reasoning,
+    processed:
+      source.input + source.cache.read + source.cache.write + source.output + source.reasoning,
   };
   const reportedCost = message.cost ?? 0;
   if (tokens.processed === 0 && reportedCost === 0) {
@@ -669,11 +661,13 @@ function decodeUsageMessage(
 function fallbackModel(modelJson: string | null) {
   if (!modelJson) return undefined;
   try {
-    const model = z.object({
-      id: z.string(),
-      providerID: z.string(),
-      variant: z.string().optional(),
-    }).safeParse(JSON.parse(modelJson));
+    const model = z
+      .object({
+        id: z.string(),
+        providerID: z.string(),
+        variant: z.string().optional(),
+      })
+      .safeParse(JSON.parse(modelJson));
     return model.success ? model.data : undefined;
   } catch {
     return undefined;
@@ -681,21 +675,18 @@ function fallbackModel(modelJson: string | null) {
 }
 
 function sessionBounds(
-  turns: Array<
-    {
-      startedAt: number;
-      calls: Array<{ startedAt: number; completedAt?: number }>;
-    }
-  >,
+  turns: Array<{
+    startedAt: number;
+    calls: Array<{ startedAt: number; completedAt?: number }>;
+  }>,
 ) {
   if (turns.length === 0) return {};
   const startedAt = Math.min(...turns.map((turn) => turn.startedAt));
   const ends = turns.flatMap((turn) =>
-    turn.calls.map((call) => call.completedAt ?? call.startedAt)
+    turn.calls.map((call) => call.completedAt ?? call.startedAt),
   );
-  const endedAt = ends.length > 0
-    ? Math.max(...ends)
-    : Math.max(...turns.map((turn) => turn.startedAt));
+  const endedAt =
+    ends.length > 0 ? Math.max(...ends) : Math.max(...turns.map((turn) => turn.startedAt));
   return { startedAt, endedAt };
 }
 
@@ -719,10 +710,7 @@ function summaryFromDecoded(
     providers: [...decoded.providers],
     models: [...decoded.models],
     userTurns: decoded.turns.length,
-    modelCalls: decoded.turns.reduce(
-      (sum, turn) => sum + turn.calls.length,
-      0,
-    ),
+    modelCalls: decoded.turns.reduce((sum, turn) => sum + turn.calls.length, 0),
     reportedCost: decoded.reportedCost,
     tokens: decoded.tokens,
   };
@@ -736,10 +724,7 @@ export function normalizeOpenCodeSessionTree(options: {
   observedAt: number;
   checkpoint: ProjectionCheckpoint;
 }): LinearConversationImport[] {
-  const messagesBySession = Map.groupBy(
-    options.messages,
-    (message) => message.session_id,
-  );
+  const messagesBySession = Map.groupBy(options.messages, (message) => message.session_id);
   const partsBySession = Map.groupBy(options.parts, (part) => part.session_id);
   return options.sessions.map((row) => {
     const sessionMessages = messagesBySession.get(row.id) ?? [];
@@ -791,20 +776,22 @@ export class OpenCodeRepository {
   listSessions(page: number, pageSize: number) {
     const totalItems = Number(
       // SAFETY: The static SQL projection and migrated schema define this row contract.
-      (this.#db
-        .prepare(
-          "SELECT COUNT(*) AS count FROM session WHERE parent_id IS NULL",
-        )
-        .get() as { count: number }).count,
+      (
+        this.#db.prepare("SELECT COUNT(*) AS count FROM session WHERE parent_id IS NULL").get() as {
+          count: number;
+        }
+      ).count,
     );
     // SAFETY: The static SQL projection and migrated schema define this row contract.
-    const rows = this.#db.prepare(`
+    const rows = this.#db
+      .prepare(`
       SELECT id, parent_id, title, model, agent, time_updated
       FROM session
       WHERE parent_id IS NULL
       ORDER BY time_updated DESC, id DESC
       LIMIT ? OFFSET ?
-    `).all(pageSize, (page - 1) * pageSize) as SessionRow[];
+    `)
+      .all(pageSize, (page - 1) * pageSize) as SessionRow[];
     const items = rows.map((row) => this.#summary(row));
 
     return sessionListResponseSchema.parse({
@@ -820,11 +807,13 @@ export class OpenCodeRepository {
 
   getSession(id: string) {
     // SAFETY: The static SQL projection and migrated schema define this row contract.
-    const row = this.#db.prepare(`
+    const row = this.#db
+      .prepare(`
       SELECT id, parent_id, title, model, agent, time_updated
       FROM session
       WHERE id = ?
-    `).get(id) as SessionRow | undefined;
+    `)
+      .get(id) as SessionRow | undefined;
     if (!row) return undefined;
 
     return this.#detail(row, new Set());
@@ -832,10 +821,12 @@ export class OpenCodeRepository {
 
   listUsageCalls(startedAt?: number) {
     // SAFETY: The static SQL projection and migrated schema define this row contract.
-    const sessionRows = this.#db.prepare(`
+    const sessionRows = this.#db
+      .prepare(`
       SELECT id, parent_id, time_created
       FROM session
-    `).all() as UsageSessionRow[];
+    `)
+      .all() as UsageSessionRow[];
     const rowsByID = new Map(sessionRows.map((row) => [row.id, row]));
     const sessionRoots = new Map<
       string,
@@ -862,36 +853,40 @@ export class OpenCodeRepository {
     const activeTurnOrdinals = new Map<string, number>();
     if (startedAt !== undefined) {
       // SAFETY: The static SQL projection and migrated schema define this row contract.
-      const priorSessions = this.#db.prepare(`
+      const priorSessions = this.#db
+        .prepare(`
         SELECT id, session_id
         FROM message
         WHERE time_created < ?
           AND json_valid(data)
           AND json_extract(data, '$.role') = 'user'
         ORDER BY time_created, id
-      `).all(startedAt) as Array<{ id: string; session_id: string }>;
+      `)
+        .all(startedAt) as Array<{ id: string; session_id: string }>;
       priorSessions.forEach(({ id, session_id }) => {
         sessionsWithUserTurn.add(session_id);
         activeTurnIDs.set(session_id, id);
-        activeTurnOrdinals.set(
-          session_id,
-          (activeTurnOrdinals.get(session_id) ?? 0) + 1,
-        );
+        activeTurnOrdinals.set(session_id, (activeTurnOrdinals.get(session_id) ?? 0) + 1);
       });
     }
     // SAFETY: Both static SQL branches project the UsageMessageRow columns.
-    const rows = startedAt === undefined
-      ? this.#db.prepare(`
+    const rows =
+      startedAt === undefined
+        ? (this.#db
+            .prepare(`
         SELECT id, session_id, time_created, data
         FROM message
         ORDER BY time_created, id
-      `).all() as UsageMessageRow[]
-      : this.#db.prepare(`
+      `)
+            .all() as UsageMessageRow[])
+        : (this.#db
+            .prepare(`
         SELECT id, session_id, time_created, data
         FROM message
         WHERE time_created >= ?
         ORDER BY time_created, id
-      `).all(startedAt) as UsageMessageRow[];
+      `)
+            .all(startedAt) as UsageMessageRow[]);
     const calls: UsageCall[] = [];
     for (const row of rows) {
       const session = sessionRoots.get(row.session_id);
@@ -901,18 +896,13 @@ export class OpenCodeRepository {
       if (decoded.role === "user") {
         sessionsWithUserTurn.add(row.session_id);
         activeTurnIDs.set(row.session_id, row.id);
-        activeTurnOrdinals.set(
-          row.session_id,
-          (activeTurnOrdinals.get(row.session_id) ?? 0) + 1,
-        );
+        activeTurnOrdinals.set(row.session_id, (activeTurnOrdinals.get(row.session_id) ?? 0) + 1);
         continue;
       }
       if (decoded.call && sessionsWithUserTurn.has(row.session_id)) {
         calls.push({
           ...decoded.call,
-          turnID: `${row.session_id}:${
-            activeTurnIDs.get(row.session_id) ?? "prior"
-          }`,
+          turnID: `${row.session_id}:${activeTurnIDs.get(row.session_id) ?? "prior"}`,
           turnOrdinal: activeTurnOrdinals.get(row.session_id) ?? 0,
         });
       }
@@ -928,20 +918,25 @@ export class OpenCodeRepository {
     visited.add(row.id);
     const decoded = this.#decodeSession(row, true);
     // SAFETY: The static SQL projection and migrated schema define this row contract.
-    const children = this.#db.prepare(`
+    const children = this.#db
+      .prepare(`
       SELECT id, parent_id, title, model, agent, time_updated
       FROM session
       WHERE parent_id = ?
       ORDER BY time_created, id
-    `).all(row.id) as SessionRow[];
+    `)
+      .all(row.id) as SessionRow[];
     const turns = decoded.turns.map((turn) => ({
       ...turn,
       calls: turn.calls.map((call) => ({
         ...call,
-        contextEventsBefore: decoded.contextEvents.filter((event) =>
-          event.affectedCall?.turn === turn.number &&
-          event.affectedCall.call === call.callWithinTurn
-        ).map(({ affectedCall: _affectedCall, ...event }) => event),
+        contextEventsBefore: decoded.contextEvents
+          .filter(
+            (event) =>
+              event.affectedCall?.turn === turn.number &&
+              event.affectedCall.call === call.callWithinTurn,
+          )
+          .map(({ affectedCall: _affectedCall, ...event }) => event),
       })),
     }));
     return sessionDetailSchema.parse({
@@ -949,9 +944,7 @@ export class OpenCodeRepository {
       parentID: row.parent_id ?? undefined,
       agent: row.agent ?? undefined,
       turns,
-      contextEvents: decoded.contextEvents.filter((event) =>
-        event.affectedCall === undefined
-      ),
+      contextEvents: decoded.contextEvents.filter((event) => event.affectedCall === undefined),
       subagents: children
         .filter((child) => !visited.has(child.id))
         .map((child) => this.#detail(child, new Set(visited))),
@@ -960,33 +953,30 @@ export class OpenCodeRepository {
 
   #decodeSession(row: SessionRow, includeActivity = false) {
     // SAFETY: The static SQL projection and migrated schema define this row contract.
-    const messages = this.#db.prepare(`
+    const messages = this.#db
+      .prepare(`
       SELECT id, time_created, data
       FROM message
       WHERE session_id = ?
       ORDER BY time_created, id
-    `).all(row.id) as MessageRow[];
+    `)
+      .all(row.id) as MessageRow[];
     if (!includeActivity) {
       return decodeMessages(messages, undefined, false);
     }
     // SAFETY: The static SQL projection and migrated schema define this row contract.
-    const parts = this.#db.prepare(`
+    const parts = this.#db
+      .prepare(`
       SELECT message_id, data
       FROM part
       WHERE session_id = ?
       ORDER BY time_created, id
-    `).all(row.id) as PartRow[];
-    return decodeMessages(
-      messages,
-      decodeParts(parts),
-      false,
-    );
+    `)
+      .all(row.id) as PartRow[];
+    return decodeMessages(messages, decodeParts(parts), false);
   }
 
-  #toSummary(
-    row: SessionRow,
-    decoded: ReturnType<typeof decodeMessages>,
-  ): SessionSummary {
+  #toSummary(row: SessionRow, decoded: ReturnType<typeof decodeMessages>): SessionSummary {
     return summaryFromDecoded(row, decoded);
   }
 }

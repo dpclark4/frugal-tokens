@@ -11,7 +11,8 @@ describe("update check", () => {
     ["identical", "current"],
     ["diverged", "unknown"],
   ])("handles GitHub comparison %s", async (status, expected) => {
-    const request = vi.fn<typeof fetch>()
+    const request = vi
+      .fn<typeof fetch>()
       .mockResolvedValueOnce(Response.json({ sha: latest }))
       .mockResolvedValueOnce(Response.json({ status }));
     const check = createUpdateChecker(request);
@@ -33,11 +34,11 @@ describe("update check", () => {
   ])("expires cached %s results", async (status, duration) => {
     vi.useFakeTimers();
     try {
-      const request = vi.fn<typeof fetch>().mockImplementation(async () =>
-        status === "current"
-          ? Response.json({ sha: base })
-          : new Response(null, { status: 403 })
-      );
+      const request = vi
+        .fn<typeof fetch>()
+        .mockImplementation(async () =>
+          status === "current" ? Response.json({ sha: base }) : new Response(null, { status: 403 }),
+        );
       const check = createUpdateChecker(request);
       await check(base);
       vi.advanceTimersByTime(duration - 1);
@@ -56,11 +57,14 @@ describe("update check", () => {
     [403, { "x-ratelimit-remaining": "0" }],
     [403, { "retry-after": "600" }],
   ])("falls back on rate-limited HTTP %s", async (status, headers) => {
-    const request = vi.fn<typeof fetch>()
+    const request = vi
+      .fn<typeof fetch>()
       .mockResolvedValueOnce(new Response(null, { status, headers }))
-      .mockResolvedValueOnce(Response.json({
-        branches: [{ name: "main", commit: { sha: latest } }],
-      }));
+      .mockResolvedValueOnce(
+        Response.json({
+          branches: [{ name: "main", commit: { sha: latest } }],
+        }),
+      );
     const check = createUpdateChecker(request);
     expect((await check(base)).status).toBe("possible");
     expect((await check(latest)).status).toBe("current");
@@ -71,12 +75,15 @@ describe("update check", () => {
   });
 
   it("falls back when the comparison is rate-limited", async () => {
-    const request = vi.fn<typeof fetch>()
+    const request = vi
+      .fn<typeof fetch>()
       .mockResolvedValueOnce(Response.json({ sha: latest }))
       .mockResolvedValueOnce(new Response(null, { status: 429 }))
-      .mockResolvedValueOnce(Response.json({
-        branches: [{ name: "main", commit: { sha: latest } }],
-      }));
+      .mockResolvedValueOnce(
+        Response.json({
+          branches: [{ name: "main", commit: { sha: latest } }],
+        }),
+      );
     expect((await createUpdateChecker(request)(base)).status).toBe("possible");
   });
 
@@ -94,25 +101,16 @@ describe("update check", () => {
     });
     const check = createUpdateChecker(request);
     const results = await Promise.all(
-      Array.from(
-        { length: 100 },
-        (_, i) => check(i.toString(16).padStart(40, "0")),
-      ),
+      Array.from({ length: 100 }, (_, i) => check(i.toString(16).padStart(40, "0"))),
     );
     expect(results.some((result) => result.status === "possible")).toBe(true);
     expect(
-      request.mock.calls.filter(([url]) =>
-        String(url).includes("api.github.com")
-      ),
+      request.mock.calls.filter(([url]) => String(url).includes("api.github.com")),
     ).toHaveLength(20);
     expect(
-      request.mock.calls.filter(([url]) =>
-        String(url).endsWith("/commits/main")
-      ),
+      request.mock.calls.filter(([url]) => String(url).endsWith("/commits/main")),
     ).toHaveLength(1);
-    expect(
-      request.mock.calls.filter(([url]) => String(url).includes("ungh.cc")),
-    ).toHaveLength(1);
+    expect(request.mock.calls.filter(([url]) => String(url).includes("ungh.cc"))).toHaveLength(1);
     await check("c".repeat(40));
     expect(request).toHaveBeenCalledTimes(21);
   });
@@ -120,7 +118,8 @@ describe("update check", () => {
   it("honors Retry-After and resumes GitHub checks afterward", async () => {
     vi.useFakeTimers();
     try {
-      const request = vi.fn<typeof fetch>()
+      const request = vi
+        .fn<typeof fetch>()
         .mockResolvedValueOnce(
           new Response(null, {
             status: 429,
@@ -143,9 +142,7 @@ describe("update check", () => {
       vi.advanceTimersByTime(5 * 60 * 1000);
       expect((await check(base)).status).toBe("possible");
       expect(
-        request.mock.calls.filter(([url]) =>
-          String(url).includes("api.github.com")
-        ),
+        request.mock.calls.filter(([url]) => String(url).includes("api.github.com")),
       ).toHaveLength(1);
       vi.advanceTimersByTime(5 * 60 * 1000);
       expect((await check(base)).status).toBe("current");
@@ -160,24 +157,21 @@ describe("update check", () => {
     Response.json({ branches: [] }),
     Response.json({ branches: [{ name: "main", commit: { sha: "invalid" } }] }),
   ])("stays quiet when the fallback fails", async (fallback) => {
-    const request = vi.fn<typeof fetch>()
+    const request = vi
+      .fn<typeof fetch>()
       .mockResolvedValueOnce(new Response(null, { status: 429 }))
       .mockResolvedValueOnce(fallback);
     expect((await createUpdateChecker(request)(base)).status).toBe("unknown");
   });
 
   it("skips comparison for an identical head", async () => {
-    const request = vi.fn<typeof fetch>().mockResolvedValue(
-      Response.json({ sha: base }),
-    );
+    const request = vi.fn<typeof fetch>().mockResolvedValue(Response.json({ sha: base }));
     expect((await createUpdateChecker(request)(base)).status).toBe("current");
     expect(request).toHaveBeenCalledTimes(1);
   });
 
   it("deduplicates concurrent requests", async () => {
-    const request = vi.fn<typeof fetch>().mockResolvedValue(
-      Response.json({ sha: base }),
-    );
+    const request = vi.fn<typeof fetch>().mockResolvedValue(Response.json({ sha: base }));
     const check = createUpdateChecker(request);
     await Promise.all([check(base), check(base)]);
     expect(request).toHaveBeenCalledTimes(1);
@@ -190,16 +184,12 @@ describe("update check", () => {
   });
 
   it.each([403, 404, 500])("fails quietly on HTTP %s", async (status) => {
-    const request = vi.fn<typeof fetch>().mockResolvedValue(
-      new Response(null, { status }),
-    );
+    const request = vi.fn<typeof fetch>().mockResolvedValue(new Response(null, { status }));
     expect((await createUpdateChecker(request)(base)).status).toBe("unknown");
   });
 
   it("fails quietly on network errors and malformed responses", async () => {
-    const request = vi.fn<typeof fetch>().mockRejectedValue(
-      new Error("offline"),
-    );
+    const request = vi.fn<typeof fetch>().mockRejectedValue(new Error("offline"));
     expect((await createUpdateChecker(request)(base)).status).toBe("unknown");
     request.mockResolvedValue(Response.json({ sha: "invalid" }));
     expect((await createUpdateChecker(request)(base)).status).toBe("unknown");

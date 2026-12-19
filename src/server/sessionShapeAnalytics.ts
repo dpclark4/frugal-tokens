@@ -1,15 +1,13 @@
 import type { SessionDistributionResponse } from "../shared/sessionSchemas.ts";
 import type { StoredSessionDistributionRollup } from "./conversationRepository.ts";
 
-type Distribution =
-  SessionDistributionResponse["metrics"][number]["distribution"];
+type Distribution = SessionDistributionResponse["metrics"][number]["distribution"];
 
 function percentile(values: number[], quantile: number) {
   const index = (values.length - 1) * quantile;
   const lower = Math.floor(index);
   const remainder = index - lower;
-  return values[lower] + (values[lower + 1] - values[lower]) * remainder ||
-    values[lower];
+  return values[lower] + (values[lower + 1] - values[lower]) * remainder || values[lower];
 }
 
 function distribution(values: number[]): Distribution | undefined {
@@ -42,17 +40,15 @@ export function aggregateSessionDistributions(
   let multiDaySessions = 0;
 
   for (const root of roots) {
-    const days = root.overview.days.filter((day) =>
-      day.firstTurnAt >= start && day.firstTurnAt <= end
+    const days = root.overview.days.filter(
+      (day) => day.firstTurnAt >= start && day.firstTurnAt <= end,
     );
     if (days.length === 0) continue;
 
     const input = days.reduce((sum, day) => sum + day.input, 0);
     const cacheRead = days.reduce((sum, day) => sum + day.cacheRead, 0);
     const firstTurnAt = Math.min(...days.map((day) => day.firstTurnAt));
-    const lastCallAt = Math.max(
-      ...days.map((day) => day.lastCallAt ?? day.firstTurnAt),
-    );
+    const lastCallAt = Math.max(...days.map((day) => day.lastCallAt ?? day.firstTurnAt));
 
     costs.push(days.reduce((sum, day) => sum + day.cost, 0));
     inputs.push(input);
@@ -72,9 +68,7 @@ export function aggregateSessionDistributions(
     sampleSize: inputs.length,
     unpricedSessions,
     multiDaySessions,
-    multiDaySessionRate: inputs.length === 0
-      ? 0
-      : multiDaySessions / inputs.length,
+    multiDaySessionRate: inputs.length === 0 ? 0 : multiDaySessions / inputs.length,
     metrics: [
       { key: "cost", distribution: distribution(costs) },
       { key: "processedInput", distribution: distribution(inputs) },

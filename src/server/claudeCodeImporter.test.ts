@@ -1,11 +1,5 @@
 import { test } from "vitest";
-import {
-  mkdirSync,
-  renameSync,
-  rmSync,
-  utimesSync,
-  writeFileSync,
-} from "node:fs";
+import { mkdirSync, renameSync, rmSync, utimesSync, writeFileSync } from "node:fs";
 import { temporaryDirectory } from "../test/temporaryDirectory.ts";
 import { deepStrictEqual, ok, strictEqual } from "node:assert/strict";
 import { syncClaudeCodeSessions } from "./claudeCodeImporter.ts";
@@ -54,32 +48,26 @@ test("isolates conflicting Claude session identities from unrelated imports", as
   // differ, but both files claim the same source session identity.
   write(`${sessions}/project-a/${sharedID}.jsonl`, transcript(sharedID));
   write(`${sessions}/project-b/${sharedID}.jsonl`, transcript(sharedID));
-  write(
-    `${sessions}/project-c/${independentID}.jsonl`,
-    transcript(independentID),
-  );
+  write(`${sessions}/project-c/${independentID}.jsonl`, transcript(independentID));
 
   const db = openArchiveDatabase(`${directory}/archive.sqlite`);
   migrateTestDatabase(db);
   const repository = new SourceArtifactRepository(db);
   const conversations = new ConversationWriteRepository(db);
   try {
-    const result = await syncClaudeCodeSessions(
-      sessions,
-      repository,
-      conversations,
-    );
+    const result = await syncClaudeCodeSessions(sessions, repository, conversations);
     // Quarantine both ambiguous artifacts, not the entire source.
-    deepStrictEqual(result, {
-      discovered: 3,
-      imported: 1,
-      skipped: 0,
-      failed: 2,
-    }, "Initial sync must isolate the two conflicting artifacts");
-    strictEqual(
-      db.prepare("SELECT COUNT(*) AS count FROM conversations").get()!.count,
-      1,
+    deepStrictEqual(
+      result,
+      {
+        discovered: 3,
+        imported: 1,
+        skipped: 0,
+        failed: 2,
+      },
+      "Initial sync must isolate the two conflicting artifacts",
     );
+    strictEqual(db.prepare("SELECT COUNT(*) AS count FROM conversations").get()!.count, 1);
     const reads = new ConversationRepository(db);
     strictEqual(
       reads.getSession("claude-code", `project-c/${independentID}`)?.id,
@@ -126,20 +114,9 @@ test("isolates conflicting Claude session identities from unrelated imports", as
       },
       "Moving an imported artifact must report its missing identity owner",
     );
-    strictEqual(
-      db.prepare("SELECT COUNT(*) AS count FROM conversations").get()!.count,
-      2,
-    );
-    const sourceID = repository.ensureSource(
-      "claude-code",
-      "directory",
-      "Claude Code",
-      sessions,
-    );
-    const error = repository.projectionCheckpoint(
-      sourceID,
-      `project-d/${sharedID}`,
-    )?.lastError;
+    strictEqual(db.prepare("SELECT COUNT(*) AS count FROM conversations").get()!.count, 2);
+    const sourceID = repository.ensureSource("claude-code", "directory", "Claude Code", sessions);
+    const error = repository.projectionCheckpoint(sourceID, `project-d/${sharedID}`)?.lastError;
     ok(error?.includes(`project-a/${sharedID}.jsonl`));
     ok(error?.includes(`project-d/${sharedID}.jsonl`));
     ok(error?.includes('"availability":"missing"'));
@@ -192,15 +169,9 @@ test("accumulates quarantine across independent Claude identity conflicts", asyn
       },
       "Both collision groups must remain quarantined after successive retries",
     );
-    const sourceID = repository.ensureSource(
-      "claude-code",
-      "directory",
-      "Claude Code",
-      sessions,
-    );
+    const sourceID = repository.ensureSource("claude-code", "directory", "Claude Code", sessions);
     for (const { path, identity } of artifacts.slice(0, 4)) {
-      const error = repository.projectionCheckpoint(sourceID, path.slice(0, -6))
-        ?.lastError;
+      const error = repository.projectionCheckpoint(sourceID, path.slice(0, -6))?.lastError;
       ok(error, `Quarantine must persist for ${path}`);
       for (const claimant of artifacts) {
         strictEqual(
@@ -216,8 +187,7 @@ test("accumulates quarantine across independent Claude identity conflicts", asyn
       }
     }
     strictEqual(
-      db.prepare("SELECT COUNT(*) AS count FROM source_artifact_identities")
-        .get()!.count,
+      db.prepare("SELECT COUNT(*) AS count FROM source_artifact_identities").get()!.count,
       1,
       "Only the healthy artifact may retain an identity mapping",
     );
@@ -232,10 +202,7 @@ test("records both Claude artifact paths when session identity insertion conflic
   const directory = temporaryDirectory();
   const sessions = `${directory}/projects`;
   const identity = "00000000-0000-4000-8000-000000000093";
-  const paths = [
-    `project-a/${identity}.jsonl`,
-    `project-b/${identity}.jsonl`,
-  ];
+  const paths = [`project-a/${identity}.jsonl`, `project-b/${identity}.jsonl`];
   for (const path of paths) {
     write(
       `${sessions}/${path}`,
@@ -282,14 +249,9 @@ test("records both Claude artifact paths when session identity insertion conflic
     });
     // Both owners are new in this transaction. Diagnostics must capture the
     // existing owner before rollback removes its newly inserted identity.
-    const sourceID = repository.ensureSource(
-      "claude-code",
-      "directory",
-      "Claude Code",
-      sessions,
-    );
-    const errors = [...paths, childPath].map((path) =>
-      repository.projectionCheckpoint(sourceID, path.slice(0, -6))?.lastError
+    const sourceID = repository.ensureSource("claude-code", "directory", "Claude Code", sessions);
+    const errors = [...paths, childPath].map(
+      (path) => repository.projectionCheckpoint(sourceID, path.slice(0, -6))?.lastError,
     );
     for (const error of errors) {
       ok(error, "Each conflicting artifact must retain diagnostic details");
@@ -300,8 +262,7 @@ test("records both Claude artifact paths when session identity insertion conflic
       ok(!error.includes("PRIVATE_TITLE_MUST_NOT_APPEAR_IN_DIAGNOSTICS"));
     }
     strictEqual(
-      db.prepare("SELECT COUNT(*) AS count FROM source_artifact_identities")
-        .get()!.count,
+      db.prepare("SELECT COUNT(*) AS count FROM source_artifact_identities").get()!.count,
       0,
       "The failed metadata transaction must roll back",
     );
@@ -356,25 +317,16 @@ test("imports a Claude Code root and namespaced child tree", async () => {
   const conversations = new ConversationWriteRepository(db);
   const reads = new ConversationRepository(db);
   try {
-    const result = await syncClaudeCodeSessions(
-      sessions,
-      repository,
-      conversations,
-    );
+    const result = await syncClaudeCodeSessions(sessions, repository, conversations);
     strictEqual(result.imported, 1);
+    strictEqual(db.prepare("SELECT COUNT(*) AS count FROM conversations").get()!.count, 2);
+    strictEqual(db.prepare("SELECT COUNT(*) AS count FROM conversation_branches").get()!.count, 2);
     strictEqual(
-      db.prepare("SELECT COUNT(*) AS count FROM conversations").get()!.count,
-      2,
-    );
-    strictEqual(
-      db.prepare("SELECT COUNT(*) AS count FROM conversation_branches").get()!
-        .count,
-      2,
-    );
-    strictEqual(
-      db.prepare(`
+      db
+        .prepare(`
         SELECT COUNT(*) AS count FROM conversation_subagent_launches
-      `).get()!.count,
+      `)
+        .get()!.count,
       1,
     );
     const detail = reads.getSession("claude-code", "project/root")!;
@@ -384,70 +336,75 @@ test("imports a Claude Code root and namespaced child tree", async () => {
     strictEqual(detail.subagents[0].parentID, "project/root");
     strictEqual(detail.subagents[0].title, "Explorer child");
     strictEqual(detail.subagents[0].agent, "Explore");
-    strictEqual(
-      detail.turns[0].calls[0].activity.tools[0].childSessionID,
-      "child",
-    );
+    strictEqual(detail.turns[0].calls[0].activity.tools[0].childSessionID, "child");
     // SAFETY: The static SQL projection and migrated schema define this row contract.
-    const childIdentity = db.prepare(`
+    const childIdentity = db
+      .prepare(`
       SELECT child.external_id, child.public_id
       FROM conversation_subagent_launches launch
       JOIN conversations child ON child.id = launch.child_conversation_id
-    `).get() as { external_id: string; public_id: string };
+    `)
+      .get() as { external_id: string; public_id: string };
     strictEqual(childIdentity.public_id, "child");
     strictEqual(
       childIdentity.external_id,
       "project/root::project/root/subagents/agent-child.jsonl",
     );
-    const input = db.prepare(`
+    const input = db
+      .prepare(`
       SELECT content_preview AS preview, original_length
       FROM conversation_entries
       WHERE role = 'user' AND content_kind = 'text'
         AND original_length = 2600
-    `).get()!;
+    `)
+      .get()!;
     strictEqual(input.preview, longPrompt.slice(0, 2_048));
     strictEqual(input.original_length, 2_600);
     strictEqual(
-      db.prepare(`
+      db
+        .prepare(`
         SELECT mime_type FROM conversation_entries
         WHERE role = 'user' AND content_kind = 'image'
-      `).get()!.mime_type,
+      `)
+        .get()!.mime_type,
       "image/png",
     );
     strictEqual(detail.turns[0].calls[0].activity.images, 1);
     strictEqual(
-      db.prepare(`
+      db
+        .prepare(`
         SELECT entry.content_preview FROM conversation_entries entry
         JOIN conversation_model_calls call
           ON call.id = entry.producer_model_call_id
         WHERE call.source_call_id = 'root-call' AND entry.content_kind = 'text'
-      `).get()!.content_preview,
+      `)
+        .get()!.content_preview,
       "Calling child",
     );
     strictEqual(
-      db.prepare(`
+      db
+        .prepare(`
         SELECT entry.content_preview FROM conversation_entries entry
         JOIN conversation_model_calls call
           ON call.id = entry.producer_model_call_id
         WHERE call.source_call_id = 'root-call'
           AND entry.content_kind = 'reasoning'
-      `).get()!.content_preview,
+      `)
+        .get()!.content_preview,
       null,
     );
-    const tool = db.prepare(`
+    const tool = db
+      .prepare(`
       SELECT input_preview, output_preview FROM conversation_tool_events
       WHERE name = 'Agent'
-    `).get()!;
+    `)
+      .get()!;
     strictEqual(tool.input_preview, '{"prompt":"investigate"}');
     strictEqual(tool.output_preview, "child output");
-    const compactionEvent = detail.turns[1].calls[0]
-      .contextEventsBefore![0];
+    const compactionEvent = detail.turns[1].calls[0].contextEventsBefore![0];
     strictEqual(compactionEvent.type, "compaction");
     strictEqual(compactionEvent.sourceOrder, 5);
-    strictEqual(
-      compactionEvent.occurredAt,
-      Date.parse("2026-07-14T10:00:04Z"),
-    );
+    strictEqual(compactionEvent.occurredAt, Date.parse("2026-07-14T10:00:04Z"));
     strictEqual(compactionEvent.compaction?.trigger, "manual");
     strictEqual(compactionEvent.compaction?.preContextTokens, 48_059);
     strictEqual(compactionEvent.compaction?.postContextTokens, 5_625);
@@ -463,15 +420,16 @@ test("imports a Claude Code root and namespaced child tree", async () => {
         { kind: "message", sourceEntryID: "root-assistant" },
       ],
     );
-    deepStrictEqual(
-      compactionEvent.compaction?.nativeMetadata?.captureIssues,
-      ["duration-ms-invalid"],
-    );
+    deepStrictEqual(compactionEvent.compaction?.nativeMetadata?.captureIssues, [
+      "duration-ms-invalid",
+    ]);
     strictEqual(
-      db.prepare(`
+      db
+        .prepare(`
         SELECT COUNT(*) AS count FROM conversation_entries
         WHERE content_preview LIKE '%Sensitive generated summary%'
-      `).get()!.count,
+      `)
+        .get()!.count,
       0,
     );
   } finally {
@@ -506,39 +464,37 @@ test("imports replayed Claude compaction checkpoints", async () => {
   const conversations = new ConversationWriteRepository(db);
   const reads = new ConversationRepository(db);
   try {
-    const result = await syncClaudeCodeSessions(
-      sessions,
-      repository,
-      conversations,
-    );
+    const result = await syncClaudeCodeSessions(sessions, repository, conversations);
     strictEqual(result.imported, 1);
     strictEqual(result.failed, 0);
 
     const detail = reads.getSession("claude-code", "project/replayed")!;
     deepStrictEqual(
-      detail.turns.map((turn) =>
-        turn.calls[0].contextEventsBefore?.map((event) => event.sourceOrder) ??
-          []
+      detail.turns.map(
+        (turn) => turn.calls[0].contextEventsBefore?.map((event) => event.sourceOrder) ?? [],
       ),
       [[], [3], [7]],
     );
     strictEqual(
-      db.prepare(`
+      db
+        .prepare(`
         SELECT COUNT(*) AS count FROM conversation_entries
         WHERE kind = 'context-event'
-      `).get()!.count,
+      `)
+        .get()!.count,
       2,
     );
     strictEqual(
-      db.prepare(`
+      db
+        .prepare(`
         SELECT COUNT(*) AS count FROM artifact_entry_occurrences
         WHERE source_entry_id = 'replayed-boundary'
-      `).get()!.count,
+      `)
+        .get()!.count,
       2,
     );
     strictEqual(
-      db.prepare("SELECT COUNT(*) AS count FROM artifact_entry_occurrences")
-        .get()!.count,
+      db.prepare("SELECT COUNT(*) AS count FROM artifact_entry_occurrences").get()!.count,
       8,
     );
   } finally {
@@ -553,10 +509,8 @@ test("projects Claude fork artifacts as one canonical conversation family", asyn
   const project = `${sessions}/project`;
   const parent = "00000000-0000-4000-8000-000000000001";
   const child = "00000000-0000-4000-8000-000000000002";
-  const sharedUser =
-    `{"type":"user","uuid":"user-shared","sessionId":"${parent}","timestamp":"2026-08-01T10:00:00Z","promptSource":"typed","origin":{"kind":"human"},"message":{"content":"Shared"}}`;
-  const sharedAssistant =
-    `{"type":"assistant","uuid":"assistant-shared","sessionId":"${parent}","session_id":"${parent}","timestamp":"2026-08-01T10:00:01Z","message":{"id":"call-shared","model":"claude-sonnet","content":[{"type":"text","text":"Shared answer"}],"usage":{"input_tokens":1,"cache_read_input_tokens":2,"cache_creation_input_tokens":3,"output_tokens":4}}}`;
+  const sharedUser = `{"type":"user","uuid":"user-shared","sessionId":"${parent}","timestamp":"2026-08-01T10:00:00Z","promptSource":"typed","origin":{"kind":"human"},"message":{"content":"Shared"}}`;
+  const sharedAssistant = `{"type":"assistant","uuid":"assistant-shared","sessionId":"${parent}","session_id":"${parent}","timestamp":"2026-08-01T10:00:01Z","message":{"id":"call-shared","model":"claude-sonnet","content":[{"type":"text","text":"Shared answer"}],"usage":{"input_tokens":1,"cache_read_input_tokens":2,"cache_creation_input_tokens":3,"output_tokens":4}}}`;
   write(
     `${project}/${parent}.jsonl`,
     `
@@ -571,18 +525,10 @@ ${sharedAssistant}
     `${project}/${child}.jsonl`,
     `
 {"type":"ai-title","sessionId":"${child}","aiTitle":"Fork family"}
-${
-      sharedUser.replaceAll(`"${parent}"`, `"${child}"`).replace(
-        `"session_id":"${child}"`,
-        `"session_id":"${parent}"`,
-      )
-    }
-${
-      sharedAssistant.replaceAll(
-        `"sessionId":"${parent}"`,
-        `"sessionId":"${child}"`,
-      )
-    }
+${sharedUser
+  .replaceAll(`"${parent}"`, `"${child}"`)
+  .replace(`"session_id":"${child}"`, `"session_id":"${parent}"`)}
+${sharedAssistant.replaceAll(`"sessionId":"${parent}"`, `"sessionId":"${child}"`)}
 {"type":"user","uuid":"user-child","sessionId":"${child}","timestamp":"2026-08-01T10:00:04Z","promptSource":"typed","origin":{"kind":"human"},"message":{"content":"Child"}}
 {"type":"assistant","uuid":"assistant-child","sessionId":"${child}","session_id":"${child}","timestamp":"2026-08-01T10:00:05Z","message":{"id":"call-child","model":"claude-sonnet","content":[{"type":"text","text":"Child answer"}],"usage":{"input_tokens":1,"cache_read_input_tokens":2,"cache_creation_input_tokens":3,"output_tokens":4}}}
     `,
@@ -593,66 +539,45 @@ ${
   const repository = new SourceArtifactRepository(db);
   const conversations = new ConversationWriteRepository(db);
   try {
-    const result = await syncClaudeCodeSessions(
-      sessions,
-      repository,
-      conversations,
-    );
+    const result = await syncClaudeCodeSessions(sessions, repository, conversations);
     strictEqual(result.imported, 2);
+    strictEqual(db.prepare("SELECT COUNT(*) AS count FROM conversations").get()!.count, 1);
+    strictEqual(db.prepare("SELECT COUNT(*) AS count FROM conversation_branches").get()!.count, 2);
+    strictEqual(db.prepare("SELECT COUNT(*) AS count FROM conversation_turns").get()!.count, 3);
     strictEqual(
-      db.prepare("SELECT COUNT(*) AS count FROM conversations").get()!.count,
-      1,
-    );
-    strictEqual(
-      db.prepare("SELECT COUNT(*) AS count FROM conversation_branches").get()!
-        .count,
-      2,
-    );
-    strictEqual(
-      db.prepare("SELECT COUNT(*) AS count FROM conversation_turns").get()!
-        .count,
+      db.prepare("SELECT COUNT(*) AS count FROM conversation_model_calls").get()!.count,
       3,
     );
     strictEqual(
-      db.prepare("SELECT COUNT(*) AS count FROM conversation_model_calls")
-        .get()!.count,
-      3,
-    );
-    strictEqual(
-      db.prepare(
-        "SELECT COUNT(*) AS count FROM artifact_model_call_occurrences",
-      ).get()!.count,
+      db.prepare("SELECT COUNT(*) AS count FROM artifact_model_call_occurrences").get()!.count,
       4,
     );
     deepStrictEqual(
-      db.prepare(`
+      db
+        .prepare(`
         SELECT occurrence_kind, COUNT(*) AS count
         FROM artifact_model_call_occurrences
         GROUP BY occurrence_kind ORDER BY occurrence_kind
-      `).all().map((row) => ({ ...row })),
+      `)
+        .all()
+        .map((row) => ({ ...row })),
       [
         { occurrence_kind: "copied", count: 1 },
         { occurrence_kind: "executed", count: 3 },
       ],
     );
+    strictEqual(db.prepare("SELECT model_calls FROM conversation_rollups").get()!.model_calls, 3);
     strictEqual(
-      db.prepare("SELECT model_calls FROM conversation_rollups").get()!
-        .model_calls,
-      3,
-    );
-    strictEqual(
-      db.prepare(`
+      db
+        .prepare(`
         SELECT COUNT(*) AS count FROM conversation_branches
         WHERE forked_from_branch_id IS NOT NULL
           AND fork_point_provenance = 'inferred-confirmed'
-      `).get()!.count,
+      `)
+        .get()!.count,
       1,
     );
-    strictEqual(
-      (await syncClaudeCodeSessions(sessions, repository, conversations))
-        .skipped,
-      2,
-    );
+    strictEqual((await syncClaudeCodeSessions(sessions, repository, conversations)).skipped, 2);
   } finally {
     db.close();
     rmSync(directory, { recursive: true });
@@ -665,10 +590,8 @@ test("extends a copied Claude turn continued by a descendant", async () => {
   const project = `${sessions}/project`;
   const parent = "00000000-0000-4000-8000-000000000011";
   const child = "00000000-0000-4000-8000-000000000012";
-  const sharedUser =
-    `{"type":"user","uuid":"shared-user","sessionId":"${parent}","timestamp":"2026-08-01T10:00:00Z","promptSource":"typed","origin":{"kind":"human"},"message":{"content":"Continue this turn"}}`;
-  const sharedCall =
-    `{"type":"assistant","uuid":"shared-assistant","sessionId":"${parent}","session_id":"${parent}","timestamp":"2026-08-01T10:00:01Z","message":{"id":"shared-call","model":"claude-sonnet","content":[{"type":"text","text":"First response"}],"usage":{"input_tokens":1,"cache_read_input_tokens":2,"cache_creation_input_tokens":3,"output_tokens":4}}}`;
+  const sharedUser = `{"type":"user","uuid":"shared-user","sessionId":"${parent}","timestamp":"2026-08-01T10:00:00Z","promptSource":"typed","origin":{"kind":"human"},"message":{"content":"Continue this turn"}}`;
+  const sharedCall = `{"type":"assistant","uuid":"shared-assistant","sessionId":"${parent}","session_id":"${parent}","timestamp":"2026-08-01T10:00:01Z","message":{"id":"shared-call","model":"claude-sonnet","content":[{"type":"text","text":"First response"}],"usage":{"input_tokens":1,"cache_read_input_tokens":2,"cache_creation_input_tokens":3,"output_tokens":4}}}`;
   write(
     `${project}/${parent}.jsonl`,
     `
@@ -692,40 +615,26 @@ ${sharedCall.replace(`"sessionId":"${parent}"`, `"sessionId":"${child}"`)}
   const repository = new SourceArtifactRepository(db);
   const conversations = new ConversationWriteRepository(db);
   try {
-    const result = await syncClaudeCodeSessions(
-      sessions,
-      repository,
-      conversations,
-    );
+    const result = await syncClaudeCodeSessions(sessions, repository, conversations);
     strictEqual(result.imported, 2);
+    strictEqual(db.prepare("SELECT COUNT(*) AS count FROM conversation_turns").get()!.count, 1);
     strictEqual(
-      db.prepare("SELECT COUNT(*) AS count FROM conversation_turns").get()!
-        .count,
-      1,
-    );
-    strictEqual(
-      db.prepare("SELECT COUNT(*) AS count FROM conversation_model_calls")
-        .get()!.count,
+      db.prepare("SELECT COUNT(*) AS count FROM conversation_model_calls").get()!.count,
       2,
     );
-    strictEqual(
-      db.prepare("SELECT COUNT(*) AS count FROM conversation_entries").get()!
-        .count,
-      3,
-    );
-    strictEqual(
-      db.prepare("SELECT model_calls FROM conversation_rollups").get()!
-        .model_calls,
-      2,
-    );
+    strictEqual(db.prepare("SELECT COUNT(*) AS count FROM conversation_entries").get()!.count, 3);
+    strictEqual(db.prepare("SELECT model_calls FROM conversation_rollups").get()!.model_calls, 2);
     deepStrictEqual(
-      db.prepare(`
+      db
+        .prepare(`
         SELECT call.source_call_id, occurrence.occurrence_kind, COUNT(*) AS count
         FROM artifact_model_call_occurrences occurrence
         JOIN conversation_model_calls call ON call.id = occurrence.model_call_id
         GROUP BY call.source_call_id, occurrence.occurrence_kind
         ORDER BY call.source_call_id, occurrence.occurrence_kind
-      `).all().map((row) => ({ ...row })),
+      `)
+        .all()
+        .map((row) => ({ ...row })),
       [
         {
           source_call_id: "continued-call",
@@ -741,13 +650,16 @@ ${sharedCall.replace(`"sessionId":"${parent}"`, `"sessionId":"${child}"`)}
       ],
     );
     deepStrictEqual(
-      db.prepare(`
+      db
+        .prepare(`
         SELECT session.external_id AS artifact, entry.content_preview AS head
         FROM conversation_branches branch
         JOIN source_sessions session ON session.id = branch.source_session_id
         JOIN conversation_entries entry ON entry.id = branch.head_entry_id
         ORDER BY session.external_id
-      `).all().map((row) => ({ ...row })),
+      `)
+        .all()
+        .map((row) => ({ ...row })),
       [
         { artifact: `project/${parent}`, head: "First response" },
         {
@@ -757,14 +669,17 @@ ${sharedCall.replace(`"sessionId":"${parent}"`, `"sessionId":"${child}"`)}
       ],
     );
     deepStrictEqual(
-      db.prepare(`
+      db
+        .prepare(`
         SELECT session.external_id AS artifact, occurrence.occurrence_kind
         FROM artifact_entry_occurrences occurrence
         JOIN conversation_entries entry ON entry.id = occurrence.entry_id
         JOIN source_sessions session ON session.id = occurrence.source_session_id
         WHERE entry.content_preview = 'Continued in background'
         ORDER BY session.external_id
-      `).all().map((row) => ({ ...row })),
+      `)
+        .all()
+        .map((row) => ({ ...row })),
       [
         {
           artifact: `project/${child}`,
@@ -784,10 +699,8 @@ test("rejects extra content on a copied Claude call", async () => {
   const project = `${sessions}/project`;
   const parent = "00000000-0000-4000-8000-000000000015";
   const child = "00000000-0000-4000-8000-000000000016";
-  const sharedUser =
-    `{"type":"user","uuid":"shared-user","sessionId":"${parent}","timestamp":"2026-08-01T10:00:00Z","promptSource":"typed","origin":{"kind":"human"},"message":{"content":"Continue this turn"}}`;
-  const sharedCall =
-    `{"type":"assistant","uuid":"shared-assistant","sessionId":"${parent}","session_id":"${parent}","timestamp":"2026-08-01T10:00:01Z","message":{"id":"shared-call","model":"claude-sonnet","content":[{"type":"text","text":"First response"}],"usage":{"input_tokens":1,"cache_read_input_tokens":2,"cache_creation_input_tokens":3,"output_tokens":4}}}`;
+  const sharedUser = `{"type":"user","uuid":"shared-user","sessionId":"${parent}","timestamp":"2026-08-01T10:00:00Z","promptSource":"typed","origin":{"kind":"human"},"message":{"content":"Continue this turn"}}`;
+  const sharedCall = `{"type":"assistant","uuid":"shared-assistant","sessionId":"${parent}","session_id":"${parent}","timestamp":"2026-08-01T10:00:01Z","message":{"id":"shared-call","model":"claude-sonnet","content":[{"type":"text","text":"First response"}],"usage":{"input_tokens":1,"cache_read_input_tokens":2,"cache_creation_input_tokens":3,"output_tokens":4}}}`;
   write(
     `${project}/${parent}.jsonl`,
     `
@@ -811,11 +724,7 @@ ${sharedCall.replace(`"sessionId":"${parent}"`, `"sessionId":"${child}"`)}
   const repository = new SourceArtifactRepository(db);
   const conversations = new ConversationWriteRepository(db);
   try {
-    const result = await syncClaudeCodeSessions(
-      sessions,
-      repository,
-      conversations,
-    );
+    const result = await syncClaudeCodeSessions(sessions, repository, conversations);
     strictEqual(result.imported, 0);
     strictEqual(result.failed, 2);
   } finally {
@@ -830,10 +739,8 @@ test("rejects a copied Claude call whose content changed under the same IDs", as
   const project = `${sessions}/project`;
   const parent = "00000000-0000-4000-8000-000000000013";
   const child = "00000000-0000-4000-8000-000000000014";
-  const sharedUser =
-    `{"type":"user","uuid":"shared-user","sessionId":"${parent}","timestamp":"2026-08-01T10:00:00Z","promptSource":"typed","origin":{"kind":"human"},"message":{"content":"Continue this turn"}}`;
-  const sharedCall =
-    `{"type":"assistant","uuid":"shared-assistant","sessionId":"${parent}","session_id":"${parent}","timestamp":"2026-08-01T10:00:01Z","message":{"id":"shared-call","model":"claude-sonnet","content":[{"type":"text","text":"First response"}],"usage":{"input_tokens":1,"cache_read_input_tokens":2,"cache_creation_input_tokens":3,"output_tokens":4}}}`;
+  const sharedUser = `{"type":"user","uuid":"shared-user","sessionId":"${parent}","timestamp":"2026-08-01T10:00:00Z","promptSource":"typed","origin":{"kind":"human"},"message":{"content":"Continue this turn"}}`;
+  const sharedCall = `{"type":"assistant","uuid":"shared-assistant","sessionId":"${parent}","session_id":"${parent}","timestamp":"2026-08-01T10:00:01Z","message":{"id":"shared-call","model":"claude-sonnet","content":[{"type":"text","text":"First response"}],"usage":{"input_tokens":1,"cache_read_input_tokens":2,"cache_creation_input_tokens":3,"output_tokens":4}}}`;
   write(
     `${project}/${parent}.jsonl`,
     `
@@ -847,10 +754,9 @@ ${sharedCall}
     `
 {"type":"ai-title","sessionId":"${child}","aiTitle":"Divergent handoff"}
 ${sharedUser.replaceAll(`"${parent}"`, `"${child}"`)}
-${
-      sharedCall.replace(`"sessionId":"${parent}"`, `"sessionId":"${child}"`)
-        .replace("First response", "Changed first response")
-    }
+${sharedCall
+  .replace(`"sessionId":"${parent}"`, `"sessionId":"${child}"`)
+  .replace("First response", "Changed first response")}
 {"type":"assistant","uuid":"continued-assistant","sessionId":"${child}","session_id":"${child}","timestamp":"2026-08-01T10:00:02Z","message":{"id":"continued-call","model":"claude-sonnet","content":[{"type":"text","text":"Continued in background"}],"usage":{"input_tokens":1,"cache_read_input_tokens":2,"cache_creation_input_tokens":3,"output_tokens":4}}}
     `,
   );
@@ -860,11 +766,7 @@ ${
   const repository = new SourceArtifactRepository(db);
   const conversations = new ConversationWriteRepository(db);
   try {
-    const result = await syncClaudeCodeSessions(
-      sessions,
-      repository,
-      conversations,
-    );
+    const result = await syncClaudeCodeSessions(sessions, repository, conversations);
     strictEqual(result.imported, 0);
     strictEqual(result.failed, 2);
   } finally {
@@ -896,20 +798,19 @@ test("Claude lineage changes rebuild both the prior and new families", async () 
   const repository = new SourceArtifactRepository(db);
   const conversations = new ConversationWriteRepository(db);
   try {
-    const initial = await syncClaudeCodeSessions(
-      sessions,
-      repository,
-      conversations,
-    );
+    const initial = await syncClaudeCodeSessions(sessions, repository, conversations);
     strictEqual(initial.imported, 3);
     deepStrictEqual(
-      db.prepare(`
+      db
+        .prepare(`
         SELECT conversation.external_id AS conversation_id,
           branch.external_id AS branch_id
         FROM conversation_branches AS branch
         JOIN conversations AS conversation ON conversation.id = branch.conversation_id
         ORDER BY conversation.external_id, branch.external_id
-      `).all().map((row) => ({ ...row })),
+      `)
+        .all()
+        .map((row) => ({ ...row })),
       [
         { conversation_id: "root-a", branch_id: "child" },
         { conversation_id: "root-a", branch_id: "root-a" },
@@ -920,20 +821,19 @@ test("Claude lineage changes rebuild both the prior and new families", async () 
     write(childPath, child("root-b"));
     const changedAt = new Date(Date.now() + 2_000);
     utimesSync(childPath, changedAt, changedAt);
-    const moved = await syncClaudeCodeSessions(
-      sessions,
-      repository,
-      conversations,
-    );
+    const moved = await syncClaudeCodeSessions(sessions, repository, conversations);
     strictEqual(moved.imported, 3);
     deepStrictEqual(
-      db.prepare(`
+      db
+        .prepare(`
         SELECT conversation.external_id AS conversation_id,
           branch.external_id AS branch_id
         FROM conversation_branches AS branch
         JOIN conversations AS conversation ON conversation.id = branch.conversation_id
         ORDER BY conversation.external_id, branch.external_id
-      `).all().map((row) => ({ ...row })),
+      `)
+        .all()
+        .map((row) => ({ ...row })),
       [
         { conversation_id: "root-a", branch_id: "root-a" },
         { conversation_id: "root-b", branch_id: "child" },
@@ -967,10 +867,7 @@ test("skips unchanged Claude trees and reimports index and agent metadata change
   const metaPath = `${project}/root/subagents/agent-child.meta.json`;
   const indexPath = `${project}/sessions-index.json`;
   write(metaPath, '{"description":"First child"}');
-  write(
-    indexPath,
-    '{"entries":[{"sessionId":"root","summary":"First title"}]}',
-  );
+  write(indexPath, '{"entries":[{"sessionId":"root","summary":"First title"}]}');
 
   const db = openArchiveDatabase(`${directory}/archive.sqlite`);
   migrateTestDatabase(db);
@@ -978,37 +875,15 @@ test("skips unchanged Claude trees and reimports index and agent metadata change
   const conversations = new ConversationWriteRepository(db);
   const reads = new ConversationRepository(db);
   try {
-    strictEqual(
-      (await syncClaudeCodeSessions(sessions, repository, conversations))
-        .imported,
-      1,
-    );
-    strictEqual(
-      (await syncClaudeCodeSessions(sessions, repository, conversations))
-        .skipped,
-      1,
-    );
+    strictEqual((await syncClaudeCodeSessions(sessions, repository, conversations)).imported, 1);
+    strictEqual((await syncClaudeCodeSessions(sessions, repository, conversations)).skipped, 1);
 
-    write(
-      indexPath,
-      '{"entries":[{"sessionId":"root","summary":"Changed title"}]}',
-    );
-    strictEqual(
-      (await syncClaudeCodeSessions(sessions, repository, conversations))
-        .imported,
-      1,
-    );
-    strictEqual(
-      reads.getSession("claude-code", "project/root")?.title,
-      "Changed title",
-    );
+    write(indexPath, '{"entries":[{"sessionId":"root","summary":"Changed title"}]}');
+    strictEqual((await syncClaudeCodeSessions(sessions, repository, conversations)).imported, 1);
+    strictEqual(reads.getSession("claude-code", "project/root")?.title, "Changed title");
 
     write(metaPath, '{"description":"Changed child description"}');
-    strictEqual(
-      (await syncClaudeCodeSessions(sessions, repository, conversations))
-        .imported,
-      1,
-    );
+    strictEqual((await syncClaudeCodeSessions(sessions, repository, conversations)).imported, 1);
     strictEqual(
       reads.getSession("claude-code", "project/root")?.subagents[0].title,
       "Changed child description",

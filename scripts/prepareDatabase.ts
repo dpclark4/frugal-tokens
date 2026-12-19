@@ -13,10 +13,7 @@ const databasePath = sqlitePath(databaseURL);
 try {
   statSync(databasePath);
 } catch (error) {
-  if (
-    !(error instanceof Error) || !("code" in error) ||
-    error.code !== "ENOENT"
-  ) throw error;
+  if (!(error instanceof Error) || !("code" in error) || error.code !== "ENOENT") throw error;
 
   // Removing a WAL database's main file can leave sidecars behind. A stale
   // shared-memory file may then make the replacement database fail with
@@ -26,9 +23,11 @@ try {
       rmSync(`${databasePath}${suffix}`);
     } catch (sidecarError) {
       if (
-        !(sidecarError instanceof Error) || !("code" in sidecarError) ||
+        !(sidecarError instanceof Error) ||
+        !("code" in sidecarError) ||
         sidecarError.code !== "ENOENT"
-      ) throw sidecarError;
+      )
+        throw sidecarError;
     }
   }
 }

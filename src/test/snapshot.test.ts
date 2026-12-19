@@ -10,7 +10,8 @@ const data = { label: 'quoted "value"', values: [1.25, null, true] };
 for (const matches of [true, false]) {
   test(`snapshot comparison preserves expectations (matches=${matches})`, async (t) => {
     const path = join(temporaryDirectory(), "response.snap");
-    const source = "export const snapshot = {};\n" +
+    const source =
+      "export const snapshot = {};\n" +
       `snapshot[${JSON.stringify(`${t.task.fullTestName} 1`)}] = ` +
       `${JSON.stringify(JSON.stringify(data))};\n`;
     await writeFile(path, source);

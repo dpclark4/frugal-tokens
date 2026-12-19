@@ -1,11 +1,5 @@
 import type { ActivityOverviewResponse } from "../../shared/sessionSchemas.ts";
-import {
-  compact,
-  currency,
-  decimal,
-  formatSummaryCurrency,
-  integer,
-} from "./formatters.ts";
+import { compact, currency, decimal, formatSummaryCurrency, integer } from "./formatters.ts";
 import "./UsageOverview.css";
 
 type MetricProps = {
@@ -27,14 +21,15 @@ function Metric({ label, value, secondary, tier, title }: MetricProps) {
 }
 
 function share(value: number, total: number) {
-  return total === 0 ? "0.0%" : `${decimal.format(value / total * 100)}%`;
+  return total === 0 ? "0.0%" : `${decimal.format((value / total) * 100)}%`;
 }
 
 export function UsageOverview({ data }: { data?: ActivityOverviewResponse }) {
   const summary = data?.summary;
-  const costPerMillion = summary && summary.processedInput > 0
-    ? summary.spend / (summary.processedInput / 1_000_000)
-    : undefined;
+  const costPerMillion =
+    summary && summary.processedInput > 0
+      ? summary.spend / (summary.processedInput / 1_000_000)
+      : undefined;
   return (
     <section
       className={`signal-summary${data ? "" : " is-loading"}`}
@@ -62,42 +57,36 @@ export function UsageOverview({ data }: { data?: ActivityOverviewResponse }) {
         />
         <Metric
           label="Token reuse"
-          value={summary?.tokenReuse === undefined
-            ? "—"
-            : `${decimal.format(summary.tokenReuse * 100)}%`}
+          value={
+            summary?.tokenReuse === undefined ? "—" : `${decimal.format(summary.tokenReuse * 100)}%`
+          }
           tier="primary"
         />
         <Metric
           label="$/1M processed"
-          value={costPerMillion === undefined
-            ? "—"
-            : currency.format(costPerMillion)}
+          value={costPerMillion === undefined ? "—" : currency.format(costPerMillion)}
           tier="secondary"
         />
         <Metric
           label="Attributed miss cost"
-          value={summary
-            ? formatSummaryCurrency(summary.spendAtMissCalls)
-            : "—"}
+          value={summary ? formatSummaryCurrency(summary.spendAtMissCalls) : "—"}
           title="Estimated input cost attributed to lost cache reuse at calls classified as cache misses."
-          secondary={summary
-            ? `${share(summary.spendAtMissCalls, summary.spend)} of spend`
-            : "Loading…"}
+          secondary={
+            summary ? `${share(summary.spendAtMissCalls, summary.spend)} of spend` : "Loading…"
+          }
           tier="secondary"
         />
         <Metric
           label="Subagent spend"
           value={summary ? formatSummaryCurrency(summary.subagentSpend) : "—"}
-          secondary={summary
-            ? `${share(summary.subagentSpend, summary.spend)} of spend`
-            : "Loading…"}
+          secondary={
+            summary ? `${share(summary.subagentSpend, summary.spend)} of spend` : "Loading…"
+          }
           tier="secondary"
         />
         <Metric
           label="Spend from top 10% of sessions"
-          value={summary
-            ? `${decimal.format(summary.topDecileSpendShare * 100)}%`
-            : "—"}
+          value={summary ? `${decimal.format(summary.topDecileSpendShare * 100)}%` : "—"}
           tier="secondary"
         />
       </div>

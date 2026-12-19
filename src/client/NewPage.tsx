@@ -58,10 +58,7 @@ async function copyText(value: string) {
   if (!copied) throw new Error("Clipboard access is unavailable");
 }
 
-function calendarDate(
-  date: string | undefined,
-  range: { start: string; end: string },
-) {
+function calendarDate(date: string | undefined, range: { start: string; end: string }) {
   return date && date >= range.start && date <= range.end ? date : range.end;
 }
 
@@ -86,13 +83,9 @@ function DashboardSectionLoading({
 }) {
   return (
     <section
-      className={`dashboard-section-loading ${className}${
-        failed ? " is-error" : ""
-      }`}
+      className={`dashboard-section-loading ${className}${failed ? " is-error" : ""}`}
       role="status"
-      aria-label={failed
-        ? `${title} unavailable`
-        : `Loading ${title.toLowerCase()}`}
+      aria-label={failed ? `${title} unavailable` : `Loading ${title.toLowerCase()}`}
     >
       <header>
         <h2>{title}</h2>
@@ -122,12 +115,8 @@ export function NewPage() {
   const [error, setError] = useState<string>();
   const [workRhythmError, setWorkRhythmError] = useState<string>();
   const [harnesses, setHarnesses] = useState<SessionSummary["harness"][]>([]);
-  const [screenshotState, setScreenshotState] = useState<ScreenshotState>(
-    "idle",
-  );
-  const [copyReportState, setCopyReportState] = useState<CopyReportState>(
-    "idle",
-  );
+  const [screenshotState, setScreenshotState] = useState<ScreenshotState>("idle");
+  const [copyReportState, setCopyReportState] = useState<CopyReportState>("idle");
   const [loadedSessionDistributions, setLoadedSessionDistributions] = useState<{
     range: 30 | 90 | "all";
     harness: string;
@@ -141,29 +130,29 @@ export function NewPage() {
   const [spendHighlight] = useState(createSpendHighlight);
   const screenshotRef = useRef<HTMLDivElement>(null);
   const pendingScrollYRef = useRef<number | undefined>(undefined);
-  const refreshScrollYRef = useRef<number | undefined>(
-    readOverviewRefreshScroll(),
-  );
-  const data = loadedOverview !== undefined &&
-      loadedOverview.range === search.range &&
-      loadedOverview.harness === search.harness
-    ? loadedOverview.data
-    : undefined;
-  const workRhythmData = loadedWorkRhythm !== undefined &&
-      loadedWorkRhythm.range === search.range &&
-      loadedWorkRhythm.harness === search.harness
-    ? loadedWorkRhythm.data
-    : undefined;
+  const refreshScrollYRef = useRef<number | undefined>(readOverviewRefreshScroll());
+  const data =
+    loadedOverview !== undefined &&
+    loadedOverview.range === search.range &&
+    loadedOverview.harness === search.harness
+      ? loadedOverview.data
+      : undefined;
+  const workRhythmData =
+    loadedWorkRhythm !== undefined &&
+    loadedWorkRhythm.range === search.range &&
+    loadedWorkRhythm.harness === search.harness
+      ? loadedWorkRhythm.data
+      : undefined;
   const sessionDistributionsAreCurrent =
     loadedSessionDistributions !== undefined &&
     loadedSessionDistributions.range === search.range &&
     loadedSessionDistributions.harness === search.harness;
-  const cacheMissesAreCurrent = loadedCacheMisses !== undefined &&
+  const cacheMissesAreCurrent =
+    loadedCacheMisses !== undefined &&
     loadedCacheMisses.range === search.range &&
     loadedCacheMisses.harness === search.harness;
   const reportReady = Boolean(
-    data && workRhythmData && sessionDistributionsAreCurrent &&
-      cacheMissesAreCurrent,
+    data && workRhythmData && sessionDistributionsAreCurrent && cacheMissesAreCurrent,
   );
 
   useEffect(() => {
@@ -212,11 +201,13 @@ export function NewPage() {
 
   useEffect(() => {
     let active = true;
-    getHarnesses().then((result) => {
-      if (active) setHarnesses(result);
-    }).catch(() => {
-      // The all-harness view remains usable if filter discovery fails.
-    });
+    getHarnesses()
+      .then((result) => {
+        if (active) setHarnesses(result);
+      })
+      .catch(() => {
+        // The all-harness view remains usable if filter discovery fails.
+      });
     return () => {
       active = false;
     };
@@ -232,37 +223,37 @@ export function NewPage() {
     void loadWorkRhythm().catch(() => {});
     void loadSpendComposition().catch(() => {});
     void loadSessionDiagnostics().catch(() => {});
-    getActivityOverview(search.range, search.harness).then((result) => {
-      if (!active) return;
-      setLoadedOverview({
-        range: search.range,
-        harness: search.harness,
-        data: result,
+    getActivityOverview(search.range, search.harness)
+      .then((result) => {
+        if (!active) return;
+        setLoadedOverview({
+          range: search.range,
+          harness: search.harness,
+          data: result,
+        });
+        setError(undefined);
+      })
+      .catch((reason) => {
+        if (active) {
+          setError(reason instanceof Error ? reason.message : "Unable to load overview");
+        }
       });
-      setError(undefined);
-    }).catch((reason) => {
-      if (active) {
-        setError(
-          reason instanceof Error ? reason.message : "Unable to load overview",
-        );
-      }
-    });
-    getWorkRhythm(search.range, search.harness).then((workRhythm) => {
-      if (!active) return;
-      setLoadedWorkRhythm({
-        range: search.range,
-        harness: search.harness,
-        data: workRhythm,
+    getWorkRhythm(search.range, search.harness)
+      .then((workRhythm) => {
+        if (!active) return;
+        setLoadedWorkRhythm({
+          range: search.range,
+          harness: search.harness,
+          data: workRhythm,
+        });
+      })
+      .catch((reason) => {
+        if (active) {
+          setWorkRhythmError(
+            reason instanceof Error ? reason.message : "Unable to load estimated work",
+          );
+        }
       });
-    }).catch((reason) => {
-      if (active) {
-        setWorkRhythmError(
-          reason instanceof Error
-            ? reason.message
-            : "Unable to load estimated work",
-        );
-      }
-    });
     return () => {
       active = false;
     };
@@ -274,8 +265,7 @@ export function NewPage() {
       (next.range !== undefined && next.range !== search.range);
     if (overviewWillReload && screenshotRef.current) {
       pendingScrollYRef.current = globalThis.scrollY;
-      screenshotRef.current.style.minHeight =
-        `${screenshotRef.current.offsetHeight}px`;
+      screenshotRef.current.style.minHeight = `${screenshotRef.current.offsetHeight}px`;
     }
     navigate({
       search: { ...search, ...next },
@@ -301,19 +291,25 @@ export function NewPage() {
 
   async function copyReport() {
     if (
-      !data || !workRhythmData || !loadedSessionDistributions ||
-      !sessionDistributionsAreCurrent || !loadedCacheMisses ||
+      !data ||
+      !workRhythmData ||
+      !loadedSessionDistributions ||
+      !sessionDistributionsAreCurrent ||
+      !loadedCacheMisses ||
       !cacheMissesAreCurrent
-    ) return;
+    )
+      return;
     try {
       const { buildOverviewReport } = await import("./overviewReport.ts");
-      await copyText(buildOverviewReport({
-        overview: data,
-        workRhythmOverview: workRhythmData,
-        sessionDistributions: loadedSessionDistributions.data,
-        cacheMisses: loadedCacheMisses.data,
-        harness: search.harness,
-      }));
+      await copyText(
+        buildOverviewReport({
+          overview: data,
+          workRhythmOverview: workRhythmData,
+          sessionDistributions: loadedSessionDistributions.data,
+          cacheMisses: loadedCacheMisses.data,
+          harness: search.harness,
+        }),
+      );
       setCopyReportState("copied");
       globalThis.setTimeout(() => setCopyReportState("idle"), 2_000);
     } catch {
@@ -370,9 +366,7 @@ export function NewPage() {
       <div className="new-overview-screenshot" ref={screenshotRef}>
         <section className="new-overview-panel">
           {error && <div className="new-overview-error">{error}</div>}
-          {workRhythmError && (
-            <div className="new-overview-error">{workRhythmError}</div>
-          )}
+          {workRhythmError && <div className="new-overview-error">{workRhythmError}</div>}
 
           <div className="new-overview-grid">
             <div className="new-overview-left">
@@ -384,51 +378,47 @@ export function NewPage() {
                   setLoadedSessionDistributions(
                     sessionDistributions
                       ? {
-                        range: search.range,
-                        harness: search.harness,
-                        data: sessionDistributions,
-                      }
+                          range: search.range,
+                          harness: search.harness,
+                          data: sessionDistributions,
+                        }
                       : undefined,
-                  )}
+                  )
+                }
               />
             </div>
-            {workRhythmData
-              ? (
-                <Suspense fallback={<WorkRhythmLoading />}>
-                  <WorkRhythm
-                    data={workRhythmData.workRhythm}
-                    selectedDate={selectedDate!}
-                    onSelect={(date) => update({ date })}
-                  />
-                </Suspense>
-              )
-              : <WorkRhythmLoading failed={Boolean(workRhythmError)} />}
-          </div>
-
-          {data
-            ? (
-              <Suspense
-                fallback={
-                  <DashboardSectionLoading
-                    title="Spend"
-                    className="spend-composition-loading"
-                  />
-                }
-              >
-                <SpendComposition
-                  data={data.spendComposition}
-                  weekly={search.range === "all"}
-                  highlight={spendHighlight}
+            {workRhythmData ? (
+              <Suspense fallback={<WorkRhythmLoading />}>
+                <WorkRhythm
+                  data={workRhythmData.workRhythm}
+                  selectedDate={selectedDate!}
+                  onSelect={(date) => update({ date })}
                 />
               </Suspense>
-            )
-            : (
-              <DashboardSectionLoading
-                title="Spend"
-                className="spend-composition-loading"
-                failed={Boolean(error)}
-              />
+            ) : (
+              <WorkRhythmLoading failed={Boolean(workRhythmError)} />
             )}
+          </div>
+
+          {data ? (
+            <Suspense
+              fallback={
+                <DashboardSectionLoading title="Spend" className="spend-composition-loading" />
+              }
+            >
+              <SpendComposition
+                data={data.spendComposition}
+                weekly={search.range === "all"}
+                highlight={spendHighlight}
+              />
+            </Suspense>
+          ) : (
+            <DashboardSectionLoading
+              title="Spend"
+              className="spend-composition-loading"
+              failed={Boolean(error)}
+            />
+          )}
 
           <div className="new-placeholder-grid">
             <CacheOverview
@@ -438,36 +428,35 @@ export function NewPage() {
                 setLoadedCacheMisses(
                   cacheMisses
                     ? {
-                      range: search.range,
-                      harness: search.harness,
-                      data: cacheMisses,
-                    }
+                        range: search.range,
+                        harness: search.harness,
+                        data: cacheMisses,
+                      }
                     : undefined,
-                )}
+                )
+              }
             />
-            {workRhythmData
-              ? (
-                <Suspense
-                  fallback={
-                    <DashboardSectionLoading
-                      title="Session cost vs. active time"
-                      className="new-placeholder-section diagnostics-loading"
-                    />
-                  }
-                >
-                  <SessionDiagnostics
-                    data={workRhythmData.sessionDiagnostics}
-                    onHighlightDates={spendHighlight.set}
+            {workRhythmData ? (
+              <Suspense
+                fallback={
+                  <DashboardSectionLoading
+                    title="Session cost vs. active time"
+                    className="new-placeholder-section diagnostics-loading"
                   />
-                </Suspense>
-              )
-              : (
-                <DashboardSectionLoading
-                  title="Session cost vs. active time"
-                  className="new-placeholder-section diagnostics-loading"
-                  failed={Boolean(workRhythmError)}
+                }
+              >
+                <SessionDiagnostics
+                  data={workRhythmData.sessionDiagnostics}
+                  onHighlightDates={spendHighlight.set}
                 />
-              )}
+              </Suspense>
+            ) : (
+              <DashboardSectionLoading
+                title="Session cost vs. active time"
+                className="new-placeholder-section diagnostics-loading"
+                failed={Boolean(workRhythmError)}
+              />
+            )}
           </div>
 
           <RecentSessions
@@ -480,12 +469,14 @@ export function NewPage() {
               update({
                 directories: directories.length ? directories : undefined,
                 page: undefined,
-              })}
+              })
+            }
             onModelsChange={(models) =>
               update({
                 models: models.length ? models : undefined,
                 page: undefined,
-              })}
+              })
+            }
             page={search.page ?? 1}
             sortBy={search.sortBy}
             sortDirection={search.sortDirection}
@@ -497,12 +488,13 @@ export function NewPage() {
                 directories: undefined,
                 misses: undefined,
                 page: undefined,
-              })}
+              })
+            }
             onMissesChange={(misses) => update({ misses, page: undefined })}
             onSortChange={(sortBy, sortDirection) =>
-              update({ sortBy, sortDirection, page: undefined })}
-            onPageChange={(page) =>
-              update({ page: page === 1 ? undefined : page })}
+              update({ sortBy, sortDirection, page: undefined })
+            }
+            onPageChange={(page) => update({ page: page === 1 ? undefined : page })}
             onLoadSettled={finishOverviewFilterTransition}
           />
         </section>

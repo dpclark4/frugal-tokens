@@ -1,13 +1,5 @@
 import { useState } from "react";
-import {
-  Bar,
-  BarChart,
-  CartesianGrid,
-  ResponsiveContainer,
-  Tooltip,
-  XAxis,
-  YAxis,
-} from "recharts";
+import { Bar, BarChart, CartesianGrid, ResponsiveContainer, Tooltip, XAxis, YAxis } from "recharts";
 import type { UsageResponse } from "../../shared/sessionSchemas.ts";
 
 const day = new Intl.DateTimeFormat(undefined, {
@@ -44,10 +36,13 @@ type TooltipRow = {
 };
 
 function percent(value: number, total: number) {
-  return total === 0 ? "0%" : `${Math.round(value / total * 100)}%`;
+  return total === 0 ? "0%" : `${Math.round((value / total) * 100)}%`;
 }
 
-function SubagentTooltip({ active, payload }: {
+function SubagentTooltip({
+  active,
+  payload,
+}: {
   active?: boolean;
   payload?: Array<{ payload?: TooltipRow }>;
 }) {
@@ -55,9 +50,9 @@ function SubagentTooltip({ active, payload }: {
   if (!active || !row) return null;
   const sessions = row.rootOnly + row.withSubagents;
   const dateLabel = row.endDate
-    ? `${day.format(new Date(`${row.date}T00:00:00`))} - ${
-      day.format(new Date(`${row.endDate}T00:00:00`))
-    }`
+    ? `${day.format(new Date(`${row.date}T00:00:00`))} - ${day.format(
+        new Date(`${row.endDate}T00:00:00`),
+      )}`
     : day.format(new Date(`${row.date}T00:00:00`));
   return (
     <div
@@ -68,9 +63,7 @@ function SubagentTooltip({ active, payload }: {
       <p>{dateLabel}</p>
       <strong>
         {sessions} {sessions === 1 ? "session" : "sessions"}
-        {` · ${money.format(row.totalCost)} ${
-          row.hasUnpricedCost ? "priced" : "total"
-        } cost`}
+        {` · ${money.format(row.totalCost)} ${row.hasUnpricedCost ? "priced" : "total"} cost`}
       </strong>
       <div className="usage-tooltip-models">
         <div>
@@ -83,8 +76,7 @@ function SubagentTooltip({ active, payload }: {
         <div>
           <span>Subagent cost</span>
           <span>
-            {money.format(row.subagentCost)} ·{" "}
-            {percent(row.subagentCost, row.totalCost)}
+            {money.format(row.subagentCost)} · {percent(row.subagentCost, row.totalCost)}
           </span>
         </div>
         <div>
@@ -96,8 +88,7 @@ function SubagentTooltip({ active, payload }: {
         <div>
           <span>Sessions with 2+ subagents</span>
           <span>
-            {row.withMultipleSubagents} ·{" "}
-            {percent(row.withMultipleSubagents, sessions)}
+            {row.withMultipleSubagents} · {percent(row.withMultipleSubagents, sessions)}
           </span>
         </div>
         <div>
@@ -118,23 +109,15 @@ function SubagentTooltip({ active, payload }: {
 
 export function SubagentChart({ usage }: { usage: UsageResponse }) {
   const [bucket, setBucket] = useState<"day" | "week">("week");
-  const allCohorts = bucket === "day"
-    ? usage.subagentDays
-    : usage.subagentWeeks;
+  const allCohorts = bucket === "day" ? usage.subagentDays : usage.subagentWeeks;
   const cohorts = allCohorts.filter((entry) => entry.subagents > 0);
   const data = cohorts.map((entry) => ({
     ...entry,
     timestamp: new Date(`${entry.date}T00:00:00`).getTime(),
     rootCost: entry.totalCost - entry.subagentCost,
   }));
-  const totalSubagentCost = data.reduce(
-    (sum, entry) => sum + entry.subagentCost,
-    0,
-  );
-  const totalRangeCost = allCohorts.reduce(
-    (sum, entry) => sum + entry.totalCost,
-    0,
-  );
+  const totalSubagentCost = data.reduce((sum, entry) => sum + entry.subagentCost, 0);
+  const totalRangeCost = allCohorts.reduce((sum, entry) => sum + entry.totalCost, 0);
   const bucketWidth = (bucket === "day" ? 1 : 7) * 86_400_000;
 
   return (
@@ -169,90 +152,74 @@ export function SubagentChart({ usage }: { usage: UsageResponse }) {
         </div>
       </div>
       <div className="usage-chart-body">
-        {usage.subagentCoverage === "none"
-          ? (
-            <div className="chart-message">
-              Subagent activity is not available for this harness.
-            </div>
-          )
-          : data.length === 0
-          ? (
-            <div className="chart-message">
-              No subagent activity in this range.
-            </div>
-          )
-          : (
-            <ResponsiveContainer width="100%" height="100%">
-              <BarChart
-                data={data}
-                margin={{ top: 8, right: 24, left: 4, bottom: 0 }}
-              >
-                <CartesianGrid
-                  vertical={false}
-                  stroke="#dfdbd1"
-                  strokeDasharray="3 5"
-                />
-                <XAxis
-                  dataKey="timestamp"
-                  type="number"
-                  scale="time"
-                  domain={[
-                    (minimum: number) => minimum - bucketWidth / 2,
-                    (maximum: number) => maximum + bucketWidth / 2,
-                  ]}
-                  ticks={data.map((entry) => entry.timestamp)}
-                  tickFormatter={(value: number) =>
-                    shortDay.format(new Date(value))}
-                  tickLine={false}
-                  axisLine={false}
-                  interval="preserveStartEnd"
-                  minTickGap={12}
-                  height={26}
-                />
-                <YAxis
-                  tickFormatter={(value: number) => `$${compact.format(value)}`}
-                  tickLine={false}
-                  axisLine={false}
-                  width={42}
-                />
-                <Tooltip
-                  cursor={{ fill: "rgba(120, 101, 120, .07)" }}
-                  trigger="hover"
-                  position={{ y: 8 }}
-                  isAnimationActive={false}
-                  wrapperStyle={{ pointerEvents: "auto" }}
-                  content={(props) => (
-                    <SubagentTooltip
-                      active={props.active}
-                      payload={
-                        /* SAFETY: Recharts wraps rows from this chart data in tooltip payload entries. */
-                        props.payload as Array<{
-                          payload?: TooltipRow;
-                        }>
-                      }
-                    />
-                  )}
-                />
-                <Bar
-                  dataKey="subagentCost"
-                  name="Subagent cost"
-                  stackId="cost"
-                  fill="#786578"
-                  maxBarSize={48}
-                  minPointSize={2}
-                  isAnimationActive={false}
-                />
-                <Bar
-                  dataKey="rootCost"
-                  name="Root-agent cost"
-                  stackId="cost"
-                  fill="#466244"
-                  maxBarSize={48}
-                  isAnimationActive={false}
-                />
-              </BarChart>
-            </ResponsiveContainer>
-          )}
+        {usage.subagentCoverage === "none" ? (
+          <div className="chart-message">Subagent activity is not available for this harness.</div>
+        ) : data.length === 0 ? (
+          <div className="chart-message">No subagent activity in this range.</div>
+        ) : (
+          <ResponsiveContainer width="100%" height="100%">
+            <BarChart data={data} margin={{ top: 8, right: 24, left: 4, bottom: 0 }}>
+              <CartesianGrid vertical={false} stroke="#dfdbd1" strokeDasharray="3 5" />
+              <XAxis
+                dataKey="timestamp"
+                type="number"
+                scale="time"
+                domain={[
+                  (minimum: number) => minimum - bucketWidth / 2,
+                  (maximum: number) => maximum + bucketWidth / 2,
+                ]}
+                ticks={data.map((entry) => entry.timestamp)}
+                tickFormatter={(value: number) => shortDay.format(new Date(value))}
+                tickLine={false}
+                axisLine={false}
+                interval="preserveStartEnd"
+                minTickGap={12}
+                height={26}
+              />
+              <YAxis
+                tickFormatter={(value: number) => `$${compact.format(value)}`}
+                tickLine={false}
+                axisLine={false}
+                width={42}
+              />
+              <Tooltip
+                cursor={{ fill: "rgba(120, 101, 120, .07)" }}
+                trigger="hover"
+                position={{ y: 8 }}
+                isAnimationActive={false}
+                wrapperStyle={{ pointerEvents: "auto" }}
+                content={(props) => (
+                  <SubagentTooltip
+                    active={props.active}
+                    payload={
+                      /* SAFETY: Recharts wraps rows from this chart data in tooltip payload entries. */
+                      props.payload as Array<{
+                        payload?: TooltipRow;
+                      }>
+                    }
+                  />
+                )}
+              />
+              <Bar
+                dataKey="subagentCost"
+                name="Subagent cost"
+                stackId="cost"
+                fill="#786578"
+                maxBarSize={48}
+                minPointSize={2}
+                isAnimationActive={false}
+              />
+              <Bar
+                dataKey="rootCost"
+                name="Root-agent cost"
+                stackId="cost"
+                fill="#466244"
+                maxBarSize={48}
+                isAnimationActive={false}
+              />
+            </BarChart>
+          </ResponsiveContainer>
+        )}
       </div>
     </>
   );

@@ -7,11 +7,13 @@ function response(usage: unknown) {
 }
 
 test("extracts a nonzero cached token count", () => {
-  const shape = extractUsageShape(response({
-    input_tokens: 200,
-    output_tokens: 20,
-    input_tokens_details: { cached_tokens: 123 },
-  }));
+  const shape = extractUsageShape(
+    response({
+      input_tokens: 200,
+      output_tokens: 20,
+      input_tokens_details: { cached_tokens: 123 },
+    }),
+  );
 
   strictEqual(shape.classification, "nonzero");
   strictEqual(shape.cachedTokens.state, "value");
@@ -20,15 +22,19 @@ test("extracts a nonzero cached token count", () => {
 });
 
 test("keeps explicit zero distinct from omitted cache metadata", () => {
-  const explicitZero = extractUsageShape(response({
-    input_tokens: 200,
-    input_tokens_details: { cached_tokens: 0 },
-  }));
+  const explicitZero = extractUsageShape(
+    response({
+      input_tokens: 200,
+      input_tokens_details: { cached_tokens: 0 },
+    }),
+  );
   const detailsOmitted = extractUsageShape(response({ input_tokens: 200 }));
-  const cachedKeyOmitted = extractUsageShape(response({
-    input_tokens: 200,
-    input_tokens_details: {},
-  }));
+  const cachedKeyOmitted = extractUsageShape(
+    response({
+      input_tokens: 200,
+      input_tokens_details: {},
+    }),
+  );
 
   strictEqual(explicitZero.classification, "explicit-zero");
   strictEqual(explicitZero.cachedTokens.state, "value");
@@ -50,13 +56,15 @@ test("reports missing usage separately", () => {
 });
 
 test("reports malformed cache fields without normalizing them", () => {
-  const shape = extractUsageShape(response({
-    input_tokens: 200,
-    input_tokens_details: {
-      cached_tokens: null,
-      cache_write_tokens: "not-a-count",
-    },
-  }));
+  const shape = extractUsageShape(
+    response({
+      input_tokens: 200,
+      input_tokens_details: {
+        cached_tokens: null,
+        cache_write_tokens: "not-a-count",
+      },
+    }),
+  );
 
   strictEqual(shape.classification, "malformed/unexpected");
   deepStrictEqual(shape.cachedTokens, { state: "null", value: null });

@@ -13,17 +13,21 @@ const environment = {
   ...process.env,
   FRUGAL_TOKENS_DATABASE_URL: `sqlite:${sqlitePath(databaseURL)}`,
 };
-const child = spawn(process.execPath, [
-  fileURLToPath(import.meta.resolve("dbmate/dist/cli.js")),
-  "--migrations-dir",
-  "db/migrations",
-  "--env",
-  "FRUGAL_TOKENS_DATABASE_URL",
-  ...process.argv.slice(2),
-], {
-  env: environment,
-  stdio: "inherit",
-});
+const child = spawn(
+  process.execPath,
+  [
+    fileURLToPath(import.meta.resolve("dbmate/dist/cli.js")),
+    "--migrations-dir",
+    "db/migrations",
+    "--env",
+    "FRUGAL_TOKENS_DATABASE_URL",
+    ...process.argv.slice(2),
+  ],
+  {
+    env: environment,
+    stdio: "inherit",
+  },
+);
 
 for (const signal of ["SIGINT", "SIGTERM"] as const) {
   process.on(signal, () => child.kill(signal));

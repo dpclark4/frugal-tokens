@@ -23,9 +23,7 @@ interface OpenAICodexWebSocketDebugStats {
 }
 
 type CodexDebugModule = {
-  getOpenAICodexWebSocketDebugStats(
-    sessionId: string,
-  ): OpenAICodexWebSocketDebugStats | undefined;
+  getOpenAICodexWebSocketDebugStats(sessionId: string): OpenAICodexWebSocketDebugStats | undefined;
 };
 
 const SCHEMA_VERSION = 2;
@@ -58,30 +56,12 @@ const WEBSOCKET_COUNTER_KEYS = [
   "sseFallbacks",
 ] as const;
 
-type RuntimeScalar =
-  | string
-  | number
-  | boolean
-  | bigint
-  | symbol
-  | null
-  | undefined;
+type RuntimeScalar = string | number | boolean | bigint | symbol | null | undefined;
 type RuntimeCallable = (...args: never[]) => RuntimeValue;
 type RuntimeRecord = { [key: string]: RuntimeValue };
-type RuntimeValue =
-  | RuntimeScalar
-  | RuntimeValue[]
-  | RuntimeRecord
-  | RuntimeCallable;
+type RuntimeValue = RuntimeScalar | RuntimeValue[] | RuntimeRecord | RuntimeCallable;
 type StableRecord = { [key: string]: StableValue };
-type StableValue =
-  | string
-  | number
-  | boolean
-  | null
-  | undefined
-  | StableValue[]
-  | StableRecord;
+type StableValue = string | number | boolean | null | undefined | StableValue[] | StableRecord;
 
 type RequestObservation = {
   sequence: number;
@@ -124,8 +104,7 @@ function stableValue(value: unknown): StableValue {
 }
 
 function serialized(value: unknown): string {
-  const fallback = () =>
-    JSON.stringify({ unserializable: true, type: typeof value });
+  const fallback = () => JSON.stringify({ unserializable: true, type: typeof value });
   try {
     return JSON.stringify(stableValue(value)) ?? fallback();
   } catch {
@@ -143,7 +122,7 @@ function byteLength(value: unknown): number {
 
 function asRecord(value: unknown): RuntimeRecord {
   return value && typeof value === "object" && !Array.isArray(value)
-    ? value as RuntimeRecord
+    ? (value as RuntimeRecord)
     : {};
 }
 
@@ -192,14 +171,14 @@ function summarizePayload(value: unknown, previous?: PreviousRequest) {
     while (
       commonPrefixItems < limit &&
       previous.inputItemHashes[commonPrefixItems] === inputItemHashes[commonPrefixItems]
-    ) commonPrefixItems++;
+    )
+      commonPrefixItems++;
   }
   const previousInputItemCount = previous?.inputItemHashes.length ?? 0;
   const inputSuffixItems = inputItems.slice(commonPrefixItems);
   const instructions = typeof payload.instructions === "string" ? payload.instructions : undefined;
-  const promptCacheKey = typeof payload.prompt_cache_key === "string"
-    ? payload.prompt_cache_key
-    : undefined;
+  const promptCacheKey =
+    typeof payload.prompt_cache_key === "string" ? payload.prompt_cache_key : undefined;
   const taggedTypes = Object.fromEntries(
     [...countTaggedTypes(input).entries()].sort(([left], [right]) => left.localeCompare(right)),
   );
@@ -216,18 +195,18 @@ function summarizePayload(value: unknown, previous?: PreviousRequest) {
       previousInputHash: previous?.inputHash,
       previousInputItemCount: previous ? previousInputItemCount : undefined,
       commonPrefixItems: previous ? commonPrefixItems : undefined,
-      removedInputItemCount: previous
-        ? previousInputItemCount - commonPrefixItems
-        : undefined,
-      priorInputIsExactPrefix: previous
-        ? commonPrefixItems === previousInputItemCount
-        : undefined,
+      removedInputItemCount: previous ? previousInputItemCount - commonPrefixItems : undefined,
+      priorInputIsExactPrefix: previous ? commonPrefixItems === previousInputItemCount : undefined,
       inputItemCount: input.length,
       inputSuffixItemCount: inputSuffixItems.length,
       inputSuffixItems,
       taggedInputTypes: taggedTypes,
       instructions: instructions
-        ? { hash: hash(instructions), chars: instructions.length, bytes: Buffer.byteLength(instructions) }
+        ? {
+            hash: hash(instructions),
+            chars: instructions.length,
+            bytes: Buffer.byteLength(instructions),
+          }
         : { present: false },
       tools: { count: tools.length, hash: hash(tools), bytes: byteLength(tools) },
       promptCacheKey: promptCacheKey
@@ -252,9 +231,7 @@ function summarizePayload(value: unknown, previous?: PreviousRequest) {
 function websocketCounterSnapshot(
   stats: OpenAICodexWebSocketDebugStats | undefined,
 ): Record<string, number> {
-  return Object.fromEntries(
-    WEBSOCKET_COUNTER_KEYS.map((key) => [key, stats?.[key] ?? 0]),
-  );
+  return Object.fromEntries(WEBSOCKET_COUNTER_KEYS.map((key) => [key, stats?.[key] ?? 0]));
 }
 
 function websocketDelta(
@@ -274,13 +251,15 @@ function websocketDelta(
     counters,
     lastDeltaInputItems: usedPreviousResponseId ? final?.lastDeltaInputItems : undefined,
     usedPreviousResponseId,
-    previousResponseIdHash: usedPreviousResponseId && final?.lastPreviousResponseId
-      ? hash(final.lastPreviousResponseId)
-      : undefined,
+    previousResponseIdHash:
+      usedPreviousResponseId && final?.lastPreviousResponseId
+        ? hash(final.lastPreviousResponseId)
+        : undefined,
     fallbackActive: final?.websocketFallbackActive,
-    lastWebSocketErrorHash: counters.websocketFailures > 0 && final?.lastWebSocketError
-      ? hash(final.lastWebSocketError)
-      : undefined,
+    lastWebSocketErrorHash:
+      counters.websocketFailures > 0 && final?.lastWebSocketError
+        ? hash(final.lastWebSocketError)
+        : undefined,
   };
 }
 
@@ -302,9 +281,7 @@ function safeDiagnosticDetailValue(
     case "eventsEmitted":
       return typeof value === "boolean" ? value : undefined;
     case "requestBytes":
-      return typeof value === "number" && Number.isFinite(value) && value >= 0
-        ? value
-        : undefined;
+      return typeof value === "number" && Number.isFinite(value) && value >= 0 ? value : undefined;
     default:
       return undefined;
   }
@@ -338,20 +315,24 @@ function safeDiagnostics(value: unknown) {
     const diagnostic = asRecord(entry);
     const error = asRecord(diagnostic.error);
     return {
-      type: typeof diagnostic.type === "string"
-        ? diagnostic.type.slice(0, MAX_DIAGNOSTIC_TEXT)
-        : undefined,
+      type:
+        typeof diagnostic.type === "string"
+          ? diagnostic.type.slice(0, MAX_DIAGNOSTIC_TEXT)
+          : undefined,
       timestamp: diagnostic.timestamp,
       error: Object.keys(error).length
         ? {
-          name: typeof error.name === "string" ? error.name.slice(0, MAX_DIAGNOSTIC_TEXT) : undefined,
-          code: typeof error.code === "string" || typeof error.code === "number"
-            ? error.code
-            : undefined,
-          message: typeof error.message === "string"
-            ? error.message.slice(0, MAX_DIAGNOSTIC_TEXT)
-            : undefined,
-        }
+            name:
+              typeof error.name === "string" ? error.name.slice(0, MAX_DIAGNOSTIC_TEXT) : undefined,
+            code:
+              typeof error.code === "string" || typeof error.code === "number"
+                ? error.code
+                : undefined,
+            message:
+              typeof error.message === "string"
+                ? error.message.slice(0, MAX_DIAGNOSTIC_TEXT)
+                : undefined,
+          }
         : undefined,
       details: safeDiagnosticDetails(diagnostic.details),
     };
@@ -387,18 +368,26 @@ export default async function cacheTelemetry(pi: ExtensionAPI) {
   // entrypoint, so resolve that file and import the sibling API module directly.
   const packageDir = getPackageDir();
   const apiCandidates = [
-    join(packageDir, "node_modules", "@earendil-works", "pi-ai", "dist", "api", "openai-codex-responses.js"),
+    join(
+      packageDir,
+      "node_modules",
+      "@earendil-works",
+      "pi-ai",
+      "dist",
+      "api",
+      "openai-codex-responses.js",
+    ),
     join(packageDir, "..", "pi-ai", "dist", "api", "openai-codex-responses.js"),
   ];
   const apiPath = apiCandidates.find(existsSync);
   if (!apiPath) {
     throw new Error("Could not locate Pi's openai-codex-responses debug module");
   }
-  const codexDebug = await import(pathToFileURL(apiPath).href) as CodexDebugModule;
-  const getOpenAICodexWebSocketDebugStats =
-    codexDebug.getOpenAICodexWebSocketDebugStats;
+  const codexDebug = (await import(pathToFileURL(apiPath).href)) as CodexDebugModule;
+  const getOpenAICodexWebSocketDebugStats = codexDebug.getOpenAICodexWebSocketDebugStats;
 
-  const baseDir = process.env.PI_CACHE_TELEMETRY_DIR ||
+  const baseDir =
+    process.env.PI_CACHE_TELEMETRY_DIR ||
     join(homedir(), ".pi", "agent", "diagnostics", "cache-telemetry");
   mkdirSync(baseDir, { recursive: true, mode: 0o700 });
 
@@ -420,14 +409,16 @@ export default async function cacheTelemetry(pi: ExtensionAPI) {
         logPath = join(baseDir, `${logStem}.${fileIndex}.jsonl`);
       }
       const stableEvent = stableValue(event);
-      if (
-        stableEvent === null || typeof stableEvent !== "object" ||
-        Array.isArray(stableEvent)
-      ) return;
-      appendFileSync(logPath, `${JSON.stringify({ schemaVersion: SCHEMA_VERSION, ...stableEvent })}\n`, {
-        encoding: "utf8",
-        mode: 0o600,
-      });
+      if (stableEvent === null || typeof stableEvent !== "object" || Array.isArray(stableEvent))
+        return;
+      appendFileSync(
+        logPath,
+        `${JSON.stringify({ schemaVersion: SCHEMA_VERSION, ...stableEvent })}\n`,
+        {
+          encoding: "utf8",
+          mode: 0o600,
+        },
+      );
     } catch (error) {
       console.error("[cache-telemetry] failed to write diagnostic event", error);
     }
@@ -464,9 +455,8 @@ export default async function cacheTelemetry(pi: ExtensionAPI) {
     previousRequest = undefined;
     websocketBaselineWritten = false;
     pendingCheckpointReasons = new Set<string>();
-    firstCheckpointReason = event.reason === "reload"
-      ? "extension_reload"
-      : `session_${event.reason}`;
+    firstCheckpointReason =
+      event.reason === "reload" ? "extension_reload" : `session_${event.reason}`;
     writeEvent({
       event: "session_start",
       timestamp: new Date().toISOString(),
@@ -474,8 +464,14 @@ export default async function cacheTelemetry(pi: ExtensionAPI) {
       sessionId,
       sessionFileHash: sessionFile ? hash(sessionFile) : undefined,
       cwd: { basename: basename(ctx.cwd), hash: hash(ctx.cwd) },
-      runtime: { node: process.version, pid: process.pid, platform: process.platform, arch: process.arch },
-      privacy: "No raw prompts, tool bodies, images, credentials, authorization headers, or response IDs are logged."
+      runtime: {
+        node: process.version,
+        pid: process.pid,
+        platform: process.platform,
+        arch: process.arch,
+      },
+      privacy:
+        "No raw prompts, tool bodies, images, credentials, authorization headers, or response IDs are logged.",
     });
   });
 
@@ -493,9 +489,8 @@ export default async function cacheTelemetry(pi: ExtensionAPI) {
 
     const currentSequence = ++sequence;
     const { summary: payload, inputItemHashes } = summarizePayload(event.payload, previousRequest);
-    const websocketBefore = provider === "openai-codex"
-      ? getOpenAICodexWebSocketDebugStats(sessionId)
-      : undefined;
+    const websocketBefore =
+      provider === "openai-codex" ? getOpenAICodexWebSocketDebugStats(sessionId) : undefined;
     const observation: RequestObservation = {
       sequence: currentSequence,
       startedAt: new Date().toISOString(),
@@ -567,18 +562,23 @@ export default async function cacheTelemetry(pi: ExtensionAPI) {
     if (message.role !== "assistant") return;
     if (message.provider !== "openai" && message.provider !== "openai-codex") return;
 
-    const observationIndex = pending.findIndex((candidate) => candidate.provider === message.provider);
+    const observationIndex = pending.findIndex(
+      (candidate) => candidate.provider === message.provider,
+    );
     const observation = observationIndex >= 0 ? pending.splice(observationIndex, 1)[0] : undefined;
-    const websocketAfter = message.provider === "openai-codex"
-      ? getOpenAICodexWebSocketDebugStats(sessionId)
-      : undefined;
+    const websocketAfter =
+      message.provider === "openai-codex"
+        ? getOpenAICodexWebSocketDebugStats(sessionId)
+        : undefined;
     writeEvent({
       event: "assistant_completion",
       timestamp: new Date().toISOString(),
       sessionId,
       sequence: observation?.sequence,
       orphaned: !observation,
-      durationMs: observation ? Math.round(performance.now() - observation.startedMonotonicMs) : undefined,
+      durationMs: observation
+        ? Math.round(performance.now() - observation.startedMonotonicMs)
+        : undefined,
       provider: message.provider,
       api: message.api,
       model: message.model,

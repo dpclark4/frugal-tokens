@@ -84,27 +84,14 @@ function parseMode(value: string): ScenarioMode {
 }
 
 function parseReasoningEffort(value: string): ReasoningEffort {
-  const values: ReasoningEffort[] = [
-    "none",
-    "minimal",
-    "low",
-    "medium",
-    "high",
-    "xhigh",
-  ];
+  const values: ReasoningEffort[] = ["none", "minimal", "low", "medium", "high", "xhigh"];
   if (!values.includes(value as ReasoningEffort)) {
-    throw new Error(
-      "--reasoning-effort must be none, minimal, low, medium, high, or xhigh",
-    );
+    throw new Error("--reasoning-effort must be none, minimal, low, medium, high, or xhigh");
   }
   return value as ReasoningEffort;
 }
 
-function takeValue(
-  args: string[],
-  index: number,
-  name: string,
-): [string, number] {
+function takeValue(args: string[], index: number, name: string): [string, number] {
   const value = args[index + 1];
   if (value === undefined || value.startsWith("--")) {
     throw new Error(`${name} requires a value`);
@@ -113,9 +100,7 @@ function takeValue(
 }
 
 function parseArgs(args: string[]): CliOptions {
-  const command = args[0] === undefined || args[0].startsWith("-")
-    ? "run"
-    : args[0];
+  const command = args[0] === undefined || args[0].startsWith("-") ? "run" : args[0];
   if (command === "help" || command === "--help" || command === "-h") {
     return {
       command: "help",
@@ -153,9 +138,7 @@ function parseArgs(args: string[]): CliOptions {
     }
     const equalsIndex = argument.indexOf("=");
     const name = equalsIndex >= 0 ? argument.slice(0, equalsIndex) : argument;
-    let value: string | undefined = equalsIndex >= 0
-      ? argument.slice(equalsIndex + 1)
-      : undefined;
+    let value: string | undefined = equalsIndex >= 0 ? argument.slice(equalsIndex + 1) : undefined;
     if (value === undefined) {
       const result = takeValue(args, index, name);
       value = result[0];
@@ -221,9 +204,7 @@ Options:
 `;
 }
 
-async function readScenario(
-  path: string,
-): Promise<{ text: string; source: string }> {
+async function readScenario(path: string): Promise<{ text: string; source: string }> {
   if (path === "-") {
     return {
       text: await readStdin(process.stdin),
@@ -323,10 +304,12 @@ function responseOutput(payload: JsonValue | undefined): JsonValue[] {
 async function resolveCallInput(call: ScenarioCall): Promise<JsonValue[]> {
   if (call.inputFile !== undefined) {
     const text = await readFile(call.inputFile, "utf8");
-    return [{
-      role: "user",
-      content: [{ type: "input_text", text }],
-    }];
+    return [
+      {
+        role: "user",
+        content: [{ type: "input_text", text }],
+      },
+    ];
   }
   if (call.input === undefined) throw new Error(`call ${call.id} has no input`);
   return normalizeInput(call.input);
@@ -341,30 +324,21 @@ function functionCalls(payload: JsonValue | undefined): JsonObject[] {
 }
 
 function deterministicToolOutput(value: JsonValue): string {
-  if (
-    isJsonObject(value) && typeof value.text === "string" &&
-    value.repeat !== undefined
-  ) {
+  if (isJsonObject(value) && typeof value.text === "string" && value.repeat !== undefined) {
     if (
       typeof value.repeat !== "number" ||
       !Number.isInteger(value.repeat) ||
       value.repeat < 0 ||
       value.repeat > 10_000_000
     ) {
-      throw new Error(
-        "deterministic tool text repeat must be an integer from 0 through 10000000",
-      );
+      throw new Error("deterministic tool text repeat must be an integer from 0 through 10000000");
     }
     return value.text.repeat(value.repeat);
   }
-  if (
-    isJsonObject(value) && Object.prototype.hasOwnProperty.call(value, "output")
-  ) {
-    return typeof value.output === "string"
-      ? value.output
-      : JSON.stringify(value.output) ?? "";
+  if (isJsonObject(value) && Object.prototype.hasOwnProperty.call(value, "output")) {
+    return typeof value.output === "string" ? value.output : (JSON.stringify(value.output) ?? "");
   }
-  return typeof value === "string" ? value : JSON.stringify(value) ?? "";
+  return typeof value === "string" ? value : (JSON.stringify(value) ?? "");
 }
 
 function toolOutputItems(calls: JsonObject[], scenario: Scenario): JsonValue[] {
@@ -376,9 +350,7 @@ function toolOutputItems(calls: JsonObject[], scenario: Scenario): JsonValue[] {
     }
     const configured = scenario.toolOutputs[name];
     if (configured === undefined) {
-      throw new Error(
-        `no deterministic output configured for function tool '${name}'`,
-      );
+      throw new Error(`no deterministic output configured for function tool '${name}'`);
     }
     return {
       type: "function_call_output",
@@ -445,31 +417,25 @@ function configuredScenario(options: CliOptions, scenario: Scenario): Scenario {
     options.reasoningEffort === undefined && options.reasoningMode === undefined
       ? scenario.reasoning
       : {
-        ...(scenario.reasoning ?? {}),
-        ...(options.reasoningEffort === undefined
-          ? {}
-          : { effort: options.reasoningEffort }),
-        ...(options.reasoningMode === undefined
-          ? {}
-          : { mode: options.reasoningMode }),
-      };
+          ...(scenario.reasoning ?? {}),
+          ...(options.reasoningEffort === undefined ? {} : { effort: options.reasoningEffort }),
+          ...(options.reasoningMode === undefined ? {} : { mode: options.reasoningMode }),
+        };
   return {
     ...scenario,
     ...(options.model ? { model: options.model } : {}),
     ...(options.mode
       ? {
-        mode: options.mode,
-        store: options.mode === "previous-response-id",
-      }
+          mode: options.mode,
+          store: options.mode === "previous-response-id",
+        }
       : {}),
     ...(options.stream === undefined ? {} : { stream: options.stream }),
     ...(reasoning === undefined ? {} : { reasoning }),
   };
 }
 
-async function run(
-  options: CliOptions,
-): Promise<RunManifest & { runDirectory: string }> {
+async function run(options: CliOptions): Promise<RunManifest & { runDirectory: string }> {
   if (!options.scenarioPath) throw new Error("--scenario is required");
   const scenarioSource = await readScenario(options.scenarioPath);
   const scenario = configuredScenario(
@@ -492,15 +458,10 @@ async function run(
     calls: [],
     warnings: [],
   };
-  const store = await createRunStore(
-    options.outputDirectory || defaultOutputDirectory(),
-    manifest,
-  );
+  const store = await createRunStore(options.outputDirectory || defaultOutputDirectory(), manifest);
   const apiKey = options.dryRun ? undefined : process.env.OPENAI_API_KEY;
   if (!apiKey && !options.dryRun) {
-    manifest.warnings.push(
-      "OPENAI_API_KEY is not set; use --dry-run for offline validation",
-    );
+    manifest.warnings.push("OPENAI_API_KEY is not set; use --dry-run for offline validation");
     await store.writeManifest();
     throw new Error(
       "OPENAI_API_KEY is required and must be supplied through the environment or .env",
@@ -524,12 +485,7 @@ async function run(
     input: JsonValue[],
   ): Promise<RequestResult> => {
     ordinal++;
-    const body = buildRequestBody(
-      scenario,
-      input,
-      previousResponseId,
-      scenario.mode,
-    );
+    const body = buildRequestBody(scenario, input, previousResponseId, scenario.mode);
     const requestBody = JSON.stringify(body);
     const requestBytes = new TextEncoder().encode(requestBody);
     const requestBodyPath = options.captureRequest
@@ -549,11 +505,7 @@ async function run(
     const rawResponsePath = response.responsePresent
       ? await store.writeRawResponse(ordinal, response.bytes, scenario.stream)
       : null;
-    const status = stopStatus(
-      parsed.responseStatus,
-      response.httpStatus,
-      response.transportError,
-    );
+    const status = stopStatus(parsed.responseStatus, response.httpStatus, response.transportError);
     const record: RunCallRecord = {
       scenarioId: scenario.id,
       callOrdinal: ordinal,
@@ -561,8 +513,8 @@ async function run(
       kind,
       mode: scenario.mode,
       inputMode: scenario.mode === "full-replay" ? "full-replay" : "delta",
-      previousResponseIdUsed: scenario.mode === "previous-response-id" &&
-        Boolean(previousResponseId),
+      previousResponseIdUsed:
+        scenario.mode === "previous-response-id" && Boolean(previousResponseId),
       reasoning: scenario.reasoning ?? null,
       startTime,
       elapsedMs,
@@ -589,7 +541,8 @@ async function run(
     };
     manifest.calls.push(record);
     await store.writeManifest();
-    const successful = response.httpStatus !== null &&
+    const successful =
+      response.httpStatus !== null &&
       response.httpStatus >= 200 &&
       response.httpStatus < 300 &&
       response.transportError === undefined &&
@@ -622,9 +575,7 @@ async function run(
       logicalInput.push(...responseOutput(current.payload));
       if (!current.successful) return current;
     }
-    throw new Error(
-      `tool loop exceeded max_tool_rounds (${scenario.maxToolRounds})`,
-    );
+    throw new Error(`tool loop exceeded max_tool_rounds (${scenario.maxToolRounds})`);
   };
 
   try {
@@ -661,15 +612,11 @@ async function run(
       }
     }
   } catch (error) {
-    manifest.warnings.push(
-      error instanceof Error ? error.message : String(error),
-    );
+    manifest.warnings.push(error instanceof Error ? error.message : String(error));
     stop = true;
   }
   if (stop && manifest.calls.length < scenario.calls.length) {
-    manifest.warnings.push(
-      `scenario ended early after ${manifest.calls.length} HTTP call(s)`,
-    );
+    manifest.warnings.push(`scenario ended early after ${manifest.calls.length} HTTP call(s)`);
   }
   manifest.completedAt = new Date().toISOString();
   await store.writeManifest();
@@ -684,18 +631,12 @@ function printHuman(manifest: RunManifest & { runDirectory: string }): void {
   for (const call of manifest.calls) {
     const usage = call.usage;
     console.log(
-      `call ${call.callOrdinal} ${call.callId}: http=${
-        call.httpStatus ?? "-"
-      } ` +
-        `response=${call.responseStatus ?? "-"} stop=${
-          call.stopStatus ?? "-"
-        } ` +
-        `cache=${usage.classification} cached_tokens=${
-          rawFieldText(usage.cachedTokens)
-        } ` +
-        `input_tokens=${rawFieldText(usage.inputTokens)} output_tokens=${
-          rawFieldText(usage.outputTokens)
-        } ` +
+      `call ${call.callOrdinal} ${call.callId}: http=${call.httpStatus ?? "-"} ` +
+        `response=${call.responseStatus ?? "-"} stop=${call.stopStatus ?? "-"} ` +
+        `cache=${usage.classification} cached_tokens=${rawFieldText(usage.cachedTokens)} ` +
+        `input_tokens=${rawFieldText(usage.inputTokens)} output_tokens=${rawFieldText(
+          usage.outputTokens,
+        )} ` +
         `elapsed_ms=${call.elapsedMs}`,
     );
   }
@@ -721,11 +662,7 @@ if (import.meta.main) {
   try {
     await main(process.argv.slice(2));
   } catch (error) {
-    console.error(
-      `responses-cache-lab: ${
-        error instanceof Error ? error.message : String(error)
-      }`,
-    );
+    console.error(`responses-cache-lab: ${error instanceof Error ? error.message : String(error)}`);
     process.exit(1);
   }
 }

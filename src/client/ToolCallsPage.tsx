@@ -1,9 +1,6 @@
 import { useEffect, useState } from "react";
 import { getRouteApi } from "@tanstack/react-router";
-import type {
-  SessionSummary,
-  ToolCallsResponse,
-} from "../shared/sessionSchemas.ts";
+import type { SessionSummary, ToolCallsResponse } from "../shared/sessionSchemas.ts";
 import { getHarnesses, getToolCalls } from "./api.ts";
 import { HarnessOptions } from "./HarnessOptions.tsx";
 import { parseHarnessFilter } from "./harness.ts";
@@ -27,26 +24,24 @@ export function ToolCallsPage() {
   const [error, setError] = useState<string>();
 
   useEffect(() => {
-    getHarnesses().then(setHarnesses).catch(() => undefined);
+    getHarnesses()
+      .then(setHarnesses)
+      .catch(() => undefined);
   }, []);
 
   useEffect(() => {
     let active = true;
     setData(undefined);
     setError(undefined);
-    getToolCalls(search.range, search.harness, search.expanded).then(
-      (result) => {
+    getToolCalls(search.range, search.harness, search.expanded)
+      .then((result) => {
         if (active) setData(result);
-      },
-    ).catch((reason) => {
-      if (active) {
-        setError(
-          reason instanceof Error
-            ? reason.message
-            : "Unable to load tool calls",
-        );
-      }
-    });
+      })
+      .catch((reason) => {
+        if (active) {
+          setError(reason instanceof Error ? reason.message : "Unable to load tool calls");
+        }
+      });
     return () => {
       active = false;
     };
@@ -100,84 +95,71 @@ export function ToolCallsPage() {
         </div>
       </section>
       {error && <div className="error tool-calls-message">{error}</div>}
-      {!data && !error && (
-        <div className="tool-calls-message">Loading tool call metrics…</div>
-      )}
+      {!data && !error && <div className="tool-calls-message">Loading tool call metrics…</div>}
       {data && (
         <section className="tool-calls-panel">
-          {data.tools.length === 0
-            ? (
-              <div className="tool-calls-message">
-                No tool calls in this range.
-              </div>
-            )
-            : (
-              <div className="tool-calls-table-wrap">
-                <table className="tool-calls-table">
-                  <colgroup>
-                    <col className="tool-column" />
-                    <col className="calls-column" />
-                    <col className="ratio-column" />
-                    {Array.from(
-                      { length: 6 },
-                      (_, index) => (
-                        <col className="runtime-column" key={index} />
-                      ),
-                    )}
-                  </colgroup>
-                  <thead>
-                    <tr>
-                      <th rowSpan={2}>Tool</th>
-                      <th
-                        rowSpan={2}
-                        title="Tool calls and distinct model calls containing the tool"
-                      >
-                        Calls
+          {data.tools.length === 0 ? (
+            <div className="tool-calls-message">No tool calls in this range.</div>
+          ) : (
+            <div className="tool-calls-table-wrap">
+              <table className="tool-calls-table">
+                <colgroup>
+                  <col className="tool-column" />
+                  <col className="calls-column" />
+                  <col className="ratio-column" />
+                  {Array.from({ length: 6 }, (_, index) => (
+                    <col className="runtime-column" key={index} />
+                  ))}
+                </colgroup>
+                <thead>
+                  <tr>
+                    <th rowSpan={2}>Tool</th>
+                    <th rowSpan={2} title="Tool calls and distinct model calls containing the tool">
+                      Calls
+                    </th>
+                    <th rowSpan={2}>
+                      Calls /<br />
+                      model call
+                    </th>
+                    <th colSpan={3}>Tool runtime</th>
+                    <th colSpan={3}>Associated model runtime</th>
+                  </tr>
+                  <tr>
+                    <th>Median</th>
+                    <th>Average</th>
+                    <th>P95</th>
+                    <th>Median</th>
+                    <th>Average</th>
+                    <th>P95</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {data.tools.map((tool) => (
+                    <tr key={tool.tool}>
+                      <th scope="row">
+                        <span className="tool-name" title={tool.tool}>
+                          {tool.tool}
+                        </span>
                       </th>
-                      <th rowSpan={2}>
-                        Calls /<br />model call
-                      </th>
-                      <th colSpan={3}>Tool runtime</th>
-                      <th colSpan={3}>Associated model runtime</th>
+                      <td>
+                        <span className="call-count-stack">
+                          <strong>{integer.format(tool.count)} tool</strong>
+                          <small>{integer.format(tool.modelCalls)} model</small>
+                        </span>
+                      </td>
+                      <td>{decimal.format(tool.callsPerModelCall)}</td>
+                      <td>{duration(tool.toolRuntime?.median)}</td>
+                      <td>{duration(tool.toolRuntime?.average)}</td>
+                      <td>{duration(tool.toolRuntime?.p95)}</td>
+                      <td>{duration(tool.modelRuntime?.median)}</td>
+                      <td>{duration(tool.modelRuntime?.average)}</td>
+                      <td>{duration(tool.modelRuntime?.p95)}</td>
                     </tr>
-                    <tr>
-                      <th>Median</th>
-                      <th>Average</th>
-                      <th>P95</th>
-                      <th>Median</th>
-                      <th>Average</th>
-                      <th>P95</th>
-                    </tr>
-                  </thead>
-                  <tbody>
-                    {data.tools.map((tool) => (
-                      <tr key={tool.tool}>
-                        <th scope="row">
-                          <span className="tool-name" title={tool.tool}>
-                            {tool.tool}
-                          </span>
-                        </th>
-                        <td>
-                          <span className="call-count-stack">
-                            <strong>{integer.format(tool.count)} tool</strong>
-                            <small>
-                              {integer.format(tool.modelCalls)} model
-                            </small>
-                          </span>
-                        </td>
-                        <td>{decimal.format(tool.callsPerModelCall)}</td>
-                        <td>{duration(tool.toolRuntime?.median)}</td>
-                        <td>{duration(tool.toolRuntime?.average)}</td>
-                        <td>{duration(tool.toolRuntime?.p95)}</td>
-                        <td>{duration(tool.modelRuntime?.median)}</td>
-                        <td>{duration(tool.modelRuntime?.average)}</td>
-                        <td>{duration(tool.modelRuntime?.p95)}</td>
-                      </tr>
-                    ))}
-                  </tbody>
-                </table>
-              </div>
-            )}
+                  ))}
+                </tbody>
+              </table>
+            </div>
+          )}
         </section>
       )}
     </main>

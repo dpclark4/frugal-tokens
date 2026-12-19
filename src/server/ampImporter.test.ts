@@ -1,10 +1,6 @@
 import { deepStrictEqual, ok, strictEqual } from "node:assert";
 import { describe, it } from "vitest";
-import {
-  type AmpCliClient,
-  type AmpThreadListItem,
-  syncAmpSessions,
-} from "./ampImporter.ts";
+import { type AmpCliClient, type AmpThreadListItem, syncAmpSessions } from "./ampImporter.ts";
 import { analyzeSessionCache } from "./cacheAnalysis.ts";
 import { ConversationRepository } from "./conversationRepository.ts";
 import { ConversationWriteRepository } from "./conversationWriteRepository.ts";
@@ -132,9 +128,7 @@ describe("syncAmpSessions", () => {
         messageCount: 1,
       },
     ];
-    const exports = new Map<string, string>([
-      ["T-amp-sample-1", sampleThreadJSON()],
-    ]);
+    const exports = new Map<string, string>([["T-amp-sample-1", sampleThreadJSON()]]);
     let exportCalls = 0;
     const client: AmpCliClient = {
       listThreads: async () => listItems,
@@ -177,10 +171,7 @@ describe("syncAmpSessions", () => {
     strictEqual(detail.turns[0].inputs?.length, 1);
     strictEqual(detail.turns[0].inputs?.[0].preview, "Check the pricing card");
     strictEqual(detail.turns[0].calls[0].activity.hasReasoning, true);
-    strictEqual(
-      detail.turns[0].calls[0].activity.tools[0].name,
-      "shell_command",
-    );
+    strictEqual(detail.turns[0].calls[0].activity.tools[0].name, "shell_command");
     strictEqual(detail.turns[0].calls[0].activity.tools[0].status, "completed");
     strictEqual(
       detail.turns[0].calls[0].activity.tools[0].startedAt,
@@ -190,20 +181,11 @@ describe("syncAmpSessions", () => {
       detail.turns[0].calls[0].activity.tools[0].completedAt,
       Date.parse("2026-11-19T16:00:04.000Z"),
     );
-    strictEqual(
-      detail.turns[0].calls[1].startedAt,
-      Date.parse("2026-11-19T16:00:04.000Z"),
-    );
-    strictEqual(
-      detail.turns[0].calls[1].completedAt,
-      Date.parse("2026-11-19T16:00:07.000Z"),
-    );
+    strictEqual(detail.turns[0].calls[1].startedAt, Date.parse("2026-11-19T16:00:04.000Z"));
+    strictEqual(detail.turns[0].calls[1].completedAt, Date.parse("2026-11-19T16:00:07.000Z"));
     const analyzed = analyzeSessionCache(priced);
     strictEqual(analyzed.turns[0].calls[1].cacheAssessment?.status, "hit");
-    strictEqual(
-      detail.turns[0].calls[0].reasoningSetting?.settingValue,
-      "high",
-    );
+    strictEqual(detail.turns[0].calls[0].reasoningSetting?.settingValue, "high");
 
     // Unchanged idle thread skips exportThread entirely via changeHint.
     const second = await syncAmpSessions("amp", artifacts, writes, client);
@@ -238,10 +220,7 @@ describe("syncAmpSessions", () => {
     strictEqual(fourth.imported, 1);
     strictEqual(fourth.skipped, 0);
     strictEqual(exportCalls, 3);
-    strictEqual(
-      reads.getSession("amp", "T-amp-sample-1")?.tokens.output,
-      414,
-    );
+    strictEqual(reads.getSession("amp", "T-amp-sample-1")?.tokens.output, 414);
   });
 
   it("retains the last valid conversation when a later export fails", async () => {
@@ -355,12 +334,14 @@ describe("syncAmpSessions", () => {
     });
 
     const client: AmpCliClient = {
-      listThreads: async () => [{
-        id: "T-amp-gemini",
-        title: "Greeting",
-        updated: "2026-12-19T16:21:11.000Z",
-        messageCount: 2,
-      }],
+      listThreads: async () => [
+        {
+          id: "T-amp-gemini",
+          title: "Greeting",
+          updated: "2026-12-19T16:21:11.000Z",
+          messageCount: 2,
+        },
+      ],
       exportThread: async () => geminiThread,
     };
 
@@ -411,10 +392,12 @@ describe("syncAmpSessions", () => {
           role: "user",
           protocolMessageID: "M-u2",
           createdAt: "2026-12-19T16:30:32.116Z",
-          content: [{
-            type: "text",
-            text: "Follow-up prompt from contributor",
-          }],
+          content: [
+            {
+              type: "text",
+              text: "Follow-up prompt from contributor",
+            },
+          ],
         },
         {
           role: "assistant",
@@ -435,12 +418,14 @@ describe("syncAmpSessions", () => {
     });
 
     const client: AmpCliClient = {
-      listThreads: async () => [{
-        id: "T-amp-multiplayer",
-        title: "Multiplayer check",
-        updated: "2026-12-19T16:30:50.000Z",
-        messageCount: 2,
-      }],
+      listThreads: async () => [
+        {
+          id: "T-amp-multiplayer",
+          title: "Multiplayer check",
+          updated: "2026-12-19T16:30:50.000Z",
+          messageCount: 2,
+        },
+      ],
       exportThread: async () => multiplayerThread,
     };
 
@@ -462,14 +447,8 @@ describe("syncAmpSessions", () => {
       ],
     );
     strictEqual(detail.turns[0].calls[0].activity.images, 1);
-    strictEqual(
-      detail.turns[0].calls[0].startedAt,
-      Date.parse("2026-12-19T16:30:32.116Z"),
-    );
-    strictEqual(
-      detail.turns[0].calls[0].completedAt,
-      Date.parse("2026-12-19T16:30:40.015Z"),
-    );
+    strictEqual(detail.turns[0].calls[0].startedAt, Date.parse("2026-12-19T16:30:32.116Z"));
+    strictEqual(detail.turns[0].calls[0].completedAt, Date.parse("2026-12-19T16:30:40.015Z"));
   });
 
   it("handles missing or failing amp CLI without throwing or dropping archived sessions", async () => {
@@ -479,20 +458,17 @@ describe("syncAmpSessions", () => {
     const reads = new ConversationRepository(db);
 
     const workingClient: AmpCliClient = {
-      listThreads: async () => [{
-        id: "T-amp-keep",
-        title: "Keep me",
-        updated: "2026-11-19T16:05:00.000Z",
-        messageCount: 2,
-      }],
+      listThreads: async () => [
+        {
+          id: "T-amp-keep",
+          title: "Keep me",
+          updated: "2026-11-19T16:05:00.000Z",
+          messageCount: 2,
+        },
+      ],
       exportThread: async () => sampleThreadJSON({ id: "T-amp-keep" }),
     };
-    const first = await syncAmpSessions(
-      "amp",
-      artifacts,
-      writes,
-      workingClient,
-    );
+    const first = await syncAmpSessions("amp", artifacts, writes, workingClient);
     strictEqual(first.imported, 1);
 
     const missingError = Object.assign(new Error("spawn amp ENOENT"), {
@@ -504,12 +480,7 @@ describe("syncAmpSessions", () => {
       },
       exportThread: async () => "",
     };
-    const missingResult = await syncAmpSessions(
-      "/no/such/amp",
-      artifacts,
-      writes,
-      missingClient,
-    );
+    const missingResult = await syncAmpSessions("/no/such/amp", artifacts, writes, missingClient);
     strictEqual(missingResult.discovered, 0);
     strictEqual(missingResult.failed, 0);
     ok(reads.getSession("amp", "T-amp-keep"));
@@ -520,12 +491,7 @@ describe("syncAmpSessions", () => {
       },
       exportThread: async () => "",
     };
-    const authResult = await syncAmpSessions(
-      "amp",
-      artifacts,
-      writes,
-      authClient,
-    );
+    const authResult = await syncAmpSessions("amp", artifacts, writes, authClient);
     strictEqual(authResult.failed, 1);
     ok(reads.getSession("amp", "T-amp-keep"));
   });
@@ -678,13 +644,15 @@ describe("syncAmpSessions", () => {
           role: "info",
           protocolMessageID: "M-info1",
           createdAt: "2026-11-19T16:00:30.000Z",
-          content: [{
-            type: "summary",
-            summary: {
-              type: "message",
-              summary: "Compacted earlier discussion.",
+          content: [
+            {
+              type: "summary",
+              summary: {
+                type: "message",
+                summary: "Compacted earlier discussion.",
+              },
             },
-          }],
+          ],
         },
         {
           role: "user",
@@ -748,12 +716,14 @@ describe("syncAmpSessions", () => {
     });
 
     const client: AmpCliClient = {
-      listThreads: async () => [{
-        id: "T-amp-pricing-compaction",
-        title: "Mixed models and compaction",
-        updated: "2026-11-19T16:02:00.000Z",
-        messageCount: 3,
-      }],
+      listThreads: async () => [
+        {
+          id: "T-amp-pricing-compaction",
+          title: "Mixed models and compaction",
+          updated: "2026-11-19T16:02:00.000Z",
+          messageCount: 3,
+        },
+      ],
       exportThread: async () => mixedThread,
     };
 
@@ -765,7 +735,10 @@ describe("syncAmpSessions", () => {
     const priced = priceSessionDetail(detail);
     // Empty turns (assistant without usage + unanswered trailing prompt) are dropped
     strictEqual(priced.userTurns, 3);
-    deepStrictEqual(priced.turns.map((turn) => turn.number), [1, 2, 3]);
+    deepStrictEqual(
+      priced.turns.map((turn) => turn.number),
+      [1, 2, 3],
+    );
     // gpt-5.4 and grok-4-6 have no paid cache-write rate -> folded into uncachedInput
     strictEqual(priced.turns[0].calls[0].tokens.uncachedInput, 40_000);
     strictEqual(priced.turns[0].calls[0].tokens.cacheWrite, undefined);
@@ -780,10 +753,7 @@ describe("syncAmpSessions", () => {
     // Compaction event carries structured detail and remaps to renumbered turn 2
     const compactionEvent = priced.turns[1].calls[0].contextEventsBefore?.[0];
     strictEqual(compactionEvent?.type, "compaction");
-    strictEqual(
-      compactionEvent?.compaction?.checkpointCompleteness,
-      "summary-only",
-    );
+    strictEqual(compactionEvent?.compaction?.checkpointCompleteness, "summary-only");
     strictEqual(compactionEvent?.compaction?.resultKind, "plaintext-summary");
     strictEqual(
       compactionEvent?.compaction?.checkpointItems[0]?.contentPreview,
@@ -833,28 +803,32 @@ describe("syncAmpSessions", () => {
               cacheReadInputTokens: 0,
               cacheCreationInputTokens: 20_000,
             },
-            content: [{
-              type: "tool_use",
-              id: "TU-create-1",
-              name: "create_thread",
-              input: { title: "Child review" },
-            }],
+            content: [
+              {
+                type: "tool_use",
+                id: "TU-create-1",
+                name: "create_thread",
+                input: { title: "Child review" },
+              },
+            ],
           },
           {
             role: "user",
             protocolMessageID: "M-pu2",
             createdAt: "2026-11-19T16:01:02.000Z",
-            content: [{
-              type: "tool_result",
-              toolUseID: "TU-create-1",
-              run: {
-                status: "done",
-                result: {
-                  threadID: "T-amp-child",
-                  url: "https://ampcode.com/threads/T-amp-child",
+            content: [
+              {
+                type: "tool_result",
+                toolUseID: "TU-create-1",
+                run: {
+                  status: "done",
+                  result: {
+                    threadID: "T-amp-child",
+                    url: "https://ampcode.com/threads/T-amp-child",
+                  },
                 },
               },
-            }],
+            ],
           },
         ],
       });
@@ -971,10 +945,7 @@ describe("syncAmpSessions", () => {
     // Child rolls up under parent and is excluded from root sessions; orphan stays root.
     const browser = new SessionBrowserRepository(db);
     const roots = browser.listSessions(1, 20, "amp").items;
-    deepStrictEqual(
-      roots.map((item) => item.id).sort(),
-      ["T-amp-orphan", "T-amp-parent"],
-    );
+    deepStrictEqual(roots.map((item) => item.id).sort(), ["T-amp-orphan", "T-amp-parent"]);
     const parentSummary = roots.find((item) => item.id === "T-amp-parent");
     ok(parentSummary);
     strictEqual(parentSummary.subagentCount, 1);
@@ -984,10 +955,7 @@ describe("syncAmpSessions", () => {
     ok(detail);
     strictEqual(detail.subagents.length, 1);
     strictEqual(detail.subagents[0].id, "T-amp-child");
-    strictEqual(
-      detail.turns[0].calls[0].activity.tools[0].childSessionID,
-      "T-amp-child",
-    );
+    strictEqual(detail.turns[0].calls[0].activity.tools[0].childSessionID, "T-amp-child");
 
     // Settled unchanged sync skips all 3 without exporting.
     const second = await syncAmpSessions("amp", artifacts, writes, client);
@@ -1054,22 +1022,26 @@ describe("syncAmpSessions", () => {
             cacheReadInputTokens: 0,
             cacheCreationInputTokens: 20_000,
           },
-          content: [{
-            type: "tool_use",
-            id: "TU-pf-1",
-            name: "create_thread",
-            input: { title: "Child" },
-          }],
+          content: [
+            {
+              type: "tool_use",
+              id: "TU-pf-1",
+              name: "create_thread",
+              input: { title: "Child" },
+            },
+          ],
         },
         {
           role: "user",
           protocolMessageID: "M-pf-u2",
           createdAt: "2026-11-19T16:01:02.000Z",
-          content: [{
-            type: "tool_result",
-            toolUseID: "TU-pf-1",
-            run: { status: "done", result: { threadID: "T-amp-child-fail" } },
-          }],
+          content: [
+            {
+              type: "tool_result",
+              toolUseID: "TU-pf-1",
+              run: { status: "done", result: { threadID: "T-amp-child-fail" } },
+            },
+          ],
         },
       ],
     });
@@ -1151,20 +1123,14 @@ describe("syncAmpSessions", () => {
       browser.listSessions(1, 20, "amp").items.map((item) => item.id),
       ["T-amp-parent-fail"],
     );
-    strictEqual(
-      reads.getSession("amp", "T-amp-parent-fail")?.subagents[0]?.tokens.output,
-      500,
-    );
+    strictEqual(reads.getSession("amp", "T-amp-parent-fail")?.subagents[0]?.tokens.output, 500);
 
     // Next sync succeeds and re-imports both parent (clearing lastError) and updated child.
     failParentExport = false;
     const third = await syncAmpSessions("amp", artifacts, writes, client);
     strictEqual(third.failed, 0);
     strictEqual(third.imported, 2);
-    strictEqual(
-      reads.getSession("amp", "T-amp-parent-fail")?.subagents[0]?.tokens.output,
-      900,
-    );
+    strictEqual(reads.getSession("amp", "T-amp-parent-fail")?.subagents[0]?.tokens.output, 900);
   });
 
   it("exports threads concurrently and streams standalone writes progressively", async () => {
@@ -1174,12 +1140,7 @@ describe("syncAmpSessions", () => {
     const reads = new ConversationRepository(db);
     const browser = new SessionBrowserRepository(db);
 
-    const ids = [
-      "T-amp-conc-1",
-      "T-amp-conc-2",
-      "T-amp-conc-3",
-      "T-amp-conc-4",
-    ];
+    const ids = ["T-amp-conc-1", "T-amp-conc-2", "T-amp-conc-3", "T-amp-conc-4"];
     let inFlight = 0;
     let peakInFlight = 0;
     let progressCalls = 0;
@@ -1205,7 +1166,7 @@ describe("syncAmpSessions", () => {
         inFlight++;
         peakInFlight = Math.max(peakInFlight, inFlight);
         await new Promise((resolve) =>
-          setTimeout(resolve, threadID === "T-amp-conc-child" ? 25 : 5)
+          setTimeout(resolve, threadID === "T-amp-conc-child" ? 25 : 5),
         );
         inFlight--;
         if (threadID === "T-amp-conc-child") {
@@ -1217,24 +1178,15 @@ describe("syncAmpSessions", () => {
       },
     };
 
-    const result = await syncAmpSessions(
-      "amp",
-      artifacts,
-      writes,
-      client,
-      () => {
-        progressCalls++;
-      },
-    );
+    const result = await syncAmpSessions("amp", artifacts, writes, client, () => {
+      progressCalls++;
+    });
 
     ok(peakInFlight > 1, `expected concurrent exports, got ${peakInFlight}`);
     ok(progressCalls > 0, "expected progress callbacks during sync");
     strictEqual(result.imported, 5);
     strictEqual(result.failed, 0);
-    strictEqual(
-      reads.getSession("amp", "T-amp-conc-1")?.subagents[0]?.id,
-      "T-amp-conc-child",
-    );
+    strictEqual(reads.getSession("amp", "T-amp-conc-1")?.subagents[0]?.id, "T-amp-conc-child");
     strictEqual(browser.listSessions(1, 20, "amp").items.length, 4);
   });
 
@@ -1274,28 +1226,32 @@ describe("syncAmpSessions", () => {
             cacheReadInputTokens: 0,
             cacheCreationInputTokens: 10_000,
           },
-          content: [{
-            type: "tool_use",
-            id: "TU-pe-1",
-            name: "create_thread",
-            input: { title: "Child thread" },
-          }],
+          content: [
+            {
+              type: "tool_use",
+              id: "TU-pe-1",
+              name: "create_thread",
+              input: { title: "Child thread" },
+            },
+          ],
         },
         {
           role: "user",
           protocolMessageID: "M-pe-u2",
           createdAt: recentUpdated,
-          content: [{
-            type: "tool_result",
-            toolUseID: "TU-pe-1",
-            run: {
-              status: "done",
-              result: {
-                threadID: "T-amp-child-fast",
-                url: "https://ampcode.com/threads/T-amp-child-fast",
+          content: [
+            {
+              type: "tool_result",
+              toolUseID: "TU-pe-1",
+              run: {
+                status: "done",
+                result: {
+                  threadID: "T-amp-child-fast",
+                  url: "https://ampcode.com/threads/T-amp-child-fast",
+                },
               },
             },
-          }],
+          ],
         },
       ],
     });
@@ -1309,30 +1265,30 @@ describe("syncAmpSessions", () => {
       listThreads: async () =>
         includeChild
           ? [
-            {
-              id: "T-amp-child-fast",
-              title: "Child thread",
-              updated: recentUpdated,
-              messageCount: 2,
-            },
-            {
-              id: "T-amp-parent-edge",
-              title: "Parent thread",
-              updated: recentUpdated,
-              messageCount: 3,
-            },
-          ]
+              {
+                id: "T-amp-child-fast",
+                title: "Child thread",
+                updated: recentUpdated,
+                messageCount: 2,
+              },
+              {
+                id: "T-amp-parent-edge",
+                title: "Parent thread",
+                updated: recentUpdated,
+                messageCount: 3,
+              },
+            ]
           : [
-            {
-              id: "T-amp-parent-edge",
-              title: "Parent thread",
-              updated: recentUpdated,
-              messageCount: 3,
-            },
-          ],
+              {
+                id: "T-amp-parent-edge",
+                title: "Parent thread",
+                updated: recentUpdated,
+                messageCount: 3,
+              },
+            ],
       exportThread: async (threadID) => {
         await new Promise((resolve) =>
-          setTimeout(resolve, threadID === "T-amp-parent-edge" ? 30 : 5)
+          setTimeout(resolve, threadID === "T-amp-parent-edge" ? 30 : 5),
         );
         return threadID === "T-amp-parent-edge" ? parentJSON : childJSON;
       },
@@ -1353,9 +1309,6 @@ describe("syncAmpSessions", () => {
       browser.listSessions(1, 20, "amp").items.map((item) => item.id),
       ["T-amp-parent-edge"],
     );
-    strictEqual(
-      reads.getSession("amp", "T-amp-parent-edge")?.subagents[0]?.id,
-      "T-amp-child-fast",
-    );
+    strictEqual(reads.getSession("amp", "T-amp-parent-edge")?.subagents[0]?.id, "T-amp-child-fast");
   });
 });

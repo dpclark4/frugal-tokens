@@ -9,10 +9,7 @@ import type {
   SourceArtifactMetadata,
   SourceArtifactProjectionRecord,
 } from "./sourceArtifactRepository.ts";
-import {
-  artifactImportFailure,
-  SourceArtifactRepository,
-} from "./sourceArtifactRepository.ts";
+import { artifactImportFailure, SourceArtifactRepository } from "./sourceArtifactRepository.ts";
 import type { SessionSummary } from "../shared/sessionSchemas.ts";
 
 export type FileSessionCandidate = {
@@ -48,9 +45,7 @@ export type FileConversationFamilyProjection = {
   parserVersion: string;
   identityNamespace: string;
   relationship: string;
-  metadata: (
-    observation: FileProjectionObservation,
-  ) => Omit<SourceArtifactMetadata, "externalID">;
+  metadata: (observation: FileProjectionObservation) => Omit<SourceArtifactMetadata, "externalID">;
   project: (value: {
     sourceID: number;
     dependencyDigest: string;
@@ -68,20 +63,15 @@ type ProjectionResult = {
 };
 
 function checksum(bytes: Uint8Array) {
-  return crypto.subtle.digest("SHA-256", Uint8Array.from(bytes)).then((
-    digest,
-  ) =>
-    Array.from(
-      new Uint8Array(digest),
-      (byte) => byte.toString(16).padStart(2, "0"),
-    ).join("")
-  );
+  return crypto.subtle
+    .digest("SHA-256", Uint8Array.from(bytes))
+    .then((digest) =>
+      Array.from(new Uint8Array(digest), (byte) => byte.toString(16).padStart(2, "0")).join(""),
+    );
 }
 
 function connectedArtifactFamilies(records: SourceArtifactProjectionRecord[]) {
-  const byID = new Map(
-    records.map((record) => [record.sourceArtifactID, record]),
-  );
+  const byID = new Map(records.map((record) => [record.sourceArtifactID, record]));
   const neighbors = new Map<number, Set<number>>(
     records.map((record) => [record.sourceArtifactID, new Set<number>()]),
   );
@@ -104,31 +94,26 @@ function connectedArtifactFamilies(records: SourceArtifactProjectionRecord[]) {
       family.push(byID.get(id)!);
       pending.push(...neighbors.get(id)!);
     }
-    families.push(
-      family.sort((a, b) => a.externalID.localeCompare(b.externalID)),
-    );
+    families.push(family.sort((a, b) => a.externalID.localeCompare(b.externalID)));
   }
   return families;
 }
 
-function assertAcyclicArtifactLineage(
-  family: SourceArtifactProjectionRecord[],
-) {
+function assertAcyclicArtifactLineage(family: SourceArtifactProjectionRecord[]) {
   const familyIDs = new Set(family.map((record) => record.sourceArtifactID));
   for (const start of family) {
     const path = new Set<number>();
     let current: SourceArtifactProjectionRecord | undefined = start;
     while (current !== undefined) {
       if (path.has(current.sourceArtifactID)) {
-        throw new Error(
-          `Malformed source artifact ancestry cycle: ${start.externalID}`,
-        );
+        throw new Error(`Malformed source artifact ancestry cycle: ${start.externalID}`);
       }
       path.add(current.sourceArtifactID);
       const parentID: number | undefined = current.parentSourceArtifactID;
-      current = parentID === undefined || !familyIDs.has(parentID)
-        ? undefined
-        : family.find((candidate) => candidate.sourceArtifactID === parentID);
+      current =
+        parentID === undefined || !familyIDs.has(parentID)
+          ? undefined
+          : family.find((candidate) => candidate.sourceArtifactID === parentID);
     }
   }
 }
@@ -183,9 +168,11 @@ function currentProjection(
   parserVersion: string,
   sourceChecksum: string,
 ) {
-  return checkpoint?.parserVersion === parserVersion &&
+  return (
+    checkpoint?.parserVersion === parserVersion &&
     checkpoint.checksum === sourceChecksum &&
-    checkpoint.lastError === undefined;
+    checkpoint.lastError === undefined
+  );
 }
 
 export async function syncFileSessions(options: {
@@ -194,17 +181,11 @@ export async function syncFileSessions(options: {
   directory: string;
   repository: SourceArtifactRepository;
   discover: (directory: string) => FileSessionCandidate[];
-  normalize: (
-    candidate: FileSessionCandidate,
-    text: string,
-  ) => NormalizedFileSession;
+  normalize: (candidate: FileSessionCandidate, text: string) => NormalizedFileSession;
   projection?: FileConversationProjection;
   familyProjection?: FileConversationFamilyProjection;
 }) {
-  if (
-    (options.projection === undefined) ===
-      (options.familyProjection === undefined)
-  ) {
+  if ((options.projection === undefined) === (options.familyProjection === undefined)) {
     throw new Error("Exactly one conversation projection is required");
   }
   const projection = options.projection ?? options.familyProjection!;
@@ -229,9 +210,7 @@ export async function syncFileSessions(options: {
     const bytes = readFileSync(candidate.path);
     const afterRead = statSync(candidate.path);
     const modifiedAt = afterRead.mtime?.getTime() ?? 0;
-    if (
-      afterRead.size !== candidate.size || modifiedAt !== candidate.updatedAt
-    ) {
+    if (afterRead.size !== candidate.size || modifiedAt !== candidate.updatedAt) {
       throw new Error("Source changed while it was being read");
     }
     const text = new TextDecoder().decode(bytes);
@@ -242,7 +221,7 @@ export async function syncFileSessions(options: {
       candidate,
       text,
       checksum: await checksum(bytes),
-      normalize: () => normalized ??= options.normalize(candidate, text),
+      normalize: () => (normalized ??= options.normalize(candidate, text)),
     } satisfies FileProjectionObservation;
   };
 
@@ -317,13 +296,7 @@ export async function syncFileSessions(options: {
       checksum: observation.checksum,
       parserVersion: projection.parserVersion,
     };
-    if (
-      currentProjection(
-        previous,
-        projection.parserVersion,
-        observation.checksum,
-      )
-    ) {
+    if (currentProjection(previous, projection.parserVersion, observation.checksum)) {
       options.repository.recordUnchangedArtifact(
         sourceID,
         candidate.id,
@@ -356,12 +329,7 @@ export async function syncFileSessions(options: {
         `[sync] harness=${options.harness} source=${candidate.path} projection=${projectionName} failed`,
         error,
       );
-      options.repository.recordProjectionError(
-        sourceID,
-        candidate.id,
-        projectionName,
-        failure,
-      );
+      options.repository.recordProjectionError(sourceID, candidate.id, projectionName, failure);
       result.failed++;
     }
   }
@@ -375,29 +343,17 @@ export async function syncFileSessions(options: {
     } catch (error) {
       const failure = artifactImportFailure(error);
       for (const candidate of candidates) {
-        options.repository.recordProjectionError(
-          sourceID,
-          candidate.id,
-          projectionName,
-          failure,
-        );
+        options.repository.recordProjectionError(sourceID, candidate.id, projectionName, failure);
         result.failed++;
       }
       return { discovered: candidates.length, ...result, failureCategories };
     }
     for (const [externalID, error] of metadataErrors) {
-      options.repository.recordProjectionError(
-        sourceID,
-        externalID,
-        projectionName,
-        error,
-      );
+      options.repository.recordProjectionError(sourceID, externalID, projectionName, error);
       result.failed++;
     }
 
-    const candidateByID = new Map(
-      candidates.map((candidate) => [candidate.id, candidate]),
-    );
+    const candidateByID = new Map(candidates.map((candidate) => [candidate.id, candidate]));
     const records = options.repository.listSourceArtifactsForProjection(
       sourceID,
       projectionName,
@@ -405,9 +361,8 @@ export async function syncFileSessions(options: {
       options.familyProjection.relationship,
     );
     for (const family of connectedArtifactFamilies(records)) {
-      const available = family.filter((record) =>
-        record.availability === "available" &&
-        candidateByID.has(record.externalID)
+      const available = family.filter(
+        (record) => record.availability === "available" && candidateByID.has(record.externalID),
       );
       if (available.some((record) => metadataErrors.has(record.externalID))) {
         continue;
@@ -416,24 +371,25 @@ export async function syncFileSessions(options: {
         assertAcyclicArtifactLineage(family);
         const digestValues = family.map((record) => ({
           externalID: record.externalID,
-          checksum: observedChecksums.get(record.externalID) ??
-            record.checksum ?? null,
+          checksum: observedChecksums.get(record.externalID) ?? record.checksum ?? null,
           parentSourceIdentity: record.parentSourceIdentity ?? null,
           availability: record.availability,
         }));
         const dependencyDigest = await checksum(
-          new TextEncoder().encode(JSON.stringify({
-            parserVersion: projection.parserVersion,
-            artifacts: digestValues,
-          })),
+          new TextEncoder().encode(
+            JSON.stringify({
+              parserVersion: projection.parserVersion,
+              artifacts: digestValues,
+            }),
+          ),
         );
-        const current = family.every((record) =>
-          record.parserVersion === projection.parserVersion &&
-          record.dependencyDigest === dependencyDigest &&
-          record.lastError === undefined &&
-          (record.availability === "missing" ||
-            record.checksum ===
-              (observedChecksums.get(record.externalID) ?? record.checksum))
+        const current = family.every(
+          (record) =>
+            record.parserVersion === projection.parserVersion &&
+            record.dependencyDigest === dependencyDigest &&
+            record.lastError === undefined &&
+            (record.availability === "missing" ||
+              record.checksum === (observedChecksums.get(record.externalID) ?? record.checksum)),
         );
         if (current) {
           result.skipped += available.length;
@@ -447,8 +403,7 @@ export async function syncFileSessions(options: {
               projectionName,
               {
                 parserVersion: projection.parserVersion,
-                checksum: observedChecksums.get(record.externalID) ??
-                  record.checksum,
+                checksum: observedChecksums.get(record.externalID) ?? record.checksum,
                 dependencyDigest,
               },
             );
@@ -458,15 +413,9 @@ export async function syncFileSessions(options: {
         }
         const projectedArtifacts = [];
         for (const record of available) {
-          const observation = await readObservation(
-            candidateByID.get(record.externalID)!,
-          );
-          const expectedChecksum = observedChecksums.get(record.externalID) ??
-            record.checksum;
-          if (
-            expectedChecksum !== undefined &&
-            observation.checksum !== expectedChecksum
-          ) {
+          const observation = await readObservation(candidateByID.get(record.externalID)!);
+          const expectedChecksum = observedChecksums.get(record.externalID) ?? record.checksum;
+          if (expectedChecksum !== undefined && observation.checksum !== expectedChecksum) {
             throw new Error("Source changed while it was being read");
           }
           projectedArtifacts.push({ record, observation });

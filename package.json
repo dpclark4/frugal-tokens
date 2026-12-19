@@ -2,17 +2,13 @@
   "name": "frugal-tokens",
   "private": true,
   "type": "module",
-  "packageManager": "pnpm@12.10.1",
-  "engines": {
-    "node": "^26.0.0"
-  },
   "scripts": {
     "prepare": "node scripts/prepareHooks.ts",
     "setup": "prek install -t pre-commit -t pre-push",
     "check": "tsc --noEmit",
     "lint": "oxlint src scripts e2e vite.config.ts vitest.config.ts",
-    "fmt": "deno fmt --no-config src/ scripts/ e2e/ package.json tsconfig.json vite.config.ts vitest.config.ts railway.json index.html",
-    "fmt:check": "pnpm fmt --check",
+    "fmt": "oxfmt --write .",
+    "fmt:check": "oxfmt --check .",
     "lint:oxlint": "oxlint .",
     "lint:oxlint:gate": "oxlint --config .oxlintrc.prek.json --quiet .",
     "test": "vitest run --project unit",
@@ -54,10 +50,15 @@
     "@types/react-dom": "19.2.3",
     "@vitejs/plugin-react": "6.0.3",
     "concurrently": "10.0.3",
+    "oxfmt": "0.83.0",
     "oxlint": "1.79.0",
     "typescript": "7.0.2",
     "vite": "8.1.4",
     "vitest": "5.0.3",
     "wrangler": "4.112.0"
-  }
+  },
+  "engines": {
+    "node": "^26.0.0"
+  },
+  "packageManager": "pnpm@12.10.1"
 }

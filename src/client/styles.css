@@ -5,7 +5,7 @@
   color: #252722;
   background: #f4f0e8;
   font-synthesis: none;
-  --panel: rgba(255, 253, 248, .92);
+  --panel: rgba(255, 253, 248, 0.92);
   --panel-border: #d6d1c6;
   --row-border: #e6e2d9;
   --head-border: #dfdbd1;
@@ -29,7 +29,7 @@
   --tooltip-text: #14201e;
   --tooltip-muted: #697572;
   --tooltip-rule: #d4ddda;
-  --tooltip-shadow: 0 8px 24px rgba(32, 53, 48, .14);
+  --tooltip-shadow: 0 8px 24px rgba(32, 53, 48, 0.14);
   --tooltip-type-body: 10px;
   --tooltip-type-value: 11px;
 }
@@ -150,14 +150,14 @@ main {
   color: var(--accent);
   font-family: var(--mono);
   font-size: 12px;
-  letter-spacing: .12em;
+  letter-spacing: 0.12em;
   text-transform: uppercase;
   margin: 0;
 }
 
 h1 {
   font-size: clamp(32px, 3vw, 42px);
-  letter-spacing: -.045em;
+  letter-spacing: -0.045em;
   line-height: 1;
   margin: 0;
 }
@@ -174,7 +174,7 @@ h1 {
   margin-bottom: 24px;
   background: var(--panel);
   border: 1px solid var(--panel-border);
-  box-shadow: 0 18px 60px rgba(57, 51, 40, .08);
+  box-shadow: 0 18px 60px rgba(57, 51, 40, 0.08);
 }
 
 .homepage-metrics {
@@ -204,7 +204,7 @@ h1 {
   color: var(--muted);
   font-size: 10px;
   font-weight: 500;
-  letter-spacing: .03em;
+  letter-spacing: 0.03em;
   text-transform: none;
 }
 
@@ -212,7 +212,7 @@ h1 {
   color: var(--ink);
   font-size: 13px;
   font-weight: 600;
-  letter-spacing: .01em;
+  letter-spacing: 0.01em;
 }
 
 .overview-table th:first-child {
@@ -249,7 +249,7 @@ h1 {
   min-height: 454px;
   border: 1px solid var(--panel-border);
   background: var(--panel);
-  box-shadow: 0 18px 60px rgba(57, 51, 40, .08);
+  box-shadow: 0 18px 60px rgba(57, 51, 40, 0.08);
 }
 
 .ttl-miss-card.overview-view {
@@ -312,15 +312,15 @@ h1 {
 .compact-overview-summary span {
   color: var(--muted);
   font-size: 9px;
-  letter-spacing: .01em;
+  letter-spacing: 0.01em;
 }
 
 .compact-overview sup {
   position: relative;
-  top: -.35em;
+  top: -0.35em;
   margin-right: 1px;
   color: var(--danger);
-  font-size: .75em;
+  font-size: 0.75em;
   line-height: 0;
   vertical-align: baseline;
 }
@@ -347,7 +347,7 @@ h1 {
   color: var(--ink);
   font-size: 13px;
   font-weight: 600;
-  letter-spacing: .01em;
+  letter-spacing: 0.01em;
   text-transform: none;
 }
 
@@ -470,8 +470,8 @@ h1 {
 
 .ttl-miss-lead > strong {
   color: var(--accent);
-  font: 600 52px/.9 var(--mono);
-  letter-spacing: -.08em;
+  font: 600 52px/0.9 var(--mono);
+  letter-spacing: -0.08em;
 }
 
 .ttl-miss-lead div {
@@ -537,7 +537,7 @@ h1 {
   padding: 14px 0 10px;
   color: var(--muted);
   font-size: 10px;
-  letter-spacing: .04em;
+  letter-spacing: 0.04em;
   text-transform: uppercase;
 }
 
@@ -705,7 +705,7 @@ h1 {
   .ttl-expiry-row,
   .cache-miss-cost-header,
   .cache-miss-cost-row {
-    grid-template-columns: minmax(90px, 1fr) 48px minmax(72px, .8fr);
+    grid-template-columns: minmax(90px, 1fr) 48px minmax(72px, 0.8fr);
   }
 
   .ttl-expiry-header span:nth-child(3),
@@ -745,7 +745,7 @@ h1 {
   background: transparent;
   color: var(--muted);
   font: 11px var(--mono);
-  letter-spacing: .05em;
+  letter-spacing: 0.05em;
   text-transform: uppercase;
   cursor: pointer;
 }
@@ -780,7 +780,7 @@ h1 {
 .usage-chart-heading h2 {
   margin: 0 0 4px;
   font-size: 22px;
-  letter-spacing: -.02em;
+  letter-spacing: -0.02em;
 }
 
 .usage-chart-heading p:last-child {
@@ -804,7 +804,7 @@ h1 {
   color: var(--muted);
   font: 10px var(--mono);
   text-transform: uppercase;
-  letter-spacing: .05em;
+  letter-spacing: 0.05em;
 }
 
 .subagent-chart-summary {
@@ -846,7 +846,7 @@ h1 {
   background: transparent;
   color: var(--muted);
   font: 10px var(--mono);
-  letter-spacing: .04em;
+  letter-spacing: 0.04em;
   text-transform: uppercase;
   cursor: pointer;
 }
@@ -889,7 +889,7 @@ h1 {
 .combined-total > span {
   color: var(--muted);
   font-size: 9px;
-  letter-spacing: .04em;
+  letter-spacing: 0.04em;
   text-transform: uppercase;
 }
 
@@ -988,7 +988,7 @@ h1 {
   fill: var(--ink);
   font-size: 11px;
   font-weight: 700;
-  letter-spacing: .05em;
+  letter-spacing: 0.05em;
 }
 
 .combined-panel-unit {
@@ -1011,7 +1011,7 @@ h1 {
 }
 
 .combined-hover-band {
-  fill: rgba(65, 111, 122, .055);
+  fill: rgba(65, 111, 122, 0.055);
   pointer-events: none;
 }
 
@@ -1286,7 +1286,7 @@ h1 {
   width: 100%;
   background: var(--panel);
   border: 1px solid var(--panel-border);
-  box-shadow: 0 18px 60px rgba(57, 51, 40, .08);
+  box-shadow: 0 18px 60px rgba(57, 51, 40, 0.08);
 }
 
 .panel-heading {
@@ -1342,7 +1342,7 @@ h1 {
 }
 
 .session-title-generation-control:has(input:disabled) {
-  opacity: .6;
+  opacity: 0.6;
   cursor: wait;
 }
 
@@ -1353,7 +1353,7 @@ h1 {
   display: grid;
   place-items: center;
   padding: 24px;
-  background: rgba(38, 49, 38, .28);
+  background: rgba(38, 49, 38, 0.28);
 }
 
 .title-confirmation-dialog {
@@ -1361,7 +1361,7 @@ h1 {
   padding: 28px;
   border: 1px solid var(--panel-border);
   background: var(--surface-0);
-  box-shadow: 0 24px 70px rgba(57, 51, 40, .2);
+  box-shadow: 0 24px 70px rgba(57, 51, 40, 0.2);
 }
 
 .title-confirmation-dialog h2 {
@@ -1404,7 +1404,7 @@ h1 {
 }
 
 .title-confirmation-actions .primary:hover {
-  filter: brightness(.94);
+  filter: brightness(0.94);
 }
 
 .session-control,
@@ -1428,7 +1428,7 @@ h1 {
   color: var(--muted);
   font-family: var(--mono);
   font-size: 10px;
-  letter-spacing: .06em;
+  letter-spacing: 0.06em;
   text-transform: uppercase;
 }
 
@@ -1461,7 +1461,7 @@ h1 {
 
 .session-refresh:disabled {
   cursor: wait;
-  opacity: .6;
+  opacity: 0.6;
 }
 
 .session-filter-trigger {
@@ -1494,7 +1494,7 @@ h1 {
   padding: 8px;
   border: 1px solid var(--panel-border);
   background: var(--surface-0);
-  box-shadow: 0 12px 30px rgba(57, 51, 40, .16);
+  box-shadow: 0 12px 30px rgba(57, 51, 40, 0.16);
 }
 
 .session-filter-option {
@@ -1586,7 +1586,7 @@ table.data-table {
   color: var(--muted);
   font-size: 10px;
   font-weight: 500;
-  letter-spacing: .06em;
+  letter-spacing: 0.06em;
   text-transform: uppercase;
   text-align: right;
   padding: 12px 12px;
@@ -1636,7 +1636,7 @@ table.data-table {
 }
 
 .session-row {
-  transition: background .12s ease;
+  transition: background 0.12s ease;
   cursor: pointer;
 }
 
@@ -1680,7 +1680,9 @@ table.data-table {
   background: transparent;
   color: var(--muted);
   cursor: pointer;
-  transition: background .12s ease, color .12s ease;
+  transition:
+    background 0.12s ease,
+    color 0.12s ease;
 }
 
 .session-expand-button:hover,
@@ -1739,7 +1741,7 @@ table.data-table {
 
 .session-started {
   color: var(--muted) !important;
-  letter-spacing: .01em;
+  letter-spacing: 0.01em;
 }
 
 .session-cell .session-source-path,
@@ -1764,7 +1766,7 @@ table.data-table {
   display: block;
   color: var(--accent);
   font-size: 9px;
-  letter-spacing: .06em;
+  letter-spacing: 0.06em;
   text-transform: uppercase;
   margin-bottom: 3px;
 }
@@ -1834,7 +1836,7 @@ table.data-table {
   width: 14px;
   height: 14px;
   object-fit: contain;
-  opacity: .85;
+  opacity: 0.85;
 }
 
 .harness-icon.harness-opencode img {
@@ -1952,7 +1954,7 @@ table.data-table {
   align-items: center;
   font-family: var(--mono);
   font-size: 9px;
-  letter-spacing: .06em;
+  letter-spacing: 0.06em;
   text-transform: uppercase;
   padding: 3px 7px;
   border: 1px solid #c5c0b4;
@@ -2279,7 +2281,7 @@ table.data-table {
 
 .turn-row,
 .call-row {
-  transition: background .12s ease;
+  transition: background 0.12s ease;
 }
 
 .turn-row,
@@ -2334,7 +2336,7 @@ table.data-table {
   font-family: inherit;
   font-size: 10px;
   font-weight: 400;
-  letter-spacing: .01em;
+  letter-spacing: 0.01em;
 }
 
 .call-identity-line {
@@ -2410,7 +2412,7 @@ table.data-table {
 .turn-input-label {
   color: var(--muted);
   font: 500 9px var(--mono);
-  letter-spacing: .06em;
+  letter-spacing: 0.06em;
   text-transform: uppercase;
 }
 
@@ -2685,7 +2687,7 @@ table.data-table {
   color: var(--muted);
   font-size: 9px;
   font-weight: 500;
-  letter-spacing: .05em;
+  letter-spacing: 0.05em;
   text-transform: uppercase;
 }
 
@@ -2745,7 +2747,7 @@ table.data-table {
 .assistant-response-label {
   color: #536d50;
   font: 600 9px var(--mono);
-  letter-spacing: .06em;
+  letter-spacing: 0.06em;
   text-transform: uppercase;
 }
 

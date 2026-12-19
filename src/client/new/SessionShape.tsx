@@ -1,15 +1,10 @@
 import { lazy, Suspense, useEffect, useState } from "react";
-import type {
-  SessionDistributionResponse,
-  UsageResponse,
-} from "../../shared/sessionSchemas.ts";
+import type { SessionDistributionResponse, UsageResponse } from "../../shared/sessionSchemas.ts";
 import { getSessionDistributions, getUsage } from "../api.ts";
 const InitialInputChart = lazy(() =>
-  import("../analytics/InitialInputChart.tsx").then((
-    { InitialInputChart },
-  ) => ({
+  import("../analytics/InitialInputChart.tsx").then(({ InitialInputChart }) => ({
     default: InitialInputChart,
-  }))
+  })),
 );
 import { compact, currency, decimal, integer } from "./formatters.ts";
 import "./SessionShape.css";
@@ -37,8 +32,7 @@ const metricDefinitions = {
   cost: undefined,
   processedInput: undefined,
   userTurns: undefined,
-  observedSpan:
-    "Time between the first and last observed calls, not active working time.",
+  observedSpan: "Time between the first and last observed calls, not active working time.",
   startingContext: "Context present at the session’s first model call.",
   peakContext: "Largest context processed by a single model call.",
   tokenReuse: "Share of processed input served from cache.",
@@ -70,8 +64,7 @@ function formatValue(key: MetricKey, value: number) {
 
 function position(value: number, minimum: number, maximum: number) {
   if (maximum === minimum) return 50;
-  return 5 +
-    90 * Math.max(0, Math.min(1, (value - minimum) / (maximum - minimum)));
+  return 5 + 90 * Math.max(0, Math.min(1, (value - minimum) / (maximum - minimum)));
 }
 
 function DistributionLoadingRows() {
@@ -102,10 +95,10 @@ function DistributionStrip({
   const [tooltipOpen, setTooltipOpen] = useState(false);
   const { distribution } = metric;
   const label = metricLabels[metric.key];
-  const multiDay = metric.key === "observedSpan" &&
-      multiDaySessionRate !== undefined
-    ? `${decimal.format(multiDaySessionRate * 100)}% span multiple days`
-    : undefined;
+  const multiDay =
+    metric.key === "observedSpan" && multiDaySessionRate !== undefined
+      ? `${decimal.format(multiDaySessionRate * 100)}% span multiple days`
+      : undefined;
   const metricLabel = (
     <div className="shape-metric-label">
       <div className="shape-metric-name">
@@ -117,34 +110,24 @@ function DistributionStrip({
             </button>
             <div className="shape-context-popover">
               <strong>Starting context by day</strong>
-              {initialInputUsage
-                ? (
-                  <Suspense
-                    fallback={
-                      <span className="shape-context-message">Loading…</span>
-                    }
-                  >
-                    <InitialInputChart
-                      usage={initialInputUsage}
-                      bare
-                      showLegend
-                      label="Starting context"
-                    />
-                  </Suspense>
-                )
-                : (
-                  <span className="shape-context-message">
-                    {initialInputError ?? "Loading…"}
-                  </span>
-                )}
+              {initialInputUsage ? (
+                <Suspense fallback={<span className="shape-context-message">Loading…</span>}>
+                  <InitialInputChart
+                    usage={initialInputUsage}
+                    bare
+                    showLegend
+                    label="Starting context"
+                  />
+                </Suspense>
+              ) : (
+                <span className="shape-context-message">{initialInputError ?? "Loading…"}</span>
+              )}
             </div>
           </div>
         )}
       </div>
       {multiDay && (
-        <small title="Share of sessions with activity on more than one day">
-          {multiDay}
-        </small>
+        <small title="Share of sessions with activity on more than one day">{multiDay}</small>
       )}
     </div>
   );
@@ -168,9 +151,9 @@ function DistributionStrip({
   ] as const;
   const formatted = (value: number) => formatValue(metric.key, value);
   const definition = metricDefinitions[metric.key];
-  const ariaLabel = `${label}: ${
-    tooltip.map(([name, value]) => `${name} ${formatted(value)}`).join(", ")
-  }${definition ? `. ${definition}` : ""}`;
+  const ariaLabel = `${label}: ${tooltip
+    .map(([name, value]) => `${name} ${formatted(value)}`)
+    .join(", ")}${definition ? `. ${definition}` : ""}`;
   const positions = {
     p10: position(distribution.p10, distribution.p10, distribution.p90),
     q1: position(distribution.p25, distribution.p10, distribution.p90),
@@ -191,9 +174,7 @@ function DistributionStrip({
       <td className="shape-distribution-cell">
         <button
           type="button"
-          className={`shape-distribution${
-            tooltipOpen ? " is-tooltip-open" : ""
-          }`}
+          className={`shape-distribution${tooltipOpen ? " is-tooltip-open" : ""}`}
           aria-label={ariaLabel}
           aria-expanded={tooltipOpen}
           aria-controls={tooltipId}
@@ -211,14 +192,8 @@ function DistributionStrip({
             }
           }}
         >
-          <span
-            className="shape-end shape-end-start"
-            style={{ left: `${positions.p10}%` }}
-          />
-          <span
-            className="shape-end shape-end-end"
-            style={{ left: `${positions.p90}%` }}
-          />
+          <span className="shape-end shape-end-start" style={{ left: `${positions.p10}%` }} />
+          <span className="shape-end shape-end-end" style={{ left: `${positions.p90}%` }} />
           <span
             className="shape-whisker"
             style={{
@@ -233,10 +208,7 @@ function DistributionStrip({
               width: `${positions.q3 - positions.q1}%`,
             }}
           />
-          <span
-            className="shape-median"
-            style={{ left: `${positions.median}%` }}
-          />
+          <span className="shape-median" style={{ left: `${positions.median}%` }} />
           <span
             className="shape-average"
             style={{ left: `${positions.average}%` }}
@@ -265,11 +237,7 @@ function DistributionStrip({
   );
 }
 
-export function SessionDistributions({
-  range,
-  harness,
-  onDataChange,
-}: SessionDistributionsProps) {
+export function SessionDistributions({ range, harness, onDataChange }: SessionDistributionsProps) {
   const [data, setData] = useState<SessionDistributionResponse>();
   const [error, setError] = useState<string>();
   const [initialInputUsage, setInitialInputUsage] = useState<UsageResponse>();
@@ -282,32 +250,30 @@ export function SessionDistributions({
     setInitialInputError(undefined);
     setInitialInputUsage(undefined);
     onDataChange?.(undefined);
-    getSessionDistributions(range, harness).then((result) => {
-      if (active) {
-        setData(result);
-        onDataChange?.(result);
-      }
-    }).catch((reason) => {
-      if (active) {
-        setError(
-          reason instanceof Error
-            ? reason.message
-            : "Unable to load session shape",
-        );
-        onDataChange?.(undefined);
-      }
-    });
-    getUsage(range, harness).then((result) => {
-      if (active) setInitialInputUsage(result);
-    }).catch((reason) => {
-      if (active) {
-        setInitialInputError(
-          reason instanceof Error
-            ? reason.message
-            : "Unable to load initial input",
-        );
-      }
-    });
+    getSessionDistributions(range, harness)
+      .then((result) => {
+        if (active) {
+          setData(result);
+          onDataChange?.(result);
+        }
+      })
+      .catch((reason) => {
+        if (active) {
+          setError(reason instanceof Error ? reason.message : "Unable to load session shape");
+          onDataChange?.(undefined);
+        }
+      });
+    getUsage(range, harness)
+      .then((result) => {
+        if (active) setInitialInputUsage(result);
+      })
+      .catch((reason) => {
+        if (active) {
+          setInitialInputError(
+            reason instanceof Error ? reason.message : "Unable to load initial input",
+          );
+        }
+      });
     return () => {
       active = false;
     };
@@ -346,12 +312,8 @@ export function SessionDistributions({
                 <span className="shape-key-label shape-key-label-p10">P10</span>
                 <span className="shape-key-label shape-key-label-p25">P25</span>
                 <span className="shape-key-label shape-key-label-p75">P75</span>
-                <span className="shape-key-label shape-key-label-median">
-                  Median
-                </span>
-                <span className="shape-key-label shape-key-label-mean">
-                  Mean
-                </span>
+                <span className="shape-key-label shape-key-label-median">Median</span>
+                <span className="shape-key-label shape-key-label-mean">Mean</span>
                 <span className="shape-key-label shape-key-label-p90">P90</span>
               </div>
             </div>
@@ -360,10 +322,7 @@ export function SessionDistributions({
       </div>
       {error && <div className="new-overview-error">{error}</div>}
       <div className="session-shape-table-wrap">
-        <table
-          className="session-shape-table"
-          aria-label="Per-session distributions"
-        >
+        <table className="session-shape-table" aria-label="Per-session distributions">
           <thead>
             <tr>
               <th scope="col">Metric</th>
@@ -374,14 +333,14 @@ export function SessionDistributions({
           <tbody aria-busy={!data && !error}>
             {data
               ? data.metrics.map((metric) => (
-                <DistributionStrip
-                  metric={metric}
-                  multiDaySessionRate={data.multiDaySessionRate}
-                  initialInputUsage={initialInputUsage}
-                  initialInputError={initialInputError}
-                  key={metric.key}
-                />
-              ))
+                  <DistributionStrip
+                    metric={metric}
+                    multiDaySessionRate={data.multiDaySessionRate}
+                    initialInputUsage={initialInputUsage}
+                    initialInputError={initialInputError}
+                    key={metric.key}
+                  />
+                ))
               : !error && <DistributionLoadingRows />}
           </tbody>
         </table>

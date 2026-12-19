@@ -32,12 +32,10 @@ test("removes empty turns without dropping reported cost", () => {
       data TEXT NOT NULL
     );
   `);
-  database.prepare(
-    "INSERT INTO session VALUES (?, NULL, ?, NULL, NULL, ?, ?)",
-  ).run("session", "Session", 1, 4);
-  const insertMessage = database.prepare(
-    "INSERT INTO message VALUES (?, 'session', ?, ?)",
-  );
+  database
+    .prepare("INSERT INTO session VALUES (?, NULL, ?, NULL, NULL, ?, ?)")
+    .run("session", "Session", 1, 4);
+  const insertMessage = database.prepare("INSERT INTO message VALUES (?, 'session', ?, ?)");
   insertMessage.run(
     "orphan-assistant",
     0,
@@ -87,14 +85,9 @@ test("removes empty turns without dropping reported cost", () => {
       },
     }),
   );
-  database.prepare(
-    "INSERT INTO part VALUES (?, 'session', ?, ?, ?)",
-  ).run(
-    "image-part",
-    "priced-user",
-    3,
-    JSON.stringify({ type: "file", mime: "image/png" }),
-  );
+  database
+    .prepare("INSERT INTO part VALUES (?, 'session', ?, ?, ?)")
+    .run("image-part", "priced-user", 3, JSON.stringify({ type: "file", mime: "image/png" }));
   database.close();
 
   const repository = new OpenCodeRepository(path);
@@ -105,8 +98,9 @@ test("removes empty turns without dropping reported cost", () => {
     strictEqual(session.turns[0].calls.length, 1);
     strictEqual(session.turns[0].calls[0].reportedCost, 0.25);
     strictEqual(session.turns[0].calls[0].activity.images, 1);
-    const detailCalls = session.turns.flatMap((turn) => turn.calls).map(
-      ({ provider, model, startedAt, reportedCost, tokens }) => ({
+    const detailCalls = session.turns
+      .flatMap((turn) => turn.calls)
+      .map(({ provider, model, startedAt, reportedCost, tokens }) => ({
         harness: "opencode",
         session: {
           id: "session",
@@ -122,8 +116,7 @@ test("removes empty turns without dropping reported cost", () => {
         startedAt,
         reportedCost,
         tokens,
-      }),
-    );
+      }));
     deepStrictEqual(repository.listUsageCalls(), detailCalls);
     deepStrictEqual(repository.listUsageCalls(4), detailCalls);
   } finally {
@@ -149,11 +142,10 @@ test("excludes OpenCode synthetic tool traces from message content", () => {
       time_created INTEGER NOT NULL, data TEXT NOT NULL
     );
   `);
-  database.prepare("INSERT INTO session VALUES (?, NULL, ?, NULL, NULL, 1, 2)")
+  database
+    .prepare("INSERT INTO session VALUES (?, NULL, ?, NULL, NULL, 1, 2)")
     .run("session", "Session");
-  const insertMessage = database.prepare(
-    "INSERT INTO message VALUES (?, 'session', ?, ?)",
-  );
+  const insertMessage = database.prepare("INSERT INTO message VALUES (?, 'session', ?, ?)");
   insertMessage.run("user", 1, JSON.stringify({ role: "user" }));
   insertMessage.run(
     "assistant",
@@ -168,9 +160,7 @@ test("excludes OpenCode synthetic tool traces from message content", () => {
       },
     }),
   );
-  const insertPart = database.prepare(
-    "INSERT INTO part VALUES (?, 'session', ?, ?, ?)",
-  );
+  const insertPart = database.prepare("INSERT INTO part VALUES (?, 'session', ?, ?, ?)");
   insertPart.run(
     "prompt",
     "user",
@@ -206,12 +196,14 @@ test("excludes OpenCode synthetic tool traces from message content", () => {
   const repository = new OpenCodeRepository(path);
   try {
     const turn = repository.getSession("session")!.turns[0];
-    deepStrictEqual(turn.inputs, [{
-      kind: "text",
-      preview: "Read these files.",
-      originalLength: 17,
-      truncated: false,
-    }]);
+    deepStrictEqual(turn.inputs, [
+      {
+        kind: "text",
+        preview: "Read these files.",
+        originalLength: 17,
+        truncated: false,
+      },
+    ]);
   } finally {
     repository.close();
     rmSync(path);

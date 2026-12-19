@@ -1,21 +1,12 @@
 import { test } from "vitest";
-import {
-  copyFileSync,
-  mkdirSync,
-  readFileSync,
-  rmSync,
-  writeFileSync,
-} from "node:fs";
+import { copyFileSync, mkdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { temporaryDirectory } from "../test/temporaryDirectory.ts";
 import { deepStrictEqual, strictEqual } from "node:assert/strict";
 import { ConversationRepository } from "./conversationRepository.ts";
 import { SessionBrowserRepository } from "./features/session-browser/repository.ts";
 import { ConversationWriteRepository } from "./conversationWriteRepository.ts";
 import { syncCodexSessions } from "./codexImporter.ts";
-import {
-  analyzeSessionCache,
-  categorizeUsageCallCache,
-} from "./cacheAnalysis.ts";
+import { analyzeSessionCache, categorizeUsageCallCache } from "./cacheAnalysis.ts";
 import { openArchiveDatabase } from "./database.ts";
 import { migrateTestDatabase } from "./databaseTestUtils.ts";
 import { SourceArtifactRepository } from "./sourceArtifactRepository.ts";
@@ -53,63 +44,74 @@ function linearSession(sourceID: number): LinearConversationImport {
       userTurns: 2,
       modelCalls: 2,
       tokens: { ...usage, processed: usage.processed * 2 },
-      turns: [{
-        number: 1,
-        startedAt: 10,
-        inputs: [{ kind: "text", preview: "Start", originalLength: 5 }],
-        reasoningSetting: {
-          settingName: "effort",
-          settingValue: "medium",
-          provenance: "inherited",
-        },
-        calls: [{
-          id: "call-1",
-          callWithinTurn: 1,
-          provider: "openai",
-          model: "gpt-5.6-luna",
-          startedAt: 11,
-          completedAt: 12,
-          tokens: usage,
-          activity: {
-            hasText: true,
-            hasReasoning: true,
-            tools: [{
-              sourceID: "tool-1",
-              name: "read",
-              status: "completed",
+      turns: [
+        {
+          number: 1,
+          startedAt: 10,
+          inputs: [{ kind: "text", preview: "Start", originalLength: 5 }],
+          reasoningSetting: {
+            settingName: "effort",
+            settingValue: "medium",
+            provenance: "inherited",
+          },
+          calls: [
+            {
+              id: "call-1",
+              callWithinTurn: 1,
+              provider: "openai",
+              model: "gpt-5.6-luna",
               startedAt: 11,
               completedAt: 12,
-              input: { preview: "input", originalLength: 5 },
-              output: { preview: "output", originalLength: 6 },
-            }],
-          },
-          content: [{ kind: "text", preview: "First", originalLength: 5 }],
-        }],
-      }, {
-        number: 2,
-        startedAt: 20,
-        calls: [{
-          id: "call-2",
-          callWithinTurn: 1,
-          provider: "openai",
-          model: "gpt-5.6-luna",
-          startedAt: 21,
-          completedAt: 22,
-          tokens: usage,
-          activity: {
-            hasText: true,
-            hasReasoning: true,
-            tools: [],
-          },
-          content: [{ kind: "text", preview: "Second", originalLength: 6 }],
-        }],
-      }],
-      contextEvents: [{
-        type: "compaction",
-        sourceOrder: 2,
-        occurredAt: 19,
-        affectedCall: { turn: 2, call: 1 },
-      }],
+              tokens: usage,
+              activity: {
+                hasText: true,
+                hasReasoning: true,
+                tools: [
+                  {
+                    sourceID: "tool-1",
+                    name: "read",
+                    status: "completed",
+                    startedAt: 11,
+                    completedAt: 12,
+                    input: { preview: "input", originalLength: 5 },
+                    output: { preview: "output", originalLength: 6 },
+                  },
+                ],
+              },
+              content: [{ kind: "text", preview: "First", originalLength: 5 }],
+            },
+          ],
+        },
+        {
+          number: 2,
+          startedAt: 20,
+          calls: [
+            {
+              id: "call-2",
+              callWithinTurn: 1,
+              provider: "openai",
+              model: "gpt-5.6-luna",
+              startedAt: 21,
+              completedAt: 22,
+              tokens: usage,
+              activity: {
+                hasText: true,
+                hasReasoning: true,
+                tools: [],
+              },
+              content: [{ kind: "text", preview: "Second", originalLength: 6 }],
+            },
+          ],
+        },
+      ],
+      contextEvents: [
+        {
+          type: "compaction",
+          sourceOrder: 2,
+          occurredAt: 19,
+          affectedCall: { turn: 2, call: 1 },
+        },
+      ],
     },
   };
 }
@@ -121,12 +123,7 @@ test("overview rollups return ordered root execution intervals", () => {
   const projection = new ConversationWriteRepository(db);
   const conversations = new ConversationRepository(db);
   try {
-    const sourceID = sources.ensureSource(
-      "pi",
-      "directory",
-      "Pi",
-      "/sessions",
-    );
+    const sourceID = sources.ensureSource("pi", "directory", "Pi", "/sessions");
     const imported = linearSession(sourceID);
     sources.recordUnchangedArtifact(
       sourceID,
@@ -153,12 +150,7 @@ test("lists recent sessions by last activity time", () => {
   const sources = new SourceArtifactRepository(db);
   const projection = new ConversationWriteRepository(db);
   try {
-    const sourceID = sources.ensureSource(
-      "pi",
-      "directory",
-      "Pi",
-      "/sessions",
-    );
+    const sourceID = sources.ensureSource("pi", "directory", "Pi", "/sessions");
     const values = [
       { id: "older-start", startedAt: 100, updatedAt: 300 },
       { id: "newer-start", startedAt: 200, updatedAt: 250 },
@@ -185,9 +177,7 @@ test("lists recent sessions by last activity time", () => {
     }
 
     deepStrictEqual(
-      new SessionBrowserRepository(db).listSessions(1, 10, "pi").items.map((
-        { id },
-      ) => id),
+      new SessionBrowserRepository(db).listSessions(1, 10, "pi").items.map(({ id }) => id),
       ["older-start", "newer-start"],
     );
   } finally {
@@ -202,10 +192,7 @@ test("conversation repository linearizes Codex branches without duplicating usag
   const projection = new ConversationWriteRepository(db);
   const conversations = new ConversationRepository(db);
   const fixture = decodeURIComponent(
-    new URL(
-      "./fixtures/codex-branching/sibling-forks/",
-      import.meta.url,
-    ).pathname,
+    new URL("./fixtures/codex-branching/sibling-forks/", import.meta.url).pathname,
   );
   try {
     await syncCodexSessions(fixture, sources, projection);
@@ -237,74 +224,59 @@ test("conversation repository linearizes Codex branches without duplicating usag
     );
     strictEqual(detail.subagents.length, 0);
     strictEqual(conversations.listUsageCalls(undefined, "codex").length, 7);
+    strictEqual(conversations.listToolCalls(0, Number.MAX_SAFE_INTEGER, "codex").length, 1);
     strictEqual(
-      conversations.listToolCalls(0, Number.MAX_SAFE_INTEGER, "codex").length,
-      1,
-    );
-    strictEqual(
-      conversations.listOverviewRollups(0, "codex")[0].overview.days.reduce(
-        (sum, day) => sum + day.turns,
-        0,
-      ),
+      conversations
+        .listOverviewRollups(0, "codex")[0]
+        .overview.days.reduce((sum, day) => sum + day.turns, 0),
       7,
     );
     const analyzed = analyzeSessionCache(detail);
     strictEqual(
-      analyzed.turns.find((turn) => turn.calls[0].id === "response-fork-a-3")
-        ?.calls[0].cacheAssessment?.status,
+      analyzed.turns.find((turn) => turn.calls[0].id === "response-fork-a-3")?.calls[0]
+        .cacheAssessment?.status,
       "hit",
     );
-    strictEqual(
-      analyzed.turns.at(-1)!.calls[0].cacheAssessment?.status,
-      "hit",
-    );
-    strictEqual(
-      analyzed.turns[3].calls[0].contextEventsBefore?.[0]?.type,
-      "compaction",
-    );
+    strictEqual(analyzed.turns.at(-1)!.calls[0].cacheAssessment?.status, "hit");
+    strictEqual(analyzed.turns[3].calls[0].contextEventsBefore?.[0]?.type, "compaction");
     const callIDs = new Map(
       // SAFETY: The static SQL projection and migrated schema define this row contract.
-      (db.prepare(`
+      (
+        db
+          .prepare(`
         SELECT source_call_id, id FROM conversation_model_calls
-      `).all() as Array<{ source_call_id: string; id: number }>).map((row) => [
-        row.source_call_id,
-        row.id,
-      ]),
+      `)
+          .all() as Array<{ source_call_id: string; id: number }>
+      ).map((row) => [row.source_call_id, row.id]),
     );
-    const categorized = categorizeUsageCallCache(
-      conversations.listUsageCalls(undefined, "codex"),
-    );
+    const categorized = categorizeUsageCallCache(conversations.listUsageCalls(undefined, "codex"));
     strictEqual(
-      categorized.find((call) =>
-        call.modelCallID === callIDs.get("response-fork-a-3")
-      )?.previousComparableCall?.modelCallID,
+      categorized.find((call) => call.modelCallID === callIDs.get("response-fork-a-3"))
+        ?.previousComparableCall?.modelCallID,
       callIDs.get("response-shared-2"),
     );
     strictEqual(
-      categorized.find((call) =>
-        call.modelCallID === callIDs.get("response-fork-b-5")
-      )?.previousComparableCall?.modelCallID,
+      categorized.find((call) => call.modelCallID === callIDs.get("response-fork-b-5"))
+        ?.previousComparableCall?.modelCallID,
       callIDs.get("response-original-4"),
     );
 
     const storedPredecessors = new Map(
       // SAFETY: The static SQL projection and migrated schema define this row contract.
-      (db.prepare(`
+      (
+        db
+          .prepare(`
         SELECT model_call_id, previous_model_call_id
         FROM conversation_cache_misses
-      `).all() as Array<{
-        model_call_id: number;
-        previous_model_call_id: number | null;
-      }>).map((row) => [row.model_call_id, row.previous_model_call_id]),
+      `)
+          .all() as Array<{
+          model_call_id: number;
+          previous_model_call_id: number | null;
+        }>
+      ).map((row) => [row.model_call_id, row.previous_model_call_id]),
     );
-    strictEqual(
-      storedPredecessors.has(callIDs.get("response-fork-a-3")!),
-      false,
-    );
-    strictEqual(
-      storedPredecessors.has(callIDs.get("response-fork-b-5")!),
-      false,
-    );
+    strictEqual(storedPredecessors.has(callIDs.get("response-fork-a-3")!), false);
+    strictEqual(storedPredecessors.has(callIDs.get("response-fork-b-5")!), false);
   } finally {
     db.close();
   }
@@ -313,10 +285,7 @@ test("conversation repository linearizes Codex branches without duplicating usag
 test("attributes a cache-floor reset to an implicit Codex fork predecessor", async () => {
   const directory = temporaryDirectory();
   const fixture = decodeURIComponent(
-    new URL(
-      "./fixtures/codex-branching/sibling-forks/",
-      import.meta.url,
-    ).pathname,
+    new URL("./fixtures/codex-branching/sibling-forks/", import.meta.url).pathname,
   );
   const source = `${directory}/sessions`;
   mkdirSync(source);
@@ -324,39 +293,36 @@ test("attributes a cache-floor reset to an implicit Codex fork predecessor", asy
   const childPath = `${source}/rollout-fork-a.jsonl`;
   copyFileSync(`${fixture}rollout-original.jsonl`, rootPath);
 
-  const rootRecords = readFileSync(rootPath, "utf8").trim().split("\n").map(
-    (line) => JSON.parse(line),
-  );
-  const firstRootUsage = rootRecords.find((record) =>
-    record.type === "event_msg" && record.payload?.type === "token_count"
+  const rootRecords = readFileSync(rootPath, "utf8")
+    .trim()
+    .split("\n")
+    .map((line) => JSON.parse(line));
+  const firstRootUsage = rootRecords.find(
+    (record) => record.type === "event_msg" && record.payload?.type === "token_count",
   );
   firstRootUsage.payload.info.last_token_usage.cached_input_tokens = 10;
-  writeFileSync(
-    rootPath,
-    `${rootRecords.map((record) => JSON.stringify(record)).join("\n")}\n`,
-  );
+  writeFileSync(rootPath, `${rootRecords.map((record) => JSON.stringify(record)).join("\n")}\n`);
 
-  const allChildRecords = readFileSync(
-    `${fixture}rollout-fork-a.jsonl`,
-    "utf8",
-  ).trim().split("\n").map((line) => JSON.parse(line));
-  const firstUniqueTurn = allChildRecords.findIndex((record) =>
-    record.type === "event_msg" && record.payload?.type === "task_started" &&
-    record.payload.turn_id === "turn-fork-a-3"
+  const allChildRecords = readFileSync(`${fixture}rollout-fork-a.jsonl`, "utf8")
+    .trim()
+    .split("\n")
+    .map((line) => JSON.parse(line));
+  const firstUniqueTurn = allChildRecords.findIndex(
+    (record) =>
+      record.type === "event_msg" &&
+      record.payload?.type === "task_started" &&
+      record.payload.turn_id === "turn-fork-a-3",
   );
   const childRecords = [
     allChildRecords[0],
     allChildRecords[1],
     ...allChildRecords.slice(firstUniqueTurn),
   ];
-  const firstChildUsage = childRecords.find((record) =>
-    record.type === "event_msg" && record.payload?.type === "token_count"
+  const firstChildUsage = childRecords.find(
+    (record) => record.type === "event_msg" && record.payload?.type === "token_count",
   );
   firstChildUsage.payload.info.last_token_usage.cached_input_tokens = 10;
-  writeFileSync(
-    childPath,
-    `${childRecords.map((record) => JSON.stringify(record)).join("\n")}\n`,
-  );
+  writeFileSync(childPath, `${childRecords.map((record) => JSON.stringify(record)).join("\n")}\n`);
 
   const db = openArchiveDatabase(`${directory}/archive.sqlite`);
   migrateTestDatabase(db);
@@ -366,27 +332,26 @@ test("attributes a cache-floor reset to an implicit Codex fork predecessor", asy
   try {
     await syncCodexSessions(source, sources, projection);
     strictEqual(
-      db.prepare(`
+      db
+        .prepare(`
         SELECT fork_point_provenance FROM conversation_branches
         WHERE forked_from_branch_id IS NOT NULL
-      `).get()!.fork_point_provenance,
+      `)
+        .get()!.fork_point_provenance,
       "unresolved",
     );
 
-    const detail = conversations.getSession(
-      "codex",
-      "00000000-0000-4000-8000-000000000001",
-    )!;
+    const detail = conversations.getSession("codex", "00000000-0000-4000-8000-000000000001")!;
     const analyzed = analyzeSessionCache(detail);
-    const forkCall = analyzed.turns.find((turn) =>
-      turn.calls[0].id === "response-fork-a-3"
-    )!.calls[0];
+    const forkCall = analyzed.turns.find((turn) => turn.calls[0].id === "response-fork-a-3")!
+      .calls[0];
     strictEqual(forkCall.previousCallID, "response-original-4");
     strictEqual(forkCall.cacheAssessment?.status, "full-miss");
 
     deepStrictEqual(
       {
-        ...db.prepare(`
+        ...db
+          .prepare(`
           SELECT miss.status,
             current_call.source_call_id AS current_call,
             previous_call.source_call_id AS previous_call
@@ -396,7 +361,8 @@ test("attributes a cache-floor reset to an implicit Codex fork predecessor", asy
           JOIN conversation_model_calls previous_call
             ON previous_call.id = miss.previous_model_call_id
           WHERE current_call.source_call_id = 'response-fork-a-3'
-        `).get()!,
+        `)
+          .get()!,
       },
       {
         status: "full-miss",
@@ -416,30 +382,22 @@ test("session lists read cache issue reasons from normalized misses", () => {
   const sources = new SourceArtifactRepository(db);
   const projection = new ConversationWriteRepository(db);
   try {
-    const sourceID = sources.ensureSource(
-      "codex",
-      "directory",
-      "Codex",
-      "/sessions",
-    );
+    const sourceID = sources.ensureSource("codex", "directory", "Codex", "/sessions");
     const session = linearSession(sourceID);
     session.session.turns[1].calls[0].model = "gpt-5.6-sol";
     session.session.contextEvents = [];
-    sources.recordUnchangedArtifact(
-      sourceID,
-      session.externalID,
-      session.artifactPath!,
-      10,
-    );
+    sources.recordUnchangedArtifact(sourceID, session.externalID, session.artifactPath!, 10);
     projection.replaceLinearConversationTree([session]);
 
     // SAFETY: The static SQL projection and migrated schema define this row contract.
-    const row = db.prepare(`
+    const row = db
+      .prepare(`
       SELECT cr.conversation_id, cr.summary_json
       FROM conversation_rollups cr
       JOIN conversations c ON c.id = cr.conversation_id
       WHERE c.external_id = 'linear'
-    `).get() as { conversation_id: number; summary_json: string };
+    `)
+      .get() as { conversation_id: number; summary_json: string };
     const staleSummary = JSON.parse(row.summary_json);
     staleSummary.cacheIssues = [{ status: "full-miss", turn: 2 }];
     db.prepare(`
@@ -447,21 +405,19 @@ test("session lists read cache issue reasons from normalized misses", () => {
       WHERE conversation_id = ?
     `).run(JSON.stringify(staleSummary), row.conversation_id);
 
-    const list = new SessionBrowserRepository(db).listSessions(1, 10, "codex", [
-      "model-change",
-    ]);
+    const list = new SessionBrowserRepository(db).listSessions(1, 10, "codex", ["model-change"]);
     strictEqual(list.pagination.totalItems, 1);
-    deepStrictEqual(list.items[0].cacheIssues, [{
-      status: "full-miss",
-      reason: "model-change",
-      turn: 2,
-      estimatedCost: 0.000010416666666666666,
-    }]);
+    deepStrictEqual(list.items[0].cacheIssues, [
+      {
+        status: "full-miss",
+        reason: "model-change",
+        turn: 2,
+        estimatedCost: 0.000010416666666666666,
+      },
+    ]);
     strictEqual(
-      new SessionBrowserRepository(db).listSessions(1, 10, "codex", [
-        "full-miss",
-      ])
-        .pagination.totalItems,
+      new SessionBrowserRepository(db).listSessions(1, 10, "codex", ["full-miss"]).pagination
+        .totalItems,
       0,
     );
   } finally {
@@ -476,12 +432,7 @@ test("subagent usage preserves descendants, filters, pricing, and day grouping",
   const projection = new ConversationWriteRepository(db);
   const conversations = new ConversationRepository(db);
   try {
-    const sourceID = sources.ensureSource(
-      "claude-code",
-      "directory",
-      "Claude Code",
-      "/sessions",
-    );
+    const sourceID = sources.ensureSource("claude-code", "directory", "Claude Code", "/sessions");
     const sessions = ["root", "child", "grandchild", "unrelated"].map((id) => {
       const session = linearSession(sourceID);
       session.externalID = id;
@@ -512,12 +463,14 @@ test("subagent usage preserves descendants, filters, pricing, and day grouping",
         AND source_call_id = 'call-2';
     `);
     const rootID = Number(
-      db.prepare("SELECT id FROM conversations WHERE external_id = 'root'")
-        .get()!.id,
+      db.prepare("SELECT id FROM conversations WHERE external_id = 'root'").get()!.id,
     );
     const all = conversations.listSubagentUsage();
     strictEqual(all.length, 3);
-    strictEqual(all.every((row) => row.rootSessionID === rootID), true);
+    strictEqual(
+      all.every((row) => row.rootSessionID === rootID),
+      true,
+    );
     deepStrictEqual(
       all.map((row) => ({
         date: row.date,
@@ -531,10 +484,7 @@ test("subagent usage preserves descendants, filters, pricing, and day grouping",
         { date: "2026-08-11", input: 17, cost: 0, hasUnpricedCost: true },
       ],
     );
-    deepStrictEqual(
-      conversations.listSubagentUsage(undefined, "claude-code"),
-      all,
-    );
+    deepStrictEqual(conversations.listSubagentUsage(undefined, "claude-code"), all);
     deepStrictEqual(conversations.listSubagentUsage(undefined, "pi"), []);
     deepStrictEqual(
       conversations.listSubagentUsage(secondDay, "claude-code"),
@@ -553,70 +503,42 @@ test("conversation repository keeps subagent launches separate from branches", (
   const projection = new ConversationWriteRepository(db);
   const conversations = new ConversationRepository(db);
   try {
-    const sourceID = sources.ensureSource(
-      "claude-code",
-      "directory",
-      "Claude Code",
-      "/sessions",
-    );
+    const sourceID = sources.ensureSource("claude-code", "directory", "Claude Code", "/sessions");
     const root = linearSession(sourceID);
     root.externalID = "root";
     root.publicID = "root";
     root.session.title = "Root";
-    root.session.turns[0].calls[0].activity.tools[0].childExternalID =
-      "root::agent-child";
-    root.session.turns[1].calls[0].activity.tools = [{
-      ...root.session.turns[0].calls[0].activity.tools[0],
-      sourceID: "tool-resume",
-    }];
+    root.session.turns[0].calls[0].activity.tools[0].childExternalID = "root::agent-child";
+    root.session.turns[1].calls[0].activity.tools = [
+      {
+        ...root.session.turns[0].calls[0].activity.tools[0],
+        sourceID: "tool-resume",
+      },
+    ];
     const child = linearSession(sourceID);
     child.externalID = "root::agent-child";
     child.publicID = "child";
     child.parentExternalID = "root";
     child.session.title = "Child";
     child.session.agent = "Explore";
-    sources.recordUnchangedArtifact(
-      sourceID,
-      root.externalID,
-      "root.jsonl",
-      10,
-    );
-    sources.recordUnchangedArtifact(
-      sourceID,
-      child.externalID,
-      "child.jsonl",
-      10,
-    );
+    sources.recordUnchangedArtifact(sourceID, root.externalID, "root.jsonl", 10);
+    sources.recordUnchangedArtifact(sourceID, child.externalID, "child.jsonl", 10);
     projection.replaceLinearConversationTree([root, child]);
 
-    const list = new SessionBrowserRepository(db).listSessions(
-      1,
-      10,
-      "claude-code",
-    );
+    const list = new SessionBrowserRepository(db).listSessions(1, 10, "claude-code");
     strictEqual(list.pagination.totalItems, 1);
     const detail = conversations.getSession("claude-code", "root")!;
     strictEqual(detail.subagents.length, 1);
     strictEqual(detail.subagents[0].id, "child");
     strictEqual(detail.subagents[0].parentID, "root");
     strictEqual(detail.subagents[0].agent, "Explore");
+    strictEqual(detail.turns[0].calls[0].activity.tools[0].childSessionID, "child");
+    strictEqual(detail.turns[1].calls[0].activity.tools[0].childSessionID, "child");
     strictEqual(
-      detail.turns[0].calls[0].activity.tools[0].childSessionID,
-      "child",
-    );
-    strictEqual(
-      detail.turns[1].calls[0].activity.tools[0].childSessionID,
-      "child",
-    );
-    strictEqual(
-      db.prepare("SELECT COUNT(*) AS count FROM conversation_subagent_launches")
-        .get()!.count,
+      db.prepare("SELECT COUNT(*) AS count FROM conversation_subagent_launches").get()!.count,
       1,
     );
-    strictEqual(
-      conversations.listUsageCalls(undefined, "claude-code").length,
-      4,
-    );
+    strictEqual(conversations.listUsageCalls(undefined, "claude-code").length, 4);
     const rollups = conversations.listUsageRollups(undefined, "claude-code");
     strictEqual(rollups[0].subagentModelCalls, 2);
     const timings = new Map<string, number>();
@@ -626,21 +548,15 @@ test("conversation repository keeps subagent launches separate from branches", (
       }),
       rollups,
     );
-    deepStrictEqual([...timings.keys()], [
-      "usage-rollups-query",
-      "usage-rollups-hydrate",
-    ]);
-    strictEqual([...timings.values()].every((duration) => duration >= 0), true);
+    deepStrictEqual([...timings.keys()], ["usage-rollups-query", "usage-rollups-hydrate"]);
     strictEqual(
-      conversations.listSubagentUsage(undefined, "claude-code").length,
-      1,
+      [...timings.values()].every((duration) => duration >= 0),
+      true,
     );
+    strictEqual(conversations.listSubagentUsage(undefined, "claude-code").length, 1);
     const storedMisses = conversations.listCacheMisses(0, "claude-code");
     const missGroups = conversations.summarizeCacheMisses(0, "claude-code");
-    deepStrictEqual(
-      new Set(missGroups.map((group) => group.scope)),
-      new Set(["root", "subagent"]),
-    );
+    deepStrictEqual(new Set(missGroups.map((group) => group.scope)), new Set(["root", "subagent"]));
     strictEqual(
       missGroups.reduce((sum, group) => sum + group.misses, 0),
       storedMisses.length,
@@ -651,10 +567,7 @@ test("conversation repository keeps subagent launches separate from branches", (
     );
     strictEqual(
       missGroups.reduce((sum, group) => sum + group.attributedCost, 0),
-      storedMisses.reduce(
-        (sum, miss) => sum + (miss.actualMissedCost ?? 0),
-        0,
-      ),
+      storedMisses.reduce((sum, miss) => sum + (miss.actualMissedCost ?? 0), 0),
     );
     strictEqual(
       missGroups.reduce((sum, group) => sum + group.unpriced, 0),

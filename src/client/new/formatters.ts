@@ -24,9 +24,7 @@ const wholeCurrency = new Intl.NumberFormat("en-US", {
   maximumFractionDigits: 0,
 });
 export function formatSummaryCurrency(amount: number): string {
-  return Math.abs(amount) >= 1_000
-    ? wholeCurrency.format(amount)
-    : currency.format(amount);
+  return Math.abs(amount) >= 1_000 ? wholeCurrency.format(amount) : currency.format(amount);
 }
 export function formatCacheMissCost(cost: number | undefined): string {
   if (cost === undefined) return "N/A";

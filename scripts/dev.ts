@@ -7,9 +7,7 @@ const args = process.argv.slice(2);
 const usage = "Usage: pnpm dev [web-port]";
 const suppliedPort = args[0];
 
-if (
-  args.length > 1 || (suppliedPort !== undefined && !/^\d+$/.test(suppliedPort))
-) {
+if (args.length > 1 || (suppliedPort !== undefined && !/^\d+$/.test(suppliedPort))) {
   console.error(usage);
   process.exit(1);
 }
@@ -25,26 +23,25 @@ if (!Number.isInteger(webPort) || webPort < 1024 || apiPort > 65535) {
 console.log(`Starting web: http://localhost:${webPort}`);
 console.log(`Starting API: http://localhost:${apiPort}`);
 
-const child = spawn(process.execPath, [
-  fileURLToPath(
-    new URL(
-      "./dist/bin/index.js",
-      import.meta.resolve("concurrently/package.json"),
-    ),
-  ),
-  "--kill-others-on-fail",
-  "--names",
-  "api,web",
-  "pnpm dev:server",
-  "pnpm dev:client",
-], {
-  env: {
-    ...process.env,
-    FRUGAL_TOKENS_WEB_PORT: String(webPort),
-    PORT: String(apiPort),
+const child = spawn(
+  process.execPath,
+  [
+    fileURLToPath(new URL("./dist/bin/index.js", import.meta.resolve("concurrently/package.json"))),
+    "--kill-others-on-fail",
+    "--names",
+    "api,web",
+    "pnpm dev:server",
+    "pnpm dev:client",
+  ],
+  {
+    env: {
+      ...process.env,
+      FRUGAL_TOKENS_WEB_PORT: String(webPort),
+      PORT: String(apiPort),
+    },
+    stdio: "inherit",
   },
-  stdio: "inherit",
-});
+);
 
 for (const signal of ["SIGINT", "SIGTERM"] as const) {
   process.on(signal, () => child.kill(signal));

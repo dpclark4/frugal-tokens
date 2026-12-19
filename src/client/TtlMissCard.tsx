@@ -1,8 +1,5 @@
 import { useEffect, useState } from "react";
-import type {
-  OverviewResponse,
-  TtlMissMetrics,
-} from "../shared/sessionSchemas.ts";
+import type { OverviewResponse, TtlMissMetrics } from "../shared/sessionSchemas.ts";
 import { getCacheMissOverview } from "./api.ts";
 import { CompactOverview } from "./Overview.tsx";
 
@@ -33,14 +30,17 @@ function CacheMissOverview({ metrics }: { metrics: TtlMissMetrics }) {
   const attributedCost = metrics.combined.attributedCost;
   const unexpected = cacheMisses.unexpected;
   const unexpectedMisses = unexpected.full.misses + unexpected.partial.misses;
-  const unexpectedCost = unexpected.full.attributedCost +
-    unexpected.partial.attributedCost;
-  const otherMisses = cacheMisses.compaction.misses +
-    cacheMisses.thinkingChange.misses + cacheMisses.modelChange.misses +
+  const unexpectedCost = unexpected.full.attributedCost + unexpected.partial.attributedCost;
+  const otherMisses =
+    cacheMisses.compaction.misses +
+    cacheMisses.thinkingChange.misses +
+    cacheMisses.modelChange.misses +
     unexpectedMisses;
-  const otherCost = cacheMisses.compaction.attributedCost +
+  const otherCost =
+    cacheMisses.compaction.attributedCost +
     cacheMisses.thinkingChange.attributedCost +
-    cacheMisses.modelChange.attributedCost + unexpectedCost;
+    cacheMisses.modelChange.attributedCost +
+    unexpectedCost;
   const rows = [
     { label: "Compaction", category: cacheMisses.compaction },
     { label: "Thinking change", category: cacheMisses.thinkingChange },
@@ -54,8 +54,8 @@ function CacheMissOverview({ metrics }: { metrics: TtlMissMetrics }) {
       <div className="compact-overview-summary cache-miss-summary">
         <div>
           <strong>
-            {integer.format(metrics.combined.affectedSessions)}{" "}
-            ({share(metrics.combined.affectedSessions, metrics.sessions)})
+            {integer.format(metrics.combined.affectedSessions)} (
+            {share(metrics.combined.affectedSessions, metrics.sessions)})
           </strong>
           <span>Sessions with cache misses</span>
         </div>
@@ -65,15 +65,14 @@ function CacheMissOverview({ metrics }: { metrics: TtlMissMetrics }) {
         </div>
         <div>
           <strong>
-            {money.format(cacheMisses.affectedSessionCost)}{" "}
-            ({share(cacheMisses.affectedSessionCost, metrics.totalSessionCost)})
+            {money.format(cacheMisses.affectedSessionCost)} (
+            {share(cacheMisses.affectedSessionCost, metrics.totalSessionCost)})
           </strong>
           <span>Spend in affected sessions</span>
         </div>
         <div>
           <strong>
-            {money.format(attributedCost)}{" "}
-            ({share(attributedCost, metrics.totalCost)})
+            {money.format(attributedCost)} ({share(attributedCost, metrics.totalCost)})
           </strong>
           <span>Attributed miss cost</span>
         </div>
@@ -85,8 +84,7 @@ function CacheMissOverview({ metrics }: { metrics: TtlMissMetrics }) {
             <h3>TTL misses</h3>
             <span>
               {countLabel(metrics.misses.total, "miss", "misses")} across{" "}
-              {countLabel(metrics.affectedSessions, "session", "sessions")} ·
-              {" "}
+              {countLabel(metrics.affectedSessions, "session", "sessions")} ·{" "}
               {money.format(metrics.misses.attributedCost)}
             </span>
           </div>
@@ -101,26 +99,28 @@ function CacheMissOverview({ metrics }: { metrics: TtlMissMetrics }) {
               <span role="columnheader">Sessions</span>
               <span role="columnheader">Attributed cost</span>
             </div>
-            {([
+            {(
               [
-                "< 2h",
-                metrics.misses.underTwoHours,
-                metrics.misses.underTwoHoursSessions,
-                metrics.misses.underTwoHoursCost,
-              ],
-              [
-                "2–8h",
-                metrics.misses.twoToEightHours,
-                metrics.misses.twoToEightHoursSessions,
-                metrics.misses.twoToEightHoursCost,
-              ],
-              [
-                "8h+",
-                metrics.misses.eightHoursOrMore,
-                metrics.misses.eightHoursOrMoreSessions,
-                metrics.misses.eightHoursOrMoreCost,
-              ],
-            ] as const).map(([label, count, sessions, cost]) => (
+                [
+                  "< 2h",
+                  metrics.misses.underTwoHours,
+                  metrics.misses.underTwoHoursSessions,
+                  metrics.misses.underTwoHoursCost,
+                ],
+                [
+                  "2–8h",
+                  metrics.misses.twoToEightHours,
+                  metrics.misses.twoToEightHoursSessions,
+                  metrics.misses.twoToEightHoursCost,
+                ],
+                [
+                  "8h+",
+                  metrics.misses.eightHoursOrMore,
+                  metrics.misses.eightHoursOrMoreSessions,
+                  metrics.misses.eightHoursOrMoreCost,
+                ],
+              ] as const
+            ).map(([label, count, sessions, cost]) => (
               <div className="ttl-expiry-row" role="row" key={label}>
                 <span role="cell">{label}</span>
                 <span role="cell">{integer.format(count)}</span>
@@ -135,11 +135,9 @@ function CacheMissOverview({ metrics }: { metrics: TtlMissMetrics }) {
           <div className="cache-miss-section-heading">
             <h3>Other misses</h3>
             <span>
-              {countLabel(otherMisses, "miss", "misses")} across {countLabel(
-                cacheMisses.otherAffectedSessions,
-                "session",
-                "sessions",
-              )} · {money.format(otherCost)}
+              {countLabel(otherMisses, "miss", "misses")} across{" "}
+              {countLabel(cacheMisses.otherAffectedSessions, "session", "sessions")} ·{" "}
+              {money.format(otherCost)}
             </span>
           </div>
           <div
@@ -157,9 +155,7 @@ function CacheMissOverview({ metrics }: { metrics: TtlMissMetrics }) {
               <div className="cache-miss-cost-row" role="row" key={label}>
                 <span role="cell">{label}</span>
                 <span role="cell">{integer.format(category.misses)}</span>
-                <span role="cell">
-                  {integer.format(category.affectedSessions)}
-                </span>
+                <span role="cell">{integer.format(category.affectedSessions)}</span>
                 <span role="cell">{money.format(category.attributedCost)}</span>
               </div>
             ))}
@@ -194,20 +190,18 @@ export function TtlMissCard({
     setMetrics(undefined);
     onMetricsChange?.(undefined);
     setError(undefined);
-    getCacheMissOverview(range, harness).then((result) => {
-      if (active) {
-        setMetrics(result);
-        onMetricsChange?.(result);
-      }
-    }).catch((reason) => {
-      if (active) {
-        setError(
-          reason instanceof Error
-            ? reason.message
-            : "Unable to load cache miss metrics",
-        );
-      }
-    });
+    getCacheMissOverview(range, harness)
+      .then((result) => {
+        if (active) {
+          setMetrics(result);
+          onMetricsChange?.(result);
+        }
+      })
+      .catch((reason) => {
+        if (active) {
+          setError(reason instanceof Error ? reason.message : "Unable to load cache miss metrics");
+        }
+      });
     return () => {
       active = false;
     };
@@ -215,17 +209,11 @@ export function TtlMissCard({
 
   return (
     <section
-      className={`ttl-miss-card ${
-        view === "overview" ? "overview-view" : "cache-view"
-      }`}
+      className={`ttl-miss-card ${view === "overview" ? "overview-view" : "cache-view"}`}
       aria-label="Overview and cache misses"
     >
       <div className="ttl-analytics-toolbar">
-        <div
-          className="chart-tabs"
-          role="tablist"
-          aria-label="Overview and cache miss view"
-        >
+        <div className="chart-tabs" role="tablist" aria-label="Overview and cache miss view">
           <button
             type="button"
             role="tab"
@@ -259,15 +247,11 @@ export function TtlMissCard({
           ))}
         </div>
       </div>
-      {view === "overview" && (
-        <CompactOverview data={overview} error={overviewError} />
-      )}
+      {view === "overview" && <CompactOverview data={overview} error={overviewError} />}
       {view === "cache" && !metrics && !error && (
         <div className="ttl-miss-message">Analyzing cache misses...</div>
       )}
-      {view === "cache" && error && (
-        <div className="ttl-miss-message chart-error">{error}</div>
-      )}
+      {view === "cache" && error && <div className="ttl-miss-message chart-error">{error}</div>}
       {metrics && view === "cache" && <CacheMissOverview metrics={metrics} />}
     </section>
   );

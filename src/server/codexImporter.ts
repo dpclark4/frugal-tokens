@@ -3,10 +3,7 @@ import {
   discoverCodexSessions,
   normalizeCodexSession,
 } from "./codexRepository.ts";
-import {
-  linearConversationImportFromFile,
-  syncFileSessions,
-} from "./fileSessionImporter.ts";
+import { linearConversationImportFromFile, syncFileSessions } from "./fileSessionImporter.ts";
 import { SourceArtifactRepository } from "./sourceArtifactRepository.ts";
 import { ConversationWriteRepository } from "./conversationWriteRepository.ts";
 
@@ -33,26 +30,36 @@ export async function syncCodexSessions(
       metadata: (observation) => {
         const metadata = codexSourceArtifactMetadata(observation.text);
         return {
-          identities: metadata.sourceIdentity === undefined ? [] : [{
-            namespace: sourceIdentityNamespace,
-            value: metadata.sourceIdentity,
-          }],
-          lineage: metadata.parentSourceIdentity === undefined ? [] : [{
-            relationship: forkRelationship,
-            parentIdentityNamespace: sourceIdentityNamespace,
-            parentIdentityValue: metadata.parentSourceIdentity,
-            provenance: "explicit-source-metadata",
-          }],
+          identities:
+            metadata.sourceIdentity === undefined
+              ? []
+              : [
+                  {
+                    namespace: sourceIdentityNamespace,
+                    value: metadata.sourceIdentity,
+                  },
+                ],
+          lineage:
+            metadata.parentSourceIdentity === undefined
+              ? []
+              : [
+                  {
+                    relationship: forkRelationship,
+                    parentIdentityNamespace: sourceIdentityNamespace,
+                    parentIdentityValue: metadata.parentSourceIdentity,
+                    provenance: "explicit-source-metadata",
+                  },
+                ],
         };
       },
       project: ({ sourceID, artifacts }) => {
-        const sourceArtifactIDs = new Set(
-          artifacts.map(({ record }) => record.sourceArtifactID),
-        );
-        const root = artifacts.find(({ record }) =>
-          record.parentSourceArtifactID === undefined ||
-          !sourceArtifactIDs.has(record.parentSourceArtifactID)
-        ) ?? artifacts[0];
+        const sourceArtifactIDs = new Set(artifacts.map(({ record }) => record.sourceArtifactID));
+        const root =
+          artifacts.find(
+            ({ record }) =>
+              record.parentSourceArtifactID === undefined ||
+              !sourceArtifactIDs.has(record.parentSourceArtifactID),
+          ) ?? artifacts[0];
         conversations.replaceConversationFamily({
           sourceID,
           externalID: root.record.sourceIdentity ?? root.record.externalID,

@@ -120,10 +120,7 @@ test("limits context loss to reusable overlap", () => {
   smallerContext.tokens.processed = 50;
 
   const result = aggregatePerformance(
-    [
-      call("smaller", 1, start + 10, 0, 100),
-      smallerContext,
-    ],
+    [call("smaller", 1, start + 10, 0, 100), smallerContext],
     start,
     end,
   );
@@ -162,11 +159,7 @@ test("excludes zero-input calls from performance eligibility", () => {
   empty.tokens.uncachedInput = 0;
   empty.tokens.freshPrompt = 0;
   empty.tokens.processed = 0;
-  const result = aggregatePerformance(
-    [empty],
-    start,
-    new Date(2026, 2, 8, 23, 59).getTime(),
-  );
+  const result = aggregatePerformance([empty], start, new Date(2026, 2, 8, 23, 59).getTime());
 
   strictEqual(result.openai.sessions, 0);
   strictEqual(result.openai.turns, 0);

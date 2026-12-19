@@ -94,9 +94,7 @@ function InitialInputTooltip({
       </div>
       <div className="initial-input-tooltip-rows">
         {cohorts.map((cohort) => {
-          const harness = harnesses.find(({ value }) =>
-            value === cohort.harness
-          )!;
+          const harness = harnesses.find(({ value }) => value === cohort.harness)!;
           return (
             <div key={cohort.harness}>
               <span className="model-label">
@@ -107,17 +105,13 @@ function InitialInputTooltip({
               <strong>{compact.format(cohort.average)}</strong>
               <span>
                 {cohort.sessions}
-                {cohort.sessions < 5 && (
-                  <small title="Fewer than five sessions">low sample</small>
-                )}
+                {cohort.sessions < 5 && <small title="Fewer than five sessions">low sample</small>}
               </span>
             </div>
           );
         })}
       </div>
-      <p className="initial-input-tooltip-note">
-        First model-call input · includes cached input
-      </p>
+      <p className="initial-input-tooltip-note">First model-call input · includes cached input</p>
     </div>
   );
 }
@@ -139,23 +133,22 @@ export function InitialInputChart({
   const cohorts = usage.initialInputDays;
   const cohortsByDate = Map.groupBy(cohorts, (cohort) => cohort.date);
   const observedDates = [...cohortsByDate.keys()].sort();
-  const data: ChartRow[] = observedDates.length === 0
-    ? []
-    : datesBetween(observedDates[0], observedDates.at(-1)!).map((date) => {
-      const dateCohorts = cohortsByDate.get(date) ?? [];
-      const values: Record<string, number | null> = {};
-      for (const { value } of harnesses) values[lineKey(value)] = null;
-      for (const cohort of dateCohorts) {
-        values[lineKey(cohort.harness)] = cohort.median;
-      }
-      return { date, cohorts: dateCohorts, ...values };
-    });
+  const data: ChartRow[] =
+    observedDates.length === 0
+      ? []
+      : datesBetween(observedDates[0], observedDates.at(-1)!).map((date) => {
+          const dateCohorts = cohortsByDate.get(date) ?? [];
+          const values: Record<string, number | null> = {};
+          for (const { value } of harnesses) values[lineKey(value)] = null;
+          for (const cohort of dateCohorts) {
+            values[lineKey(cohort.harness)] = cohort.median;
+          }
+          return { date, cohorts: dateCohorts, ...values };
+        });
   const availableHarnesses = harnesses.filter(({ value }) =>
-    cohorts.some((cohort) => cohort.harness === value)
+    cohorts.some((cohort) => cohort.harness === value),
   );
-  const visibleHarnesses = availableHarnesses.filter(({ value }) =>
-    enabledHarnesses.has(value)
-  );
+  const visibleHarnesses = availableHarnesses.filter(({ value }) => enabledHarnesses.has(value));
 
   function toggleHarness(harness: Harness) {
     setEnabledHarnesses((current) => {
@@ -168,7 +161,7 @@ export function InitialInputChart({
   const gaps: Gap[] = [];
   for (const { value } of visibleHarnesses) {
     const observed = observedDates.filter((date) =>
-      cohortsByDate.get(date)?.some((cohort) => cohort.harness === value)
+      cohortsByDate.get(date)?.some((cohort) => cohort.harness === value),
     );
     for (let index = 1; index < observed.length; index++) {
       const previous = observed[index - 1];
@@ -178,9 +171,7 @@ export function InitialInputChart({
       const dataKey = `${lineKey(value)}-gap-${index}`;
       gaps.push({ dataKey });
       for (const row of data) {
-        row[dataKey] = row.date === previous || row.date === current
-          ? row[lineKey(value)]
-          : null;
+        row[dataKey] = row.date === previous || row.date === current ? row[lineKey(value)] : null;
       }
     }
   }
@@ -197,93 +188,78 @@ export function InitialInputChart({
           </p>
         </div>
       )}
-      <div
-        className={`usage-chart-body${bare ? " bare-initial-input-chart" : ""}`}
-      >
-        {data.length === 0
-          ? <div className="chart-message">No sessions in this range.</div>
-          : (
-            <ResponsiveContainer width="100%" height="100%">
-              <LineChart
-                data={data}
-                margin={{ top: 8, right: 24, left: 4, bottom: 0 }}
-              >
-                <CartesianGrid
-                  vertical={false}
-                  stroke="#dfdbd1"
-                  strokeDasharray="3 5"
+      <div className={`usage-chart-body${bare ? " bare-initial-input-chart" : ""}`}>
+        {data.length === 0 ? (
+          <div className="chart-message">No sessions in this range.</div>
+        ) : (
+          <ResponsiveContainer width="100%" height="100%">
+            <LineChart data={data} margin={{ top: 8, right: 24, left: 4, bottom: 0 }}>
+              <CartesianGrid vertical={false} stroke="#dfdbd1" strokeDasharray="3 5" />
+              <XAxis
+                dataKey="date"
+                tickFormatter={(value: string) => day.format(new Date(`${value}T00:00:00`))}
+                tickLine={false}
+                axisLine={false}
+                minTickGap={24}
+              />
+              <YAxis
+                domain={[0, "auto"]}
+                tickFormatter={(value: number) => compact.format(value)}
+                tickLine={false}
+                axisLine={false}
+                width={54}
+              />
+              <Tooltip
+                content={(props) => (
+                  <InitialInputTooltip
+                    active={props.active}
+                    payload={
+                      /* SAFETY: Recharts wraps rows from this chart data in tooltip payload entries. */
+                      props.payload as Array<{
+                        payload?: ChartRow;
+                      }>
+                    }
+                    enabledHarnesses={enabledHarnesses}
+                    label={label}
+                  />
+                )}
+              />
+              {visibleHarnesses.map(({ value, label, color }) => (
+                <Line
+                  key={lineKey(value)}
+                  dataKey={lineKey(value)}
+                  name={label}
+                  stroke={color}
+                  strokeWidth={2.5}
+                  dot={{ r: 2, strokeWidth: 0, fill: color }}
+                  activeDot={{ r: 4 }}
+                  connectNulls={false}
+                  isAnimationActive={false}
                 />
-                <XAxis
-                  dataKey="date"
-                  tickFormatter={(value: string) =>
-                    day.format(new Date(`${value}T00:00:00`))}
-                  tickLine={false}
-                  axisLine={false}
-                  minTickGap={24}
-                />
-                <YAxis
-                  domain={[0, "auto"]}
-                  tickFormatter={(value: number) => compact.format(value)}
-                  tickLine={false}
-                  axisLine={false}
-                  width={54}
-                />
-                <Tooltip
-                  content={(props) => (
-                    <InitialInputTooltip
-                      active={props.active}
-                      payload={
-                        /* SAFETY: Recharts wraps rows from this chart data in tooltip payload entries. */
-                        props.payload as Array<{
-                          payload?: ChartRow;
-                        }>
-                      }
-                      enabledHarnesses={enabledHarnesses}
-                      label={label}
-                    />
-                  )}
-                />
-                {visibleHarnesses.map(({ value, label, color }) => (
+              ))}
+              {gaps.map(({ dataKey }) => {
+                const harness = harnesses.find(({ value }) => dataKey.startsWith(lineKey(value)))!;
+                return (
                   <Line
-                    key={lineKey(value)}
-                    dataKey={lineKey(value)}
-                    name={label}
-                    stroke={color}
+                    key={dataKey}
+                    dataKey={dataKey}
+                    stroke={harness.color}
                     strokeWidth={2.5}
-                    dot={{ r: 2, strokeWidth: 0, fill: color }}
-                    activeDot={{ r: 4 }}
-                    connectNulls={false}
+                    strokeDasharray="2 4"
+                    strokeLinecap="round"
+                    dot={false}
+                    activeDot={false}
+                    connectNulls
                     isAnimationActive={false}
                   />
-                ))}
-                {gaps.map(({ dataKey }) => {
-                  const harness = harnesses.find(({ value }) =>
-                    dataKey.startsWith(lineKey(value))
-                  )!;
-                  return (
-                    <Line
-                      key={dataKey}
-                      dataKey={dataKey}
-                      stroke={harness.color}
-                      strokeWidth={2.5}
-                      strokeDasharray="2 4"
-                      strokeLinecap="round"
-                      dot={false}
-                      activeDot={false}
-                      connectNulls
-                      isAnimationActive={false}
-                    />
-                  );
-                })}
-              </LineChart>
-            </ResponsiveContainer>
-          )}
+                );
+              })}
+            </LineChart>
+          </ResponsiveContainer>
+        )}
       </div>
       {showLegend && availableHarnesses.length > 0 && (
-        <div
-          className="model-summary initial-input-legend"
-          aria-label="Harnesses"
-        >
+        <div className="model-summary initial-input-legend" aria-label="Harnesses">
           {availableHarnesses.map(({ value, label, color }) => {
             const enabled = enabledHarnesses.has(value);
             return (

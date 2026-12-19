@@ -32,9 +32,7 @@ function commandFromInput(input?: string) {
     // Truncated JSON and Codex's JavaScript wrapper are handled below.
   }
   if (command === undefined) {
-    const embedded = input.match(
-      /(?:["']?(?:command|cmd)["']?)\s*:\s*["']([^"']*)/i,
-    );
+    const embedded = input.match(/(?:["']?(?:command|cmd)["']?)\s*:\s*["']([^"']*)/i);
     command = embedded?.[1] ?? input;
   }
   const match = command.trim().match(/^(?:["']([^"']+)["']|([^\s;&|]+))/);
@@ -48,8 +46,7 @@ export function toolGroupName(
   expandTools: boolean,
 ) {
   const normalized = name.toLowerCase();
-  const expandable = normalized === "bash" ||
-    normalized.includes("exec_command");
+  const expandable = normalized === "bash" || normalized.includes("exec_command");
   if (!expandable) return name;
   const command = expandTools ? commandFromInput(inputPreview) : undefined;
   const baseName = normalized === "bash" ? "bash" : name;
@@ -99,17 +96,13 @@ export function aggregateToolCalls(
     group.count++;
     group.modelCallIDs.add(call.modelCallID);
     if (
-      call.startedAt !== undefined && call.completedAt !== undefined &&
+      call.startedAt !== undefined &&
+      call.completedAt !== undefined &&
       call.completedAt >= call.startedAt
-    ) group.toolRuntimes.push(call.completedAt - call.startedAt);
-    if (
-      call.modelCompletedAt !== undefined &&
-      call.modelCompletedAt >= call.modelStartedAt
-    ) {
-      group.modelRuntimes.set(
-        call.modelCallID,
-        call.modelCompletedAt - call.modelStartedAt,
-      );
+    )
+      group.toolRuntimes.push(call.completedAt - call.startedAt);
+    if (call.modelCompletedAt !== undefined && call.modelCompletedAt >= call.modelStartedAt) {
+      group.modelRuntimes.set(call.modelCallID, call.modelCompletedAt - call.modelStartedAt);
     }
     groups.set(name, group);
   }
@@ -118,13 +111,15 @@ export function aggregateToolCalls(
     startAt,
     endAt,
     expanded,
-    tools: [...groups.entries()].map(([tool, group]) => ({
-      tool,
-      count: group.count,
-      modelCalls: group.modelCallIDs.size,
-      callsPerModelCall: group.count / group.modelCallIDs.size,
-      toolRuntime: distribution(group.toolRuntimes),
-      modelRuntime: distribution([...group.modelRuntimes.values()]),
-    })).sort((a, b) => b.count - a.count || a.tool.localeCompare(b.tool)),
+    tools: [...groups.entries()]
+      .map(([tool, group]) => ({
+        tool,
+        count: group.count,
+        modelCalls: group.modelCallIDs.size,
+        callsPerModelCall: group.count / group.modelCallIDs.size,
+        toolRuntime: distribution(group.toolRuntimes),
+        modelRuntime: distribution([...group.modelRuntimes.values()]),
+      }))
+      .sort((a, b) => b.count - a.count || a.tool.localeCompare(b.tool)),
   };
 }

@@ -1,16 +1,6 @@
 import { Fragment, useEffect, useRef, useState } from "react";
-import {
-  ChevronDown,
-  ChevronRight,
-  Image,
-  RefreshCw,
-  Split,
-} from "lucide-react";
-import {
-  jsonObjectSchema,
-  jsonStringValue,
-  jsonValueSchema,
-} from "../shared/json.ts";
+import { ChevronDown, ChevronRight, Image, RefreshCw, Split } from "lucide-react";
+import { jsonObjectSchema, jsonStringValue, jsonValueSchema } from "../shared/json.ts";
 import type {
   CacheAssessment,
   CacheIssue,
@@ -77,26 +67,20 @@ function ImageInputIndicator({ count }: { count: number }) {
   if (count === 0) return null;
   const label = imageInputLabel(count);
   return (
-    <span
-      className="input-image-indicator"
-      role="img"
-      aria-label={label}
-      title={label}
-    >
+    <span className="input-image-indicator" role="img" aria-label={label} title={label}>
       <Image size={19} strokeWidth={1.75} aria-hidden="true" />
       {count > 1 && <small>{count}</small>}
     </span>
   );
 }
 
-function OutputMetric({
-  output,
-  reasoning,
-}: Pick<TokenUsage, "output" | "reasoning">) {
+function OutputMetric({ output, reasoning }: Pick<TokenUsage, "output" | "reasoning">) {
   const title = [
     `${integer.format(output)} visible output tokens`,
     reasoning > 0 ? `${integer.format(reasoning)} reasoning tokens` : undefined,
-  ].filter(Boolean).join(" · ");
+  ]
+    .filter(Boolean)
+    .join(" · ");
   return (
     <span className="metric-stack output-metric" title={title}>
       <span>
@@ -152,9 +136,7 @@ function ModelSummary({ models }: { models: string[] }) {
         <span
           className="model-overflow"
           title={others.map(displayModelName).join(", ")}
-          aria-label={`Other models: ${
-            others.map(displayModelName).join(", ")
-          }`}
+          aria-label={`Other models: ${others.map(displayModelName).join(", ")}`}
           tabIndex={0}
         >
           +{others.length}
@@ -164,18 +146,20 @@ function ModelSummary({ models }: { models: string[] }) {
   );
 }
 
-function SessionThinkingSummary(
-  { thinking, modelCalls }: Pick<SessionSummary, "thinking" | "modelCalls">,
-) {
+function SessionThinkingSummary({
+  thinking,
+  modelCalls,
+}: Pick<SessionSummary, "thinking" | "modelCalls">) {
   const latest = thinking?.latest ?? "unknown";
   const values = thinking?.values ?? [];
   const otherValues = values.filter((value) => value !== latest);
   const classified = thinking?.classifiedCalls ?? 0;
-  const title = classified === 0
-    ? "No requested thinking setting was exposed by the harness"
-    : `Latest: ${latest} · Used: ${
-      values.join(" → ")
-    } · ${classified} of ${modelCalls} calls classified`;
+  const title =
+    classified === 0
+      ? "No requested thinking setting was exposed by the harness"
+      : `Latest: ${latest} · Used: ${values.join(
+          " → ",
+        )} · ${classified} of ${modelCalls} calls classified`;
   return (
     <span className="session-thinking-summary" title={title}>
       <small>Thinking: {latest}</small>
@@ -193,9 +177,7 @@ function SessionThinkingSummary(
   );
 }
 
-function ThinkingLevel(
-  { setting }: { setting?: ModelCall["reasoningSetting"] },
-) {
+function ThinkingLevel({ setting }: { setting?: ModelCall["reasoningSetting"] }) {
   if (setting === undefined) return null;
   const source = setting.sourceFieldPath ?? setting.settingName;
   return (
@@ -221,11 +203,7 @@ function SessionInputMetric({
 }: {
   tokens: Pick<
     TokenUsage,
-    | "uncachedInput"
-    | "cacheRead"
-    | "cacheWrite"
-    | "cacheWrite5m"
-    | "cacheWrite1h"
+    "uncachedInput" | "cacheRead" | "cacheWrite" | "cacheWrite5m" | "cacheWrite1h"
   >;
   anthropic: boolean;
   label?: string;
@@ -243,28 +221,22 @@ function SessionInputMetric({
         <TokenValue value={totalInput} /> {label}
       </span>
       <small>
-        <TokenValue value={tokens.cacheRead} /> {anthropic ? "read" : "cached"}
-        {" "}
-        · <TokenValue value={tokens.uncachedInput} /> uncached
+        <TokenValue value={tokens.cacheRead} /> {anthropic ? "read" : "cached"} ·{" "}
+        <TokenValue value={tokens.uncachedInput} /> uncached
         {tokens.cacheWrite !== undefined && (
           <>
             · <TokenValue value={tokens.cacheWrite} /> written
           </>
         )}
       </small>
-      {showWriteTtl &&
-        (tokens.cacheWrite5m !== undefined ||
-          tokens.cacheWrite1h !== undefined) &&
-        (
-          <small>
-            writes: <TokenValue value={tokens.cacheWrite5m ?? 0} /> at 5m ·{" "}
-            <TokenValue value={tokens.cacheWrite1h ?? 0} /> at 1h
-          </small>
-        )}
+      {showWriteTtl && (tokens.cacheWrite5m !== undefined || tokens.cacheWrite1h !== undefined) && (
+        <small>
+          writes: <TokenValue value={tokens.cacheWrite5m ?? 0} /> at 5m ·{" "}
+          <TokenValue value={tokens.cacheWrite1h ?? 0} /> at 1h
+        </small>
+      )}
       <small className={reused === undefined ? "muted" : undefined}>
-        {reused === undefined
-          ? "Reuse unavailable"
-          : `${(reused * 100).toFixed(1)}% reused`}
+        {reused === undefined ? "Reuse unavailable" : `${(reused * 100).toFixed(1)}% reused`}
       </small>
     </span>
   );
@@ -278,15 +250,19 @@ const cacheAssessmentReasonLabels = {
 } as const;
 
 function isUnclassifiedMiss(assessment?: CacheAssessment) {
-  return (assessment?.status === "partial-hit" ||
-    assessment?.status === "full-miss") &&
-    assessment.cause === undefined && assessment.reason !== "model-change";
+  return (
+    (assessment?.status === "partial-hit" || assessment?.status === "full-miss") &&
+    assessment.cause === undefined &&
+    assessment.reason !== "model-change"
+  );
 }
 
 function isModelChangeMiss(assessment?: CacheAssessment) {
-  return (assessment?.status === "partial-hit" ||
-    assessment?.status === "full-miss") &&
-    assessment.cause === undefined && assessment.reason === "model-change";
+  return (
+    (assessment?.status === "partial-hit" || assessment?.status === "full-miss") &&
+    assessment.cause === undefined &&
+    assessment.reason === "model-change"
+  );
 }
 
 function isUnclassifiedIssue(issue: CacheIssue) {
@@ -302,40 +278,31 @@ function ModelChangeBadge({ count = 1 }: { count?: number }) {
   return (
     <span
       className="cache-issue-badge model-change-badge"
-      title={`${count} cache miss${
-        count === 1 ? "" : "es"
-      } after a provider or model change`}
+      title={`${count} cache miss${count === 1 ? "" : "es"} after a provider or model change`}
     >
       Model change
     </span>
   );
 }
 
-function CacheAssessmentBadge(
-  { assessment, title: providedTitle }: {
-    assessment?: CacheAssessment;
-    title?: string;
-  },
-) {
+function CacheAssessmentBadge({
+  assessment,
+  title: providedTitle,
+}: {
+  assessment?: CacheAssessment;
+  title?: string;
+}) {
   if (!assessment || !isUnclassifiedMiss(assessment)) return null;
-  const title = providedTitle ??
+  const title =
+    providedTitle ??
     (assessment.reason !== undefined
       ? cacheAssessmentReasonLabels[assessment.reason]
-      : assessment.retainedRatio === undefined ||
-          assessment.previousReusableTokens === undefined
-      ? "No comparable preceding call"
-      : `Retained ${(assessment.retainedRatio * 100).toFixed(1)}% · Read ${
-        integer.format(
-          Math.round(
-            assessment.retainedRatio * assessment.previousReusableTokens,
-          ),
-        )
-      } of ${
-        integer.format(assessment.previousReusableTokens)
-      } previously reusable tokens`);
-  const label = assessment.status === "full-miss"
-    ? "Full miss"
-    : "Partial miss";
+      : assessment.retainedRatio === undefined || assessment.previousReusableTokens === undefined
+        ? "No comparable preceding call"
+        : `Retained ${(assessment.retainedRatio * 100).toFixed(1)}% · Read ${integer.format(
+            Math.round(assessment.retainedRatio * assessment.previousReusableTokens),
+          )} of ${integer.format(assessment.previousReusableTokens)} previously reusable tokens`);
+  const label = assessment.status === "full-miss" ? "Full miss" : "Partial miss";
   return (
     <span
       className={`cache-assessment cache-issue-badge cache-assessment-${assessment.status}`}
@@ -379,9 +346,7 @@ function ThinkingChangeBadge({ count = 1 }: { count?: number }) {
   return (
     <span
       className="cache-issue-badge thinking-change-badge"
-      title={`${count} cache miss${
-        count === 1 ? "" : "es"
-      } after a thinking level change`}
+      title={`${count} cache miss${count === 1 ? "" : "es"} after a thinking level change`}
     >
       Thinking
     </span>
@@ -389,9 +354,7 @@ function ThinkingChangeBadge({ count = 1 }: { count?: number }) {
 }
 
 function cacheIssueLabel(issue: CacheIssue) {
-  return issue.scope
-    ? `${issue.scope}, turn ${issue.turn}`
-    : `Turn ${issue.turn}`;
+  return issue.scope ? `${issue.scope}, turn ${issue.turn}` : `Turn ${issue.turn}`;
 }
 
 function SessionCacheStatus({
@@ -404,62 +367,50 @@ function SessionCacheStatus({
   compactionCount?: number;
 }) {
   const full =
-    issues?.filter((issue) =>
-      issue.status === "full-miss" && isUnclassifiedIssue(issue)
-    ) ?? [];
+    issues?.filter((issue) => issue.status === "full-miss" && isUnclassifiedIssue(issue)) ?? [];
   const partial =
-    issues?.filter((issue) =>
-      issue.status === "partial-hit" && isUnclassifiedIssue(issue)
-    ) ?? [];
+    issues?.filter((issue) => issue.status === "partial-hit" && isUnclassifiedIssue(issue)) ?? [];
   const ttl = issues?.filter((issue) => issue.cause === "ttl") ?? [];
-  const thinkingChange =
-    issues?.filter((issue) => issue.cause === "thinking-change") ?? [];
+  const thinkingChange = issues?.filter((issue) => issue.cause === "thinking-change") ?? [];
   const modelChanges = issues?.filter(isModelChangeIssue) ?? [];
   if (
     !summary ||
-    (full.length === 0 && partial.length === 0 && ttl.length === 0 &&
-      thinkingChange.length === 0 && modelChanges.length === 0 &&
+    (full.length === 0 &&
+      partial.length === 0 &&
+      ttl.length === 0 &&
+      thinkingChange.length === 0 &&
+      modelChanges.length === 0 &&
       !compactionCount)
   ) {
     return null;
   }
   const title = [
-    full.length > 0
-      ? `Full miss turns:\n${full.map(cacheIssueLabel).join("\n")}`
-      : undefined,
+    full.length > 0 ? `Full miss turns:\n${full.map(cacheIssueLabel).join("\n")}` : undefined,
     partial.length > 0
       ? `Partial hit turns:\n${partial.map(cacheIssueLabel).join("\n")}`
       : undefined,
-    ttl.length > 0
-      ? `TTL miss turns:\n${ttl.map(cacheIssueLabel).join("\n")}`
-      : undefined,
+    ttl.length > 0 ? `TTL miss turns:\n${ttl.map(cacheIssueLabel).join("\n")}` : undefined,
     thinkingChange.length > 0
-      ? `Thinking-change miss turns:\n${
-        thinkingChange.map(cacheIssueLabel).join("\n")
-      }`
+      ? `Thinking-change miss turns:\n${thinkingChange.map(cacheIssueLabel).join("\n")}`
       : undefined,
     modelChanges.length > 0
-      ? `Model-change miss turns:\n${
-        modelChanges.map(cacheIssueLabel).join("\n")
-      }`
+      ? `Model-change miss turns:\n${modelChanges.map(cacheIssueLabel).join("\n")}`
       : undefined,
     `Call totals: ${cacheSummaryTitle(summary)}`,
-  ].filter(Boolean).join("\n\n");
+  ]
+    .filter(Boolean)
+    .join("\n\n");
   return (
     <span className="cache-issue-counts" title={title}>
       {full.length > 0 && (
         <>
-          <span className="cache-issue-badge session-cache-full">
-            Full miss
-          </span>
+          <span className="cache-issue-badge session-cache-full">Full miss</span>
           <span className="session-cache-count">x{full.length}</span>
         </>
       )}
       {partial.length > 0 && (
         <>
-          <span className="cache-issue-badge session-cache-partial">
-            Partial miss
-          </span>
+          <span className="cache-issue-badge session-cache-partial">Partial miss</span>
           <span className="session-cache-count">x{partial.length}</span>
         </>
       )}
@@ -499,62 +450,55 @@ function TurnCacheStatus({
   subagents?: SessionDetail[];
 }) {
   const calls = [...turn.calls, ...callsFromSessionTrees(subagents)];
-  const full = calls.filter((call) =>
-    call.cacheAssessment?.status === "full-miss" &&
-    isUnclassifiedMiss(call.cacheAssessment)
+  const full = calls.filter(
+    (call) =>
+      call.cacheAssessment?.status === "full-miss" && isUnclassifiedMiss(call.cacheAssessment),
   );
-  const partial = calls.filter((call) =>
-    call.cacheAssessment?.status === "partial-hit" &&
-    isUnclassifiedMiss(call.cacheAssessment)
+  const partial = calls.filter(
+    (call) =>
+      call.cacheAssessment?.status === "partial-hit" && isUnclassifiedMiss(call.cacheAssessment),
   );
   const ttl = calls.filter((call) => call.cacheAssessment?.cause === "ttl");
-  const thinkingChange = calls.filter((call) =>
-    call.cacheAssessment?.cause === "thinking-change"
-  );
-  const modelChanges = calls.filter((call) =>
-    isModelChangeMiss(call.cacheAssessment)
-  );
+  const thinkingChange = calls.filter((call) => call.cacheAssessment?.cause === "thinking-change");
+  const modelChanges = calls.filter((call) => isModelChangeMiss(call.cacheAssessment));
   const compactions = calls.reduce(
     (total, call) =>
       total +
-      (call.contextEventsBefore ?? []).filter((event) =>
-        event.type === "compaction"
-      ).length,
+      (call.contextEventsBefore ?? []).filter((event) => event.type === "compaction").length,
     0,
   );
   const title = [
     full.length > 0
-      ? `Full miss calls: ${
-        full.map((call) => `#${call.callWithinTurn}`).join(", ")
-      }`
+      ? `Full miss calls: ${full.map((call) => `#${call.callWithinTurn}`).join(", ")}`
       : undefined,
     partial.length > 0
-      ? `Partial hit calls: ${
-        partial.map((call) => `#${call.callWithinTurn}`).join(", ")
-      }`
+      ? `Partial hit calls: ${partial.map((call) => `#${call.callWithinTurn}`).join(", ")}`
       : undefined,
     ttl.length > 0
-      ? `TTL miss calls: ${
-        ttl.map((call) => `#${call.callWithinTurn}`).join(", ")
-      }`
+      ? `TTL miss calls: ${ttl.map((call) => `#${call.callWithinTurn}`).join(", ")}`
       : undefined,
     thinkingChange.length > 0
-      ? `Thinking-change miss calls: ${
-        thinkingChange.map((call) => `#${call.callWithinTurn}`).join(", ")
-      }`
+      ? `Thinking-change miss calls: ${thinkingChange
+          .map((call) => `#${call.callWithinTurn}`)
+          .join(", ")}`
       : undefined,
     modelChanges.length > 0
-      ? `Model-change miss calls: ${
-        modelChanges.map((call) => `#${call.callWithinTurn}`).join(", ")
-      }`
+      ? `Model-change miss calls: ${modelChanges
+          .map((call) => `#${call.callWithinTurn}`)
+          .join(", ")}`
       : undefined,
     turn.cacheSummary === undefined
       ? undefined
       : `Call totals: ${cacheSummaryTitle(turn.cacheSummary)}`,
-  ].filter(Boolean).join("\n");
+  ]
+    .filter(Boolean)
+    .join("\n");
   if (
-    full.length === 0 && partial.length === 0 && ttl.length === 0 &&
-    thinkingChange.length === 0 && modelChanges.length === 0 &&
+    full.length === 0 &&
+    partial.length === 0 &&
+    ttl.length === 0 &&
+    thinkingChange.length === 0 &&
+    modelChanges.length === 0 &&
     compactions === 0
   ) {
     return null;
@@ -562,16 +506,10 @@ function TurnCacheStatus({
   return (
     <span className="cache-issue-group">
       {full.length > 0 && (
-        <CacheAssessmentBadge
-          assessment={full[0].cacheAssessment}
-          title={title}
-        />
+        <CacheAssessmentBadge assessment={full[0].cacheAssessment} title={title} />
       )}
       {partial.length > 0 && (
-        <CacheAssessmentBadge
-          assessment={partial[0].cacheAssessment}
-          title={title}
-        />
+        <CacheAssessmentBadge assessment={partial[0].cacheAssessment} title={title} />
       )}
       <TtlMissBadge count={ttl.length} />
       <ThinkingChangeBadge count={thinkingChange.length} />
@@ -621,7 +559,7 @@ function sessionSpan(
   if (!session.turns || session.turns.length === 0) return undefined;
   const starts = session.turns.map((turn) => turn.startedAt);
   const ends = session.turns.flatMap((turn) =>
-    turn.calls.map((call) => call.completedAt ?? call.startedAt)
+    turn.calls.map((call) => call.completedAt ?? call.startedAt),
   );
   const start = Math.min(...starts);
   const end = ends.length > 0 ? Math.max(...ends) : session.updatedAt;
@@ -669,9 +607,7 @@ function turnMetrics(calls: ModelCall[]) {
       hasReported = true;
     }
     computedCosts.push(call.computedCost);
-    start = start === undefined
-      ? call.startedAt
-      : Math.min(start, call.startedAt);
+    start = start === undefined ? call.startedAt : Math.min(start, call.startedAt);
     const callEnd = call.completedAt ?? call.startedAt;
     end = end === undefined ? callEnd : Math.max(end, callEnd);
   }
@@ -697,9 +633,9 @@ function sessionTree(session: SessionDetail): SessionDetail[] {
 }
 
 function callsFromSessionTrees(sessions: SessionDetail[]) {
-  return sessions.flatMap(sessionTree).flatMap((session) =>
-    session.turns.flatMap((turn) => turn.calls)
-  );
+  return sessions
+    .flatMap(sessionTree)
+    .flatMap((session) => session.turns.flatMap((turn) => turn.calls));
 }
 
 function aggregateSessionTrees(sessions: SessionDetail[]) {
@@ -709,30 +645,12 @@ function aggregateSessionTrees(sessions: SessionDetail[]) {
   return {
     userTurns: tree.reduce((total, session) => total + session.userTurns, 0),
     modelCalls: tree.reduce((total, session) => total + session.modelCalls, 0),
-    uncachedInput: tree.reduce(
-      (total, session) => total + session.tokens.uncachedInput,
-      0,
-    ),
-    cacheRead: tree.reduce(
-      (total, session) => total + session.tokens.cacheRead,
-      0,
-    ),
-    cacheWrite: tree.reduce(
-      (total, session) => total + (session.tokens.cacheWrite ?? 0),
-      0,
-    ),
-    output: tree.reduce(
-      (total, session) => total + session.tokens.output,
-      0,
-    ),
-    reasoning: tree.reduce(
-      (total, session) => total + session.tokens.reasoning,
-      0,
-    ),
-    processed: tree.reduce(
-      (total, session) => total + session.tokens.processed,
-      0,
-    ),
+    uncachedInput: tree.reduce((total, session) => total + session.tokens.uncachedInput, 0),
+    cacheRead: tree.reduce((total, session) => total + session.tokens.cacheRead, 0),
+    cacheWrite: tree.reduce((total, session) => total + (session.tokens.cacheWrite ?? 0), 0),
+    output: tree.reduce((total, session) => total + session.tokens.output, 0),
+    reasoning: tree.reduce((total, session) => total + session.tokens.reasoning, 0),
+    processed: tree.reduce((total, session) => total + session.tokens.processed, 0),
     computedCost: computed.cost,
     reportedCost: reportedCosts.every((cost) => cost !== undefined)
       ? reportedCosts.reduce((total, cost) => total + cost!, 0)
@@ -795,35 +713,30 @@ function SubagentSummary({
   const nested = aggregateSessionTrees(session.subagents);
   const calls = session.turns.flatMap((turn) => turn.calls);
   const cacheCalls = callsFromSessionTrees([session]);
-  const fullMisses = cacheCalls.filter((call) =>
-    call.cacheAssessment?.status === "full-miss" &&
-    isUnclassifiedMiss(call.cacheAssessment)
+  const fullMisses = cacheCalls.filter(
+    (call) =>
+      call.cacheAssessment?.status === "full-miss" && isUnclassifiedMiss(call.cacheAssessment),
   );
-  const partialMisses = cacheCalls.filter((call) =>
-    call.cacheAssessment?.status === "partial-hit" &&
-    isUnclassifiedMiss(call.cacheAssessment)
+  const partialMisses = cacheCalls.filter(
+    (call) =>
+      call.cacheAssessment?.status === "partial-hit" && isUnclassifiedMiss(call.cacheAssessment),
   );
-  const ttlMisses = cacheCalls.filter((call) =>
-    call.cacheAssessment?.cause === "ttl"
+  const ttlMisses = cacheCalls.filter((call) => call.cacheAssessment?.cause === "ttl");
+  const thinkingChangeMisses = cacheCalls.filter(
+    (call) => call.cacheAssessment?.cause === "thinking-change",
   );
-  const thinkingChangeMisses = cacheCalls.filter((call) =>
-    call.cacheAssessment?.cause === "thinking-change"
-  );
-  const modelChanges = cacheCalls.filter((call) =>
-    isModelChangeMiss(call.cacheAssessment)
-  );
+  const modelChanges = cacheCalls.filter((call) => isModelChangeMiss(call.cacheAssessment));
   const compactions = cacheCalls.reduce(
     (total, call) =>
       total +
-      (call.contextEventsBefore ?? []).filter((event) =>
-        event.type === "compaction"
-      ).length,
+      (call.contextEventsBefore ?? []).filter((event) => event.type === "compaction").length,
     0,
   );
   const context = contextRange(calls);
-  const elapsed = total.start === undefined || total.end === undefined
-    ? undefined
-    : turnDuration(total.start, total.end);
+  const elapsed =
+    total.start === undefined || total.end === undefined
+      ? undefined
+      : turnDuration(total.start, total.end);
   const hasDescendants = session.subagents.length > 0;
   return (
     <div className={`trace-subagent-summary${expanded ? " is-expanded" : ""}`}>
@@ -849,9 +762,7 @@ function SubagentSummary({
                 aria-expanded={expanded}
                 onClick={onToggle}
               >
-                <span className="subagent-summary-marker">
-                  {expanded ? "▾" : "▸"}
-                </span>
+                <span className="subagent-summary-marker">{expanded ? "▾" : "▸"}</span>
                 <span className="subagent-summary-body">
                   <strong>Subagent session</strong>
                   <small>Agent · {session.agent ?? "default"}</small>
@@ -876,12 +787,11 @@ function SubagentSummary({
                 <span title={session.title}>{session.title}</span>
                 <small>
                   {launcher ? `Launched by ${launcher.name} · ` : ""}
-                  {total.userTurns} turn{total.userTurns === 1 ? "" : "s"} ·
-                  {" "}
+                  {total.userTurns} turn{total.userTurns === 1 ? "" : "s"} ·{" "}
                   {hasDescendants
                     ? `${session.modelCalls} direct calls · ${session.subagents.length} nested subagent${
-                      session.subagents.length === 1 ? "" : "s"
-                    }`
+                        session.subagents.length === 1 ? "" : "s"
+                      }`
                     : `${total.modelCalls} calls`}
                 </small>
               </span>
@@ -891,15 +801,15 @@ function SubagentSummary({
                 value={context.latest?.size}
                 secondary={context.first?.size}
                 secondaryLabel="start"
-                title={context.latest && context.first && context.peak
-                  ? `First request: ${
-                    integer.format(context.first.size)
-                  } tokens · Last request: ${
-                    integer.format(context.latest.size)
-                  } tokens · Peak request: ${
-                    integer.format(context.peak.size)
-                  } tokens`
-                  : undefined}
+                title={
+                  context.latest && context.first && context.peak
+                    ? `First request: ${integer.format(
+                        context.first.size,
+                      )} tokens · Last request: ${integer.format(
+                        context.latest.size,
+                      )} tokens · Peak request: ${integer.format(context.peak.size)} tokens`
+                    : undefined
+                }
               />
             </td>
             <td className="subagent-summary-input">
@@ -910,26 +820,25 @@ function SubagentSummary({
                   cacheWrite: total.cacheWrite,
                 }}
                 anthropic={session.providers.some((provider) =>
-                  provider.toLowerCase().includes("anthropic")
+                  provider.toLowerCase().includes("anthropic"),
                 )}
                 label="total input"
               />
             </td>
             <td aria-hidden="true" />
             <td className="subagent-summary-cache">
-              {(fullMisses.length > 0 || partialMisses.length > 0 ||
-                ttlMisses.length > 0 || thinkingChangeMisses.length > 0 ||
-                modelChanges.length > 0 || compactions > 0) && (
+              {(fullMisses.length > 0 ||
+                partialMisses.length > 0 ||
+                ttlMisses.length > 0 ||
+                thinkingChangeMisses.length > 0 ||
+                modelChanges.length > 0 ||
+                compactions > 0) && (
                 <span className="cache-issue-group">
                   {fullMisses.length > 0 && (
-                    <CacheAssessmentBadge
-                      assessment={fullMisses[0].cacheAssessment}
-                    />
+                    <CacheAssessmentBadge assessment={fullMisses[0].cacheAssessment} />
                   )}
                   {partialMisses.length > 0 && (
-                    <CacheAssessmentBadge
-                      assessment={partialMisses[0].cacheAssessment}
-                    />
+                    <CacheAssessmentBadge assessment={partialMisses[0].cacheAssessment} />
                   )}
                   <TtlMissBadge count={ttlMisses.length} />
                   <ThinkingChangeBadge count={thinkingChangeMisses.length} />
@@ -980,26 +889,25 @@ function CostCell({
   const primary = usesReportedFallback
     ? turnDollars.format(reported)
     : computed === undefined
-    ? "-"
-    : (session ? sessionDollars : turn ? turnDollars : dollars).format(
-      computed,
-    );
-  const reportedLabel = reported === undefined
-    ? "Reported cost: n/a"
-    : `Reported cost: ${dollars.format(reported)}`;
-  const computedLabel = computed === undefined
-    ? "Calculated cost: n/a"
-    : `Calculated cost: ${dollars.format(computed)}`;
-  const costBreakdown = direct === undefined
-    ? computedLabel
-    : `Calculated total: ${formattedCost(computed)} · Direct: ${
-      formattedCost(direct)
-    } · Subagents: ${formattedCost(subagents)}`;
+      ? "-"
+      : (session ? sessionDollars : turn ? turnDollars : dollars).format(computed);
+  const reportedLabel =
+    reported === undefined ? "Reported cost: n/a" : `Reported cost: ${dollars.format(reported)}`;
+  const computedLabel =
+    computed === undefined
+      ? "Calculated cost: n/a"
+      : `Calculated cost: ${dollars.format(computed)}`;
+  const costBreakdown =
+    direct === undefined
+      ? computedLabel
+      : `Calculated total: ${formattedCost(computed)} · Direct: ${formattedCost(
+          direct,
+        )} · Subagents: ${formattedCost(subagents)}`;
   const title = usesReportedFallback
     ? `Missing computed cost · ${reportedLabel}`
     : mismatch
-    ? `${costBreakdown} · ${reportedLabel} (mismatch)`
-    : `${costBreakdown} · ${reportedLabel}`;
+      ? `${costBreakdown} · ${reportedLabel} (mismatch)`
+      : `${costBreakdown} · ${reportedLabel}`;
 
   return (
     <span
@@ -1009,17 +917,17 @@ function CostCell({
       title={mismatch || usesReportedFallback ? undefined : title}
     >
       <CostWarning reported={reported} computed={computed} />
-      {subagents !== undefined && !usesReportedFallback
-        ? (
-          <SubagentCostBreakdown
-            total={computed}
-            subagents={subagents}
-            format={session ? formattedSessionCost : formattedTurnCost}
-          />
-        )
-        : session
-        ? <strong>{primary}</strong>
-        : <span>{primary}</span>}
+      {subagents !== undefined && !usesReportedFallback ? (
+        <SubagentCostBreakdown
+          total={computed}
+          subagents={subagents}
+          format={session ? formattedSessionCost : formattedTurnCost}
+        />
+      ) : session ? (
+        <strong>{primary}</strong>
+      ) : (
+        <span>{primary}</span>
+      )}
     </span>
   );
 }
@@ -1056,23 +964,19 @@ function SessionMissFilterControl({
   const menuRef = useRef<HTMLDivElement>(null);
   const noFilter = selected === undefined;
   const selectedFilters = selected ?? [];
-  const allSelected =
-    selectedFilters.length === sessionMissFilterOptions.length;
+  const allSelected = selectedFilters.length === sessionMissFilterOptions.length;
   const label = noFilter
     ? "No filter"
     : allSelected
-    ? "All"
-    : selectedFilters.length === 0
-    ? "None"
-    : `${selectedFilters.length} selected`;
+      ? "All"
+      : selectedFilters.length === 0
+        ? "None"
+        : `${selectedFilters.length} selected`;
 
   useEffect(() => {
     if (!open) return;
     function closeOnOutsideClick(event: PointerEvent) {
-      if (
-        event.target instanceof Node &&
-        !menuRef.current?.contains(event.target)
-      ) {
+      if (event.target instanceof Node && !menuRef.current?.contains(event.target)) {
         setOpen(false);
       }
     }
@@ -1112,17 +1016,9 @@ function SessionMissFilterControl({
         <ChevronDown size={13} aria-hidden="true" />
       </button>
       {open && (
-        <div
-          className="session-filter-menu"
-          role="dialog"
-          aria-label="Session miss filters"
-        >
+        <div className="session-filter-menu" role="dialog" aria-label="Session miss filters">
           <label className="session-filter-option">
-            <input
-              type="checkbox"
-              checked={noFilter}
-              onChange={() => onChange(undefined)}
-            />
+            <input type="checkbox" checked={noFilter} onChange={() => onChange(undefined)} />
             <span>No filter</span>
           </label>
           <div className="session-filter-divider" role="separator" />
@@ -1143,11 +1039,10 @@ function SessionMissFilterControl({
 }
 
 function activitySummary(call: ModelCall) {
-  const imageLabel = call.activity.images === undefined
-    ? ""
-    : `${call.activity.images} image${
-      call.activity.images === 1 ? "" : "s"
-    } + `;
+  const imageLabel =
+    call.activity.images === undefined
+      ? ""
+      : `${call.activity.images} image${call.activity.images === 1 ? "" : "s"} + `;
   const names = [...new Set(call.activity.tools.map((tool) => tool.name))];
   if (call.activity.tools.length > 0) {
     return `${imageLabel}${call.activity.tools.length} ${
@@ -1173,9 +1068,7 @@ function toolMechanics(call: ModelCall) {
 function exceptionalFinishReason(reason?: string) {
   if (!reason) return undefined;
   const normalized = normalizedFinishReason(reason);
-  return ["stop", "endturn", "tooluse", "toolcalls"].includes(normalized)
-    ? undefined
-    : reason;
+  return ["stop", "endturn", "tooluse", "toolcalls"].includes(normalized) ? undefined : reason;
 }
 
 function normalizedFinishReason(reason: string) {
@@ -1184,15 +1077,11 @@ function normalizedFinishReason(reason: string) {
 
 function terminalResponseCall(calls: ModelCall[]) {
   const call = calls.at(-1);
-  if (
-    !call?.activity.hasText || call.activity.tools.length > 0 ||
-    !call.responsePreview
-  ) return undefined;
+  if (!call?.activity.hasText || call.activity.tools.length > 0 || !call.responsePreview)
+    return undefined;
   const reason = call.activity.finishReason;
-  if (
-    reason !== undefined &&
-    !["stop", "endturn"].includes(normalizedFinishReason(reason))
-  ) return undefined;
+  if (reason !== undefined && !["stop", "endturn"].includes(normalizedFinishReason(reason)))
+    return undefined;
   return call;
 }
 
@@ -1204,18 +1093,16 @@ function toolTargetPreview(value?: string) {
     if (direct !== undefined) return direct;
     const object = jsonObjectSchema.safeParse(parsed);
     if (object.success) {
-      for (
-        const key of [
-          "description",
-          "prompt",
-          "task",
-          "command",
-          "filePath",
-          "path",
-          "pattern",
-          "query",
-        ]
-      ) {
+      for (const key of [
+        "description",
+        "prompt",
+        "task",
+        "command",
+        "filePath",
+        "path",
+        "pattern",
+        "query",
+      ]) {
         const candidate = jsonStringValue(object.data[key]);
         if (candidate !== undefined) return candidate;
       }
@@ -1232,20 +1119,16 @@ function CallInputMetric({ call }: { call: ModelCall }) {
   const reused = cacheHitRate(call.tokens);
   const parts = anthropic
     ? [
-      call.tokens.cacheRead > 0
-        ? `${compact.format(call.tokens.cacheRead)} read`
-        : undefined,
-      `${compact.format(call.tokens.uncachedInput)} uncached`,
-      call.tokens.cacheWrite !== undefined
-        ? `${compact.format(call.tokens.cacheWrite)} written`
-        : undefined,
-    ]
+        call.tokens.cacheRead > 0 ? `${compact.format(call.tokens.cacheRead)} read` : undefined,
+        `${compact.format(call.tokens.uncachedInput)} uncached`,
+        call.tokens.cacheWrite !== undefined
+          ? `${compact.format(call.tokens.cacheWrite)} written`
+          : undefined,
+      ]
     : [
-      call.tokens.cacheRead > 0
-        ? `${compact.format(call.tokens.cacheRead)} cached`
-        : undefined,
-      `${compact.format(call.tokens.uncachedInput)} uncached`,
-    ];
+        call.tokens.cacheRead > 0 ? `${compact.format(call.tokens.cacheRead)} cached` : undefined,
+        `${compact.format(call.tokens.uncachedInput)} uncached`,
+      ];
   return (
     <span
       className="metric-stack session-input-metric call-input-metric"
@@ -1255,16 +1138,13 @@ function CallInputMetric({ call }: { call: ModelCall }) {
         <TokenValue value={total} /> total input
       </span>
       <small>{parts.filter(Boolean).join(" · ")}</small>
-      {call.tokens.cacheWrite5m !== undefined &&
-        call.tokens.cacheWrite1h !== undefined && (
+      {call.tokens.cacheWrite5m !== undefined && call.tokens.cacheWrite1h !== undefined && (
         <small>
           writes: {compact.format(call.tokens.cacheWrite5m)} at 5m ·{"  "}
           {compact.format(call.tokens.cacheWrite1h)} at 1h
         </small>
       )}
-      {reused !== undefined && (
-        <small>{(reused * 100).toFixed(1)}% reused</small>
-      )}
+      {reused !== undefined && <small>{(reused * 100).toFixed(1)}% reused</small>}
     </span>
   );
 }
@@ -1273,33 +1153,31 @@ function TurnInputSummary({ inputs }: { inputs?: TurnInput[] }) {
   const [expanded, setExpanded] = useState(false);
   if (inputs === undefined || inputs.length === 0) return null;
   const textInputs = inputs.filter((input) => input.kind === "text");
-  const textPreview = textInputs.map((input) => input.preview).filter(
-    (preview): preview is string => preview !== undefined && preview.length > 0,
-  ).join("\n");
+  const textPreview = textInputs
+    .map((input) => input.preview)
+    .filter((preview): preview is string => preview !== undefined && preview.length > 0)
+    .join("\n");
   const textLength = textInputs.reduce(
-    (total, input) =>
-      total + (input.originalLength ?? input.preview?.length ?? 0),
+    (total, input) => total + (input.originalLength ?? input.preview?.length ?? 0),
     0,
   );
   const imageCount = inputs.filter((input) => input.kind === "image").length;
-  const otherCount =
-    inputs.filter((input) => input.kind !== "text" && input.kind !== "image")
-      .length;
+  const otherCount = inputs.filter(
+    (input) => input.kind !== "text" && input.kind !== "image",
+  ).length;
   const truncated = inputs.some((input) => input.truncated);
   const canExpand = textPreview.length > 320 || truncated;
   const previewClassName = [
     "turn-input-preview",
     textPreview ? undefined : "turn-input-placeholder",
     expanded ? "turn-input-preview-expanded" : undefined,
-  ].filter(Boolean).join(" ");
+  ]
+    .filter(Boolean)
+    .join(" ");
   const meta = [
     textInputs.length > 0 ? `${integer.format(textLength)} chars` : undefined,
-    imageCount > 0
-      ? `${imageCount} image${imageCount === 1 ? "" : "s"}`
-      : undefined,
-    otherCount > 0
-      ? `${otherCount} attachment${otherCount === 1 ? "" : "s"}`
-      : undefined,
+    imageCount > 0 ? `${imageCount} image${imageCount === 1 ? "" : "s"}` : undefined,
+    otherCount > 0 ? `${otherCount} attachment${otherCount === 1 ? "" : "s"}` : undefined,
     truncated ? "preview truncated" : undefined,
   ].filter(Boolean);
 
@@ -1307,13 +1185,9 @@ function TurnInputSummary({ inputs }: { inputs?: TurnInput[] }) {
     <div className="turn-input-summary" aria-label="User prompt">
       <div className="turn-input-heading">
         <span className="turn-input-label">User prompt</span>
-        {meta.length > 0 && (
-          <span className="turn-input-meta">{meta.join(" · ")}</span>
-        )}
+        {meta.length > 0 && <span className="turn-input-meta">{meta.join(" · ")}</span>}
       </div>
-      <div className={previewClassName}>
-        {textPreview || "Non-text input"}
-      </div>
+      <div className={previewClassName}>{textPreview || "Non-text input"}</div>
       {canExpand && (
         <button
           type="button"
@@ -1338,7 +1212,9 @@ function AssistantResponse({ call }: { call: ModelCall }) {
       ? `${integer.format(call.responseOriginalLength)} chars`
       : undefined,
     call.responseTruncated ? "preview truncated" : undefined,
-  ].filter(Boolean).join(" · ");
+  ]
+    .filter(Boolean)
+    .join(" · ");
 
   return (
     <section className="assistant-response" aria-label="Assistant response">
@@ -1358,8 +1234,7 @@ function AssistantResponse({ call }: { call: ModelCall }) {
           type="button"
           className="assistant-response-toggle"
           aria-expanded={expanded}
-          onClick={() =>
-            setExpanded((current) => !current)}
+          onClick={() => setExpanded((current) => !current)}
         >
           {expanded ? "Show less" : "Show more"}
         </button>
@@ -1373,9 +1248,7 @@ function callSubagents(call: ModelCall, session: SessionDetail) {
   const children: SessionDetail[] = [];
   for (const tool of call.activity.tools) {
     if (!tool.childSessionID || seen.has(tool.childSessionID)) continue;
-    const child = session.subagents.find((subagent) =>
-      subagent.id === tool.childSessionID
-    );
+    const child = session.subagents.find((subagent) => subagent.id === tool.childSessionID);
     if (!child) continue;
     seen.add(child.id);
     children.push(child);
@@ -1383,10 +1256,7 @@ function callSubagents(call: ModelCall, session: SessionDetail) {
   return children;
 }
 
-function turnSubagents(
-  turn: SessionDetail["turns"][number],
-  session: SessionDetail,
-) {
+function turnSubagents(turn: SessionDetail["turns"][number], session: SessionDetail) {
   const seen = new Set<string>();
   const children: SessionDetail[] = [];
   for (const call of turn.calls) {
@@ -1458,28 +1328,30 @@ function CallTable({
             const callContext = contextSize(call.tokens);
             const subagents = callSubagents(call, session);
             const cacheCalls = [call, ...callsFromSessionTrees(subagents)];
-            const fullMisses = cacheCalls.filter((relatedCall) =>
-              relatedCall.cacheAssessment?.status === "full-miss" &&
-              isUnclassifiedMiss(relatedCall.cacheAssessment)
+            const fullMisses = cacheCalls.filter(
+              (relatedCall) =>
+                relatedCall.cacheAssessment?.status === "full-miss" &&
+                isUnclassifiedMiss(relatedCall.cacheAssessment),
             );
-            const partialMisses = cacheCalls.filter((relatedCall) =>
-              relatedCall.cacheAssessment?.status === "partial-hit" &&
-              isUnclassifiedMiss(relatedCall.cacheAssessment)
+            const partialMisses = cacheCalls.filter(
+              (relatedCall) =>
+                relatedCall.cacheAssessment?.status === "partial-hit" &&
+                isUnclassifiedMiss(relatedCall.cacheAssessment),
             );
-            const ttlMisses = cacheCalls.filter((relatedCall) =>
-              relatedCall.cacheAssessment?.cause === "ttl"
+            const ttlMisses = cacheCalls.filter(
+              (relatedCall) => relatedCall.cacheAssessment?.cause === "ttl",
             );
-            const thinkingChangeMisses = cacheCalls.filter((relatedCall) =>
-              relatedCall.cacheAssessment?.cause === "thinking-change"
+            const thinkingChangeMisses = cacheCalls.filter(
+              (relatedCall) => relatedCall.cacheAssessment?.cause === "thinking-change",
             );
             const modelChanges = cacheCalls.filter((relatedCall) =>
-              isModelChangeMiss(relatedCall.cacheAssessment)
+              isModelChangeMiss(relatedCall.cacheAssessment),
             );
             const compactions = cacheCalls.reduce(
               (total, relatedCall) =>
                 total +
-                (relatedCall.contextEventsBefore ?? []).filter((event) =>
-                  event.type === "compaction"
+                (relatedCall.contextEventsBefore ?? []).filter(
+                  (event) => event.type === "compaction",
                 ).length,
               0,
             );
@@ -1491,27 +1363,23 @@ function CallTable({
             ]);
             const inclusiveComputedCost = inclusiveComputed.cost;
             const inclusiveReportedCost = hasSubagents
-              ? call.reportedCost !== undefined &&
-                  subagentTotals.reportedCost !== undefined
+              ? call.reportedCost !== undefined && subagentTotals.reportedCost !== undefined
                 ? call.reportedCost + subagentTotals.reportedCost
                 : undefined
               : call.reportedCost;
             const mechanics = toolMechanics(call);
-            const finishWarning = exceptionalFinishReason(
-              call.activity.finishReason,
-            );
-            const hasDetails = call.activity.tools.length > 0 ||
-              subagents.length > 0 || finishWarning !== undefined;
-            const previewTool = call.activity.tools.find((tool) =>
-              tool.inputPreview !== undefined
-            );
+            const finishWarning = exceptionalFinishReason(call.activity.finishReason);
+            const hasDetails =
+              call.activity.tools.length > 0 || subagents.length > 0 || finishWarning !== undefined;
+            const previewTool = call.activity.tools.find((tool) => tool.inputPreview !== undefined);
             const target = toolTargetPreview(previewTool?.inputPreview);
-            const outcome = call.id === responseCallID
-              ? "Assistant response"
-              : call.preview ??
-                (previewTool && target
-                  ? `${previewTool.name}: ${target}`
-                  : activitySummary(call));
+            const outcome =
+              call.id === responseCallID
+                ? "Assistant response"
+                : (call.preview ??
+                  (previewTool && target
+                    ? `${previewTool.name}: ${target}`
+                    : activitySummary(call)));
             const secondaryMechanics = call.preview || target ? mechanics : "";
             return (
               <Fragment key={call.id}>
@@ -1521,21 +1389,14 @@ function CallTable({
                   }`}
                   onClick={hasDetails ? () => toggleCall(call.id) : undefined}
                 >
-                  <td
-                    className="call-identity"
-                    title={fullTimestamp.format(call.startedAt)}
-                  >
+                  <td className="call-identity" title={fullTimestamp.format(call.startedAt)}>
                     <span className="metric-stack">
                       <span className="call-identity-line">
-                        <span
-                          className="call-identity-marker"
-                          aria-hidden="true"
-                        >
+                        <span className="call-identity-marker" aria-hidden="true">
                           {hasDetails ? (expanded ? "▾" : "▸") : ""}
                         </span>
                         <strong>
-                          {nested ? "Subagent Call" : "Call"}{" "}
-                          {call.callWithinTurn}
+                          {nested ? "Subagent Call" : "Call"} {call.callWithinTurn}
                         </strong>
                       </span>
                       <small>{sessionStarted.format(call.startedAt)}</small>
@@ -1550,9 +1411,7 @@ function CallTable({
                       </span>
                     </span>
                   </td>
-                  <td className={callDuration ? undefined : "muted"}>
-                    {callDuration ?? "—"}
-                  </td>
+                  <td className={callDuration ? undefined : "muted"}>{callDuration ?? "—"}</td>
                   <td className="activity-cell">
                     <button
                       type="button"
@@ -1568,11 +1427,11 @@ function CallTable({
                           {[
                             secondaryMechanics,
                             subagents.length > 0
-                              ? `${subagents.length} subagent${
-                                subagents.length === 1 ? "" : "s"
-                              }`
+                              ? `${subagents.length} subagent${subagents.length === 1 ? "" : "s"}`
                               : undefined,
-                          ].filter(Boolean).join(" · ")}
+                          ]
+                            .filter(Boolean)
+                            .join(" · ")}
                         </small>
                       )}
                     </button>
@@ -1580,9 +1439,7 @@ function CallTable({
                   <td>
                     <ContextMetric
                       value={callContext}
-                      title={`${
-                        integer.format(callContext)
-                      } tokens in this request`}
+                      title={`${integer.format(callContext)} tokens in this request`}
                     />
                   </td>
                   <td>
@@ -1592,44 +1449,35 @@ function CallTable({
                     <ImageInputIndicator count={call.activity.images ?? 0} />
                   </td>
                   <td className="call-cache-cell">
-                    {(fullMisses.length > 0 || partialMisses.length > 0 ||
+                    {(fullMisses.length > 0 ||
+                      partialMisses.length > 0 ||
                       ttlMisses.length > 0 ||
                       thinkingChangeMisses.length > 0 ||
-                      modelChanges.length > 0 || compactions > 0) && (
+                      modelChanges.length > 0 ||
+                      compactions > 0) && (
                       <span className="cache-issue-group">
                         {fullMisses.length > 0 && (
-                          <CacheAssessmentBadge
-                            assessment={fullMisses[0].cacheAssessment}
-                          />
+                          <CacheAssessmentBadge assessment={fullMisses[0].cacheAssessment} />
                         )}
                         {partialMisses.length > 0 && (
-                          <CacheAssessmentBadge
-                            assessment={partialMisses[0].cacheAssessment}
-                          />
+                          <CacheAssessmentBadge assessment={partialMisses[0].cacheAssessment} />
                         )}
                         <TtlMissBadge count={ttlMisses.length} />
-                        <ThinkingChangeBadge
-                          count={thinkingChangeMisses.length}
-                        />
+                        <ThinkingChangeBadge count={thinkingChangeMisses.length} />
                         <ModelChangeBadge count={modelChanges.length} />
                         <CompactionBadge count={compactions} />
                       </span>
                     )}
                   </td>
                   <td>
-                    <OutputMetric
-                      output={call.tokens.output}
-                      reasoning={call.tokens.reasoning}
-                    />
+                    <OutputMetric output={call.tokens.output} reasoning={call.tokens.reasoning} />
                   </td>
                   <td>
                     <CostCell
                       reported={inclusiveReportedCost}
                       computed={inclusiveComputedCost}
                       direct={hasSubagents ? call.computedCost : undefined}
-                      subagents={hasSubagents
-                        ? subagentTotals.computedCost
-                        : undefined}
+                      subagents={hasSubagents ? subagentTotals.computedCost : undefined}
                       turn
                     />
                   </td>
@@ -1639,9 +1487,7 @@ function CallTable({
                     <td colSpan={10}>
                       <div className="activity-detail">
                         {finishWarning && (
-                          <div className="activity-warning">
-                            Finished: {finishWarning}
-                          </div>
+                          <div className="activity-warning">Finished: {finishWarning}</div>
                         )}
                         {call.activity.tools.length > 0 && (
                           <div className="tools-detail">
@@ -1659,26 +1505,13 @@ function CallTable({
                                   {call.activity.tools.map((tool, index) => (
                                     <tr key={`${tool.name}-${index}`}>
                                       <td>{tool.name}</td>
-                                      <td
-                                        className={`tool-status tool-status-${tool.status}`}
-                                      >
+                                      <td className={`tool-status tool-status-${tool.status}`}>
                                         {tool.status}
                                       </td>
-                                      <td>
-                                        {duration(
-                                          tool.startedAt,
-                                          tool.completedAt,
-                                        ) ?? "—"}
-                                      </td>
-                                      <td
-                                        className="tool-details"
-                                        title={tool.inputPreview}
-                                      >
+                                      <td>{duration(tool.startedAt, tool.completedAt) ?? "—"}</td>
+                                      <td className="tool-details" title={tool.inputPreview}>
                                         <span className="tool-details-preview">
-                                          {toolTargetPreview(
-                                            tool.inputPreview,
-                                          ) ??
-                                            "—"}
+                                          {toolTargetPreview(tool.inputPreview) ?? "—"}
                                         </span>
                                       </td>
                                     </tr>
@@ -1692,8 +1525,8 @@ function CallTable({
                           <SubagentSummary
                             key={child.id}
                             session={child}
-                            launcher={call.activity.tools.find((tool) =>
-                              tool.childSessionID === child.id
+                            launcher={call.activity.tools.find(
+                              (tool) => tool.childSessionID === child.id,
                             )}
                             expanded={expandedSubagentIDs.has(child.id)}
                             onToggle={() => toggleSubagent(child.id)}
@@ -1719,15 +1552,9 @@ function SessionBreakdown({
   session: SessionDetail;
   nested?: boolean;
 }) {
-  const [expandedTurns, setExpandedTurns] = useState<Set<number>>(
-    () => new Set(),
-  );
-  const [expandedCallIDs, setExpandedCallIDs] = useState<Set<string>>(
-    () => new Set(),
-  );
-  const [expandedSubagentIDs, setExpandedSubagentIDs] = useState<Set<string>>(
-    () => new Set(),
-  );
+  const [expandedTurns, setExpandedTurns] = useState<Set<number>>(() => new Set());
+  const [expandedCallIDs, setExpandedCallIDs] = useState<Set<string>>(() => new Set());
+  const [expandedSubagentIDs, setExpandedSubagentIDs] = useState<Set<string>>(() => new Set());
   function toggleTurn(number: number) {
     setExpandedTurns((current) => {
       const next = new Set(current);
@@ -1800,29 +1627,26 @@ function SessionBreakdown({
                 0,
               );
               const directEnd = turn.calls.reduce(
-                (latest, call) =>
-                  Math.max(latest, call.completedAt ?? call.startedAt),
+                (latest, call) => Math.max(latest, call.completedAt ?? call.startedAt),
                 turn.startedAt,
               );
-              const turnEnd = nestedMetrics.end === undefined
-                ? directEnd
-                : Math.max(directEnd, nestedMetrics.end);
+              const turnEnd =
+                nestedMetrics.end === undefined
+                  ? directEnd
+                  : Math.max(directEnd, nestedMetrics.end);
               const elapsed = turnDuration(turn.startedAt, turnEnd);
-              const turnModels = [
-                ...new Set(turn.calls.map((call) => call.model)),
-              ];
-              const directInput = metrics.uncachedInput + metrics.cacheRead +
-                (metrics.cacheWrite ?? 0);
-              const nestedInput = nestedMetrics.uncachedInput +
-                nestedMetrics.cacheRead + nestedMetrics.cacheWrite;
+              const turnModels = [...new Set(turn.calls.map((call) => call.model))];
+              const directInput =
+                metrics.uncachedInput + metrics.cacheRead + (metrics.cacheWrite ?? 0);
+              const nestedInput =
+                nestedMetrics.uncachedInput + nestedMetrics.cacheRead + nestedMetrics.cacheWrite;
               const inclusiveComputed = rollupCosts([
                 metrics.computedCost,
                 nestedMetrics.computedCost,
               ]);
               const inclusiveComputedCost = inclusiveComputed.cost;
               const inclusiveReportedCost =
-                metrics.reportedCost !== undefined &&
-                  nestedMetrics.reportedCost !== undefined
+                metrics.reportedCost !== undefined && nestedMetrics.reportedCost !== undefined
                   ? metrics.reportedCost + nestedMetrics.reportedCost
                   : undefined;
               return (
@@ -1831,19 +1655,14 @@ function SessionBreakdown({
                     className={`turn-row${open ? " row-open" : ""}`}
                     onClick={() => toggleTurn(turn.number)}
                   >
-                    <td
-                      className="turn-label"
-                      title={fullTimestamp.format(turn.startedAt)}
-                    >
+                    <td className="turn-label" title={fullTimestamp.format(turn.startedAt)}>
                       <span className="metric-stack turn-identity">
                         <span className="turn-label-line">
                           <button
                             type="button"
                             className="turn-expand"
                             aria-expanded={open}
-                            aria-label={`${
-                              open ? "Collapse" : "Expand"
-                            } turn ${turn.number}`}
+                            aria-label={`${open ? "Collapse" : "Expand"} turn ${turn.number}`}
                           >
                             {open ? "▾" : "▸"}
                           </button>
@@ -1866,37 +1685,31 @@ function SessionBreakdown({
                     </td>
                     <td className="turn-model-cell">
                       <span className="model-leading-layout">
-                        <span
-                          className="model-leading-slot"
-                          aria-hidden="true"
-                        />
+                        <span className="model-leading-slot" aria-hidden="true" />
                         <span className="model-thinking-stack">
-                          {turnModels.length > 0
-                            ? <ModelSummary models={turnModels} />
-                            : <span className="muted">—</span>}
+                          {turnModels.length > 0 ? (
+                            <ModelSummary models={turnModels} />
+                          ) : (
+                            <span className="muted">—</span>
+                          )}
                           <ThinkingLevel setting={turn.reasoningSetting} />
                         </span>
                       </span>
                     </td>
-                    <td className={elapsed ? undefined : "muted"}>
-                      {elapsed ?? "—"}
-                    </td>
+                    <td className={elapsed ? undefined : "muted"}>{elapsed ?? "—"}</td>
                     <td>
                       <span className="metric-stack">
                         <span>
-                          {turn.calls.length}{" "}
-                          {subs.length > 0 ? "direct model" : "model"}{" "}
-                          call{turn.calls.length === 1 ? "" : "s"}
+                          {turn.calls.length} {subs.length > 0 ? "direct model" : "model"} call
+                          {turn.calls.length === 1 ? "" : "s"}
                         </span>
                         {(subs.length > 0 || toolCalls > 0) && (
                           <small>
                             {subs.length > 0
                               ? `${subs.length} subagent${
-                                subs.length === 1 ? "" : "s"
-                              } · ${nestedMetrics.modelCalls} nested calls`
-                              : `${toolCalls} tool${
-                                toolCalls === 1 ? "" : "s"
-                              }`}
+                                  subs.length === 1 ? "" : "s"
+                                } · ${nestedMetrics.modelCalls} nested calls`
+                              : `${toolCalls} tool${toolCalls === 1 ? "" : "s"}`}
                           </small>
                         )}
                       </span>
@@ -1906,46 +1719,45 @@ function SessionBreakdown({
                         value={context.latest?.size}
                         secondary={context.first?.size}
                         secondaryLabel="start"
-                        title={context.latest && context.first && context.peak
-                          ? `First request: ${
-                            integer.format(context.first.size)
-                          } tokens · Last request: ${
-                            integer.format(context.latest.size)
-                          } tokens · Peak request: ${
-                            integer.format(context.peak.size)
-                          } tokens (call #${context.peak.call.callWithinTurn})`
-                          : undefined}
+                        title={
+                          context.latest && context.first && context.peak
+                            ? `First request: ${integer.format(
+                                context.first.size,
+                              )} tokens · Last request: ${integer.format(
+                                context.latest.size,
+                              )} tokens · Peak request: ${integer.format(
+                                context.peak.size,
+                              )} tokens (call #${context.peak.call.callWithinTurn})`
+                            : undefined
+                        }
                       />
                     </td>
                     <td>
-                      {subs.length === 0
-                        ? (
-                          <SessionInputMetric
-                            tokens={{
-                              uncachedInput: metrics.uncachedInput,
-                              cacheRead: metrics.cacheRead,
-                              cacheWrite: metrics.cacheWrite,
-                              cacheWrite5m: metrics.cacheWrite5m,
-                              cacheWrite1h: metrics.cacheWrite1h,
-                            }}
-                            anthropic={session.providers.some((provider) =>
-                              provider.toLowerCase().includes("anthropic")
-                            )}
-                            label="total input"
-                            showWriteTtl
-                          />
-                        )
-                        : (
-                          <span className="metric-stack turn-nested-input">
-                            <span>
-                              <TokenValue value={directInput} /> direct input
-                            </span>
-                            <small>
-                              <TokenValue value={nestedInput} />{" "}
-                              nested processed
-                            </small>
+                      {subs.length === 0 ? (
+                        <SessionInputMetric
+                          tokens={{
+                            uncachedInput: metrics.uncachedInput,
+                            cacheRead: metrics.cacheRead,
+                            cacheWrite: metrics.cacheWrite,
+                            cacheWrite5m: metrics.cacheWrite5m,
+                            cacheWrite1h: metrics.cacheWrite1h,
+                          }}
+                          anthropic={session.providers.some((provider) =>
+                            provider.toLowerCase().includes("anthropic"),
+                          )}
+                          label="total input"
+                          showWriteTtl
+                        />
+                      ) : (
+                        <span className="metric-stack turn-nested-input">
+                          <span>
+                            <TokenValue value={directInput} /> direct input
                           </span>
-                        )}
+                          <small>
+                            <TokenValue value={nestedInput} /> nested processed
+                          </small>
+                        </span>
+                      )}
                     </td>
                     <td className="image-input-cell">
                       <ImageInputIndicator count={inputImages} />
@@ -1960,23 +1772,21 @@ function SessionBreakdown({
                       />
                     </td>
                     <td>
-                      {subs.length === 0
-                        ? (
-                          <CostCell
-                            reported={metrics.reportedCost}
-                            computed={metrics.computedCost}
-                            turn
-                          />
-                        )
-                        : (
-                          <CostCell
-                            reported={inclusiveReportedCost}
-                            computed={inclusiveComputedCost}
-                            direct={metrics.computedCost}
-                            subagents={nestedMetrics.computedCost}
-                            turn
-                          />
-                        )}
+                      {subs.length === 0 ? (
+                        <CostCell
+                          reported={metrics.reportedCost}
+                          computed={metrics.computedCost}
+                          turn
+                        />
+                      ) : (
+                        <CostCell
+                          reported={inclusiveReportedCost}
+                          computed={inclusiveComputedCost}
+                          direct={metrics.computedCost}
+                          subagents={nestedMetrics.computedCost}
+                          turn
+                        />
+                      )}
                     </td>
                   </tr>
                   {open && (
@@ -1994,9 +1804,7 @@ function SessionBreakdown({
                             toggleSubagent={toggleSubagent}
                             nested={nested}
                           />
-                          {responseCall && (
-                            <AssistantResponse call={responseCall} />
-                          )}
+                          {responseCall && <AssistantResponse call={responseCall} />}
                         </div>
                       </td>
                     </tr>
@@ -2062,19 +1870,20 @@ export function SessionsPanel({
 
   useEffect(() => {
     let active = true;
-    getTitleGenerationSetting().then((enabled) => {
-      if (active) setGenerateTitles(enabled);
-    }).catch((reason) => {
-      if (active) {
-        setTitleSettingError(
-          reason instanceof Error
-            ? reason.message
-            : "Unable to load title setting",
-        );
-      }
-    }).finally(() => {
-      if (active) setTitleSettingLoading(false);
-    });
+    getTitleGenerationSetting()
+      .then((enabled) => {
+        if (active) setGenerateTitles(enabled);
+      })
+      .catch((reason) => {
+        if (active) {
+          setTitleSettingError(
+            reason instanceof Error ? reason.message : "Unable to load title setting",
+          );
+        }
+      })
+      .finally(() => {
+        if (active) setTitleSettingLoading(false);
+      });
     return () => {
       active = false;
     };
@@ -2100,9 +1909,7 @@ export function SessionsPanel({
     } catch (reason) {
       setGenerateTitles(previous);
       setTitleSettingError(
-        reason instanceof Error
-          ? reason.message
-          : "Unable to save title setting",
+        reason instanceof Error ? reason.message : "Unable to save title setting",
       );
     } finally {
       setTitleSettingLoading(false);
@@ -2148,10 +1955,7 @@ export function SessionsPanel({
           >
             <RefreshCw size={13} aria-hidden="true" />
           </button>
-          <SessionMissFilterControl
-            selected={selectedMissFilters}
-            onChange={onMissFiltersChange}
-          />
+          <SessionMissFilterControl selected={selectedMissFilters} onChange={onMissFiltersChange} />
           <label className="session-control session-harness-control">
             <span className="session-control-label">Harness</span>
             <select
@@ -2183,15 +1987,11 @@ export function SessionsPanel({
           >
             <h2 id="title-confirmation-heading">Enable title generation?</h2>
             <p>
-              Uses Codex with GPT-5.6 Luna (low reasoning) to title up to 25
-              recent sessions, then new sessions going forward. Minimal usage
-              costs may apply.
+              Uses Codex with GPT-5.6 Luna (low reasoning) to title up to 25 recent sessions, then
+              new sessions going forward. Minimal usage costs may apply.
             </p>
             <div className="title-confirmation-actions">
-              <button
-                type="button"
-                onClick={() => setTitleConfirmationOpen(false)}
-              >
+              <button type="button" onClick={() => setTitleConfirmationOpen(false)}>
                 Cancel
               </button>
               <button
@@ -2209,12 +2009,8 @@ export function SessionsPanel({
           </section>
         </div>
       )}
-      {(error || titleSettingError) && (
-        <div className="error">{error ?? titleSettingError}</div>
-      )}
-      {!data && !error && (
-        <div className="loading">Reading local sessions...</div>
-      )}
+      {(error || titleSettingError) && <div className="error">{error ?? titleSettingError}</div>}
+      {!data && !error && <div className="loading">Reading local sessions...</div>}
       {data && (
         <>
           <div className="session-table-wrap">
@@ -2242,9 +2038,7 @@ export function SessionsPanel({
                   <th aria-label="Image input" />
                   <th title="Full and partial cache misses">Cache</th>
                   <th>Output</th>
-                  <th title="Computed cost; ! if reported is non-zero and differs">
-                    Cost
-                  </th>
+                  <th title="Computed cost; ! if reported is non-zero and differs">Cost</th>
                 </tr>
               </thead>
               <tbody>
@@ -2252,31 +2046,27 @@ export function SessionsPanel({
                   const span = sessionSpan(session);
                   const sessionStart = span?.start ?? session.startedAt;
                   const sessionLocation = session.workingDirectory;
-                  const sessionLocationTitle = sessionLocation === undefined
-                    ? undefined
-                    : `Working directory: ${sessionLocation}`;
+                  const sessionLocationTitle =
+                    sessionLocation === undefined
+                      ? undefined
+                      : `Working directory: ${sessionLocation}`;
                   const tokens = session.inclusiveTokens ?? session.tokens;
                   const imageInputs = session.inclusiveImageInputs ?? 0;
-                  const hasInclusiveMetrics =
-                    session.inclusiveTokens !== undefined;
+                  const hasInclusiveMetrics = session.inclusiveTokens !== undefined;
                   const hasSubagents = (session.subagentCount ?? 0) > 0;
-                  const subagentComputedCost = hasSubagents &&
-                      session.inclusiveComputedCost !== undefined &&
-                      session.computedCost !== undefined
-                    ? Math.max(
-                      0,
-                      session.inclusiveComputedCost - session.computedCost,
-                    )
-                    : undefined;
+                  const subagentComputedCost =
+                    hasSubagents &&
+                    session.inclusiveComputedCost !== undefined &&
+                    session.computedCost !== undefined
+                      ? Math.max(0, session.inclusiveComputedCost - session.computedCost)
+                      : undefined;
                   const anthropic = session.providers.some((provider) =>
-                    provider.toLowerCase().includes("anthropic")
+                    provider.toLowerCase().includes("anthropic"),
                   );
                   return (
                     <Fragment key={session.id}>
                       <tr
-                        className={`session-row${
-                          expandedIDs.has(session.id) ? " row-open" : ""
-                        }`}
+                        className={`session-row${expandedIDs.has(session.id) ? " row-open" : ""}`}
                         role="link"
                         tabIndex={0}
                         aria-label={`Open session: ${session.title}`}
@@ -2295,16 +2085,12 @@ export function SessionsPanel({
                               type="button"
                               className="session-expand-button"
                               aria-label={`${
-                                expandedIDs.has(session.id)
-                                  ? "Collapse"
-                                  : "Expand"
+                                expandedIDs.has(session.id) ? "Collapse" : "Expand"
                               } ${session.title} inline`}
                               aria-expanded={expandedIDs.has(session.id)}
                               aria-controls={`session-detail-${session.id}`}
                               title={`${
-                                expandedIDs.has(session.id)
-                                  ? "Collapse"
-                                  : "Expand"
+                                expandedIDs.has(session.id) ? "Collapse" : "Expand"
                               } inline`}
                               onClick={(event) => {
                                 event.stopPropagation();
@@ -2312,23 +2098,23 @@ export function SessionsPanel({
                               }}
                               onKeyDown={(event) => event.stopPropagation()}
                             >
-                              {expandedIDs.has(session.id)
-                                ? <ChevronDown size={15} />
-                                : <ChevronRight size={15} />}
+                              {expandedIDs.has(session.id) ? (
+                                <ChevronDown size={15} />
+                              ) : (
+                                <ChevronRight size={15} />
+                              )}
                             </button>
                             <div className="session-copy">
-                              <strong
-                                className="session-title"
-                                title={session.title}
-                              >
+                              <strong className="session-title" title={session.title}>
                                 {session.title}
                               </strong>
                               {sessionLocation !== undefined && (
                                 <small
-                                  className={session.workingDirectory !==
-                                      undefined
-                                    ? "session-working-directory"
-                                    : "session-source-path"}
+                                  className={
+                                    session.workingDirectory !== undefined
+                                      ? "session-working-directory"
+                                      : "session-source-path"
+                                  }
                                   title={sessionLocationTitle}
                                 >
                                   {sessionLocation}
@@ -2351,20 +2137,20 @@ export function SessionsPanel({
                         </td>
                         <td
                           className={span?.label ? undefined : "muted"}
-                          title={span
-                            ? `${fullTimestamp.format(span.start)} → ${
-                              fullTimestamp.format(span.end)
-                            }`
-                            : undefined}
+                          title={
+                            span
+                              ? `${fullTimestamp.format(span.start)} → ${fullTimestamp.format(
+                                  span.end,
+                                )}`
+                              : undefined
+                          }
                         >
                           <span className="metric-stack session-elapsed">
                             <span>{span?.label ?? "—"}</span>
                             {sessionStart !== undefined && (
                               <small
                                 className="session-started"
-                                title={`Started ${
-                                  fullTimestamp.format(sessionStart)
-                                }`}
+                                title={`Started ${fullTimestamp.format(sessionStart)}`}
                               >
                                 {sessionStarted.format(sessionStart)}
                               </small>
@@ -2374,23 +2160,17 @@ export function SessionsPanel({
                         <td title="Inclusive of direct and subagent turns and calls">
                           <span className="session-activity-layout">
                             <span className="metric-stack">
+                              <span>{session.inclusiveUserTurns ?? session.userTurns} turns</span>
                               <span>
-                                {session.inclusiveUserTurns ??
-                                  session.userTurns} turns
-                              </span>
-                              <span>
-                                {session.inclusiveModelCalls ??
-                                  session.modelCalls} calls
+                                {session.inclusiveModelCalls ?? session.modelCalls} calls
                                 {session.forkCount !== undefined && (
                                   <>· {session.forkCount + 1} branches</>
                                 )}
                               </span>
                               {(session.subagentCount ?? 0) > 0 && (
                                 <small>
-                                  {session.subagentCount}{" "}
-                                  subagent{session.subagentCount === 1
-                                    ? ""
-                                    : "s"}
+                                  {session.subagentCount} subagent
+                                  {session.subagentCount === 1 ? "" : "s"}
                                 </small>
                               )}
                             </span>
@@ -2401,26 +2181,25 @@ export function SessionsPanel({
                             value={session.contextLatest}
                             secondary={session.contextPeak}
                             secondaryLabel="peak"
-                            title={session.contextLatest !== undefined &&
-                                session.contextPeak !== undefined
-                              ? `Latest root request: ${
-                                integer.format(session.contextLatest)
-                              } tokens · Peak root request: ${
-                                integer.format(session.contextPeak)
-                              } tokens${
-                                session.contextPeakTurn !== undefined &&
-                                  session.contextPeakCall !== undefined
-                                  ? ` (turn ${session.contextPeakTurn}, call #${session.contextPeakCall})`
-                                  : ""
-                              }`
-                              : undefined}
+                            title={
+                              session.contextLatest !== undefined &&
+                              session.contextPeak !== undefined
+                                ? `Latest root request: ${integer.format(
+                                    session.contextLatest,
+                                  )} tokens · Peak root request: ${integer.format(
+                                    session.contextPeak,
+                                  )} tokens${
+                                    session.contextPeakTurn !== undefined &&
+                                    session.contextPeakCall !== undefined
+                                      ? ` (turn ${session.contextPeakTurn}, call #${session.contextPeakCall})`
+                                      : ""
+                                  }`
+                                : undefined
+                            }
                           />
                         </td>
                         <td>
-                          <SessionInputMetric
-                            tokens={tokens}
-                            anthropic={anthropic}
-                          />
+                          <SessionInputMetric tokens={tokens} anthropic={anthropic} />
                         </td>
                         <td className="image-input-cell">
                           <ImageInputIndicator count={imageInputs} />
@@ -2433,44 +2212,36 @@ export function SessionsPanel({
                           />
                         </td>
                         <td>
-                          <OutputMetric
-                            output={tokens.output}
-                            reasoning={tokens.reasoning}
-                          />
+                          <OutputMetric output={tokens.output} reasoning={tokens.reasoning} />
                         </td>
                         <td>
                           <CostCell
-                            reported={hasInclusiveMetrics
-                              ? session.inclusiveReportedCost
-                              : session.reportedCost}
-                            computed={hasInclusiveMetrics
-                              ? session.inclusiveComputedCost
-                              : session.computedCost}
-                            direct={hasSubagents
-                              ? session.computedCost
-                              : undefined}
+                            reported={
+                              hasInclusiveMetrics
+                                ? session.inclusiveReportedCost
+                                : session.reportedCost
+                            }
+                            computed={
+                              hasInclusiveMetrics
+                                ? session.inclusiveComputedCost
+                                : session.computedCost
+                            }
+                            direct={hasSubagents ? session.computedCost : undefined}
                             subagents={subagentComputedCost}
                             session
                           />
                         </td>
                       </tr>
                       {expandedIDs.has(session.id) && (
-                        <tr
-                          id={`session-detail-${session.id}`}
-                          className="detail-row"
-                        >
+                        <tr id={`session-detail-${session.id}`} className="detail-row">
                           <td colSpan={10}>
-                            {details[session.id]
-                              ? (
-                                <SessionBreakdown
-                                  session={details[session.id]}
-                                />
-                              )
-                              : (
-                                <div className="loading inset-loading">
-                                  Grouping model calls by turn...
-                                </div>
-                              )}
+                            {details[session.id] ? (
+                              <SessionBreakdown session={details[session.id]} />
+                            ) : (
+                              <div className="loading inset-loading">
+                                Grouping model calls by turn...
+                              </div>
+                            )}
                           </td>
                         </tr>
                       )}
@@ -2490,14 +2261,16 @@ export function SessionsPanel({
                 </button>
               </>
             )}
-            {showLoadMoreButton && !loadingMore && !loadMoreError &&
+            {showLoadMoreButton &&
+              !loadingMore &&
+              !loadMoreError &&
               data.pagination.page < data.pagination.totalPages && (
-              <button type="button" onClick={loadNextPage}>Load more</button>
-            )}
+                <button type="button" onClick={loadNextPage}>
+                  Load more
+                </button>
+              )}
             {data.pagination.page >= data.pagination.totalPages && (
-              <span>
-                Showing all {integer.format(data.items.length)} sessions
-              </span>
+              <span>Showing all {integer.format(data.items.length)} sessions</span>
             )}
           </div>
         </>

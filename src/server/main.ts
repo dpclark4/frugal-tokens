@@ -32,14 +32,8 @@ import {
   PERFORMANCE_MODELS,
   PERFORMANCE_RANGE_DAYS,
 } from "./performanceAnalytics.ts";
-import {
-  aggregateOverviewRollups,
-  ROTATION_INACTIVITY_MINUTES,
-} from "./overviewAnalytics.ts";
-import {
-  aggregateActivityOverview,
-  aggregateWorkRhythmOverview,
-} from "./activityOverview.ts";
+import { aggregateOverviewRollups, ROTATION_INACTIVITY_MINUTES } from "./overviewAnalytics.ts";
+import { aggregateActivityOverview, aggregateWorkRhythmOverview } from "./activityOverview.ts";
 import { allTimeStart, workRhythmRange } from "./workRhythm.ts";
 import { aggregateSessionDistributions } from "./sessionShapeAnalytics.ts";
 import { expandHomePath, openArchiveDatabase, sqlitePath } from "./database.ts";
@@ -87,36 +81,16 @@ function configuredPath<T>(
   }
   return create(path);
 }
-const openCodePath = configuredPath(
-  "opencode",
-  "OPENCODE_DB_PATH",
-  "file",
-  (path) => path,
-);
+const openCodePath = configuredPath("opencode", "OPENCODE_DB_PATH", "file", (path) => path);
 const claudeDirectory = configuredPath(
   "claude-code",
   "CLAUDE_CODE_PROJECT_PATH",
   "directory",
   (path) => path,
 );
-const piDirectory = configuredPath(
-  "pi",
-  "PI_SESSION_DIR",
-  "directory",
-  (path) => path,
-);
-const codexDirectory = configuredPath(
-  "codex",
-  "CODEX_SESSION_DIR",
-  "directory",
-  (path) => path,
-);
-const cursorDirectory = configuredPath(
-  "cursor",
-  "CURSOR_CHATS_PATH",
-  "directory",
-  (path) => path,
-);
+const piDirectory = configuredPath("pi", "PI_SESSION_DIR", "directory", (path) => path);
+const codexDirectory = configuredPath("codex", "CODEX_SESSION_DIR", "directory", (path) => path);
+const cursorDirectory = configuredPath("cursor", "CURSOR_CHATS_PATH", "directory", (path) => path);
 const ampCliPath = (() => {
   const configured = process.env.AMP_CLI_PATH?.trim();
   if (!configured) {
@@ -132,9 +106,7 @@ const cursorCapturePath = (() => {
   if (configuredDirectory) {
     return join(expandHomePath(configuredDirectory), "events.jsonl");
   }
-  const persistent = expandHomePath(
-    "~/.local/share/frugal-tokens/cursor-capture/events.jsonl",
-  );
+  const persistent = expandHomePath("~/.local/share/frugal-tokens/cursor-capture/events.jsonl");
   try {
     if (statSync(persistent).isFile()) return persistent;
   } catch {
@@ -148,18 +120,9 @@ if (!archiveURL) {
 }
 const archiveDatabase = openArchiveDatabase(sqlitePath(archiveURL));
 const sourceArtifactRepository = new SourceArtifactRepository(archiveDatabase);
-const conversationWriteRepository = new ConversationWriteRepository(
-  archiveDatabase,
-);
+const conversationWriteRepository = new ConversationWriteRepository(archiveDatabase);
 const readRepository = new ConversationRepository(archiveDatabase);
-const harnesses = [
-  "opencode",
-  "claude-code",
-  "pi",
-  "codex",
-  "cursor",
-  "amp",
-] as const;
+const harnesses = ["opencode", "claude-code", "pi", "codex", "cursor", "amp"] as const;
 
 function isHarness(value: string): value is SessionSummary["harness"] {
   return harnesses.some((harness) => harness === value);
@@ -203,15 +166,11 @@ const syncIntervalSeconds = (() => {
   const value = process.env.FRUGAL_TOKENS_SYNC_INTERVAL_SECONDS;
   if (value === undefined || value === "0") return undefined;
   if (!/^[1-9]\d*$/.test(value)) {
-    throw new Error(
-      "FRUGAL_TOKENS_SYNC_INTERVAL_SECONDS must be a positive integer or 0",
-    );
+    throw new Error("FRUGAL_TOKENS_SYNC_INTERVAL_SECONDS must be a positive integer or 0");
   }
   const seconds = Number(value);
   if (!Number.isSafeInteger(seconds) || seconds > 2_147_483) {
-    throw new Error(
-      "FRUGAL_TOKENS_SYNC_INTERVAL_SECONDS is too large",
-    );
+    throw new Error("FRUGAL_TOKENS_SYNC_INTERVAL_SECONDS is too large");
   }
   return seconds;
 })();
@@ -241,16 +200,14 @@ async function runSync(
   console.info(`[sync] harness=${harness} status=started`);
   const result = await sync();
   const phases = result.timings
-    ? ` ${
-      Object.entries(result.timings).map(([name, duration]) =>
-        `${name}=${formatTiming(duration)}`
-      ).join(" ")
-    }`
+    ? ` ${Object.entries(result.timings)
+        .map(([name, duration]) => `${name}=${formatTiming(duration)}`)
+        .join(" ")}`
     : "";
   console.info(
-    `[sync] harness=${harness} discovered=${result.discovered} imported=${result.imported} skipped=${result.skipped} failed=${result.failed} duration=${
-      formatTiming(performance.now() - startedAt)
-    }${phases}`,
+    `[sync] harness=${harness} discovered=${result.discovered} imported=${result.imported} skipped=${result.skipped} failed=${result.failed} duration=${formatTiming(
+      performance.now() - startedAt,
+    )}${phases}`,
   );
   return result;
 }
@@ -258,80 +215,54 @@ async function runSync(
 async function syncSources() {
   const startedAt = performance.now();
   if (openCodePath) {
-    await runSync(
-      "opencode",
-      () =>
-        syncOpenCodeSessions(
-          openCodePath,
-          sourceArtifactRepository,
-          conversationWriteRepository,
-        ),
+    await runSync("opencode", () =>
+      syncOpenCodeSessions(openCodePath, sourceArtifactRepository, conversationWriteRepository),
     );
   }
   if (claudeDirectory) {
-    await runSync(
-      "claude-code",
-      () =>
-        syncClaudeCodeSessions(
-          claudeDirectory,
-          sourceArtifactRepository,
-          conversationWriteRepository,
-        ),
+    await runSync("claude-code", () =>
+      syncClaudeCodeSessions(
+        claudeDirectory,
+        sourceArtifactRepository,
+        conversationWriteRepository,
+      ),
     );
   }
   if (piDirectory) {
-    await runSync(
-      "pi",
-      () =>
-        syncPiSessions(
-          piDirectory,
-          sourceArtifactRepository,
-          conversationWriteRepository,
-        ),
+    await runSync("pi", () =>
+      syncPiSessions(piDirectory, sourceArtifactRepository, conversationWriteRepository),
     );
   }
   if (codexDirectory) {
-    await runSync(
-      "codex",
-      () =>
-        syncCodexSessions(
-          codexDirectory,
-          sourceArtifactRepository,
-          conversationWriteRepository,
-        ),
+    await runSync("codex", () =>
+      syncCodexSessions(codexDirectory, sourceArtifactRepository, conversationWriteRepository),
     );
   }
   if (cursorDirectory) {
-    await runSync(
-      "cursor",
-      () =>
-        syncCursorAgentSessions(
-          cursorDirectory,
-          cursorCapturePath,
-          sourceArtifactRepository,
-          conversationWriteRepository,
-        ),
+    await runSync("cursor", () =>
+      syncCursorAgentSessions(
+        cursorDirectory,
+        cursorCapturePath,
+        sourceArtifactRepository,
+        conversationWriteRepository,
+      ),
     );
   }
   if (ampCliPath) {
-    await runSync(
-      "amp",
-      () =>
-        syncAmpSessions(
-          ampCliPath,
-          sourceArtifactRepository,
-          conversationWriteRepository,
-          undefined,
-          () => apiResponseCache.clear(),
-        ),
+    await runSync("amp", () =>
+      syncAmpSessions(
+        ampCliPath,
+        sourceArtifactRepository,
+        conversationWriteRepository,
+        undefined,
+        () => apiResponseCache.clear(),
+      ),
     );
   }
   console.info("[sync] repricing started");
   repriceUnpricedSessions(archiveDatabase);
   void startTitleWorker();
-  console.info(
-    `[sync] complete duration=${formatTiming(performance.now() - startedAt)}`,
-  );
+  console.info(`[sync] complete duration=${formatTiming(performance.now() - startedAt)}`);
 }
 
 let activeSourceSync: Promise<void> | undefined;
@@ -340,32 +271,26 @@ function syncSourcesOnce() {
     console.info("[sync] joining active import");
     return activeSourceSync;
   }
-  const running = syncSources().then(() => {
-    apiResponseCache.clear();
-  }).finally(() => {
-    if (activeSourceSync === running) activeSourceSync = undefined;
-  });
+  const running = syncSources()
+    .then(() => {
+      apiResponseCache.clear();
+    })
+    .finally(() => {
+      if (activeSourceSync === running) activeSourceSync = undefined;
+    });
   activeSourceSync = running;
   return running;
 }
 
 async function syncSourcesPeriodically(intervalSeconds: number) {
-  console.info(
-    `[sync] periodic sync enabled interval=${
-      formatTiming(intervalSeconds * 1_000)
-    }`,
-  );
+  console.info(`[sync] periodic sync enabled interval=${formatTiming(intervalSeconds * 1_000)}`);
   while (true) {
-    await new Promise((resolve) =>
-      setTimeout(resolve, intervalSeconds * 1_000)
-    );
+    await new Promise((resolve) => setTimeout(resolve, intervalSeconds * 1_000));
     try {
       await syncSourcesOnce();
     } catch (error) {
       console.error(
-        `[sync] periodic sync failed: ${
-          error instanceof Error ? error.message : String(error)
-        }`,
+        `[sync] periodic sync failed: ${error instanceof Error ? error.message : String(error)}`,
       );
     }
   }
@@ -382,15 +307,12 @@ const logApiRequest = createMiddleware(async (context, next) => {
   const startedAt = performance.now();
   await next();
   const url = new URL(context.req.url);
-  const ip = getRequestIp(
-    context.req.raw.headers,
-    context.env.remoteAddress,
-  ) ?? "unknown";
+  const ip = getRequestIp(context.req.raw.headers, context.env.remoteAddress) ?? "unknown";
   const cache = context.res.headers.get("X-Cache") ?? "BYPASS";
   console.info(
-    `[request] method=${context.req.method} endpoint=${url.pathname}${url.search} status=${context.res.status} cache=${cache} duration=${
-      formatTiming(performance.now() - startedAt)
-    } ip=${ip}`,
+    `[request] method=${context.req.method} endpoint=${url.pathname}${url.search} status=${context.res.status} cache=${cache} duration=${formatTiming(
+      performance.now() - startedAt,
+    )} ip=${ip}`,
   );
 });
 app.use("/api/*", logApiRequest);
@@ -408,10 +330,8 @@ app.post("/api/sync", async (context) => {
   return context.json({ status: "ok" });
 });
 
-app.get(
-  "/api/settings/title-generation",
-  (context) =>
-    context.json({ enabled: titleGenerationEnabled(archiveDatabase) }),
+app.get("/api/settings/title-generation", (context) =>
+  context.json({ enabled: titleGenerationEnabled(archiveDatabase) }),
 );
 
 app.put("/api/settings/title-generation", async (context) => {
@@ -451,17 +371,9 @@ app.get("/api/tool-calls", (context) => {
     return context.json({ error: "Invalid expand value" }, 400);
   }
   const end = Date.now();
-  const start = new Date(
-    new Date(end).setHours(0, 0, 0, 0) - (range - 1) * 86_400_000,
-  ).getTime();
-  const calls = readRepository.listToolCalls(
-    start,
-    end,
-    harnessSelection(harness),
-  );
-  return context.json(
-    aggregateToolCalls(calls, range, start, end, expandParam === "true"),
-  );
+  const start = new Date(new Date(end).setHours(0, 0, 0, 0) - (range - 1) * 86_400_000).getTime();
+  const calls = readRepository.listToolCalls(start, end, harnessSelection(harness));
+  return context.json(aggregateToolCalls(calls, range, start, end, expandParam === "true"));
 });
 
 app.get("/api/performance", (context) => {
@@ -470,33 +382,21 @@ app.get("/api/performance", (context) => {
     return context.json({ error: "Invalid harness" }, 400);
   }
   const openaiModel = canonicalModelId(context.req.query("openai") ?? "all");
-  const anthropicModel = canonicalModelId(
-    context.req.query("anthropic") ?? "all",
-  );
-  if (
-    openaiModel !== "all" &&
-    !PERFORMANCE_MODELS.openai.includes(openaiModel)
-  ) return context.json({ error: "Invalid OpenAI model" }, 400);
-  if (
-    anthropicModel !== "all" &&
-    !PERFORMANCE_MODELS.anthropic.includes(anthropicModel)
-  ) return context.json({ error: "Invalid Anthropic model" }, 400);
+  const anthropicModel = canonicalModelId(context.req.query("anthropic") ?? "all");
+  if (openaiModel !== "all" && !PERFORMANCE_MODELS.openai.includes(openaiModel))
+    return context.json({ error: "Invalid OpenAI model" }, 400);
+  if (anthropicModel !== "all" && !PERFORMANCE_MODELS.anthropic.includes(anthropicModel))
+    return context.json({ error: "Invalid Anthropic model" }, 400);
 
   const end = Date.now();
   const start = new Date(
-    new Date(end).setHours(0, 0, 0, 0) -
-      (PERFORMANCE_RANGE_DAYS - 1) * 86_400_000,
+    new Date(end).setHours(0, 0, 0, 0) - (PERFORMANCE_RANGE_DAYS - 1) * 86_400_000,
   ).getTime();
   // Include the preceding cache TTL so requests at the range boundary can be
   // compared with their immediately preceding context.
   const cacheStart = start - CACHE_TTL_1H_MS;
-  const calls = readRepository.listUsageCalls(
-    cacheStart,
-    harnessSelection(harness),
-  );
-  return context.json(
-    aggregatePerformance(calls, start, end, openaiModel, anthropicModel),
-  );
+  const calls = readRepository.listUsageCalls(cacheStart, harnessSelection(harness));
+  return context.json(aggregatePerformance(calls, start, end, openaiModel, anthropicModel));
 });
 
 const cacheMissOverview = (context: Context) => {
@@ -506,53 +406,42 @@ const cacheMissOverview = (context: Context) => {
     return context.json({ error: "Invalid harness" }, 400);
   }
   const rangeParam = context.req.query("range") ?? "90";
-  const range = rangeParam === "all"
-    ? Math.ceil(Date.now() / 86_400_000)
-    : Math.min(365, Math.max(1, Number.parseInt(rangeParam, 10) || 90));
-  const start = rangeParam === "all" ? 0 : new Date(
-    new Date().setHours(0, 0, 0, 0) - (range - 1) * 86_400_000,
-  ).getTime();
+  const range =
+    rangeParam === "all"
+      ? Math.ceil(Date.now() / 86_400_000)
+      : Math.min(365, Math.max(1, Number.parseInt(rangeParam, 10) || 90));
+  const start =
+    rangeParam === "all"
+      ? 0
+      : new Date(new Date().setHours(0, 0, 0, 0) - (range - 1) * 86_400_000).getTime();
   const sourceDurations = new Map<string, number>();
   const sourceStartedAt = performance.now();
-  const storedMisses = readRepository.summarizeCacheMisses(
-    start,
-    harnessSelection(harness),
-  );
-  const storedCosts = readRepository.summarizeModelCallCosts(
-    start,
-    harnessSelection(harness),
-  );
+  const storedMisses = readRepository.summarizeCacheMisses(start, harnessSelection(harness));
+  const storedCosts = readRepository.summarizeModelCallCosts(start, harnessSelection(harness));
   sourceDurations.set("database", performance.now() - sourceStartedAt);
   const sourceDuration = [...sourceDurations.values()].reduce(
     (total, duration) => total + duration,
     0,
   );
   const aggregationStartedAt = performance.now();
-  const metrics = aggregateTtlMisses(
-    [],
-    start,
-    range,
-    undefined,
-    storedCosts,
-    storedMisses,
-  );
+  const metrics = aggregateTtlMisses([], start, range, undefined, storedCosts, storedMisses);
   const aggregationDuration = performance.now() - aggregationStartedAt;
   const totalDuration = performance.now() - requestStartedAt;
-  const sourceTimings = [...sourceDurations.entries()].map(
-    ([name, duration]) => `${name}=${formatTiming(duration)}`,
-  ).join(" ");
+  const sourceTimings = [...sourceDurations.entries()]
+    .map(([name, duration]) => `${name}=${formatTiming(duration)}`)
+    .join(" ");
   context.header(
     "Server-Timing",
-    `sources;dur=${sourceDuration.toFixed(1)}, aggregate;dur=${
-      aggregationDuration.toFixed(1)
-    }, total;dur=${totalDuration.toFixed(1)}`,
+    `sources;dur=${sourceDuration.toFixed(1)}, aggregate;dur=${aggregationDuration.toFixed(
+      1,
+    )}, total;dur=${totalDuration.toFixed(1)}`,
   );
   console.info(
-    `[cache-miss-overview] harness=${harness} range=${rangeParam} calls=0 storedGroups=${storedMisses.length} sources=${
-      formatTiming(sourceDuration)
-    } ${sourceTimings} aggregate=${formatTiming(aggregationDuration)} total=${
-      formatTiming(totalDuration)
-    }`,
+    `[cache-miss-overview] harness=${harness} range=${rangeParam} calls=0 storedGroups=${storedMisses.length} sources=${formatTiming(
+      sourceDuration,
+    )} ${sourceTimings} aggregate=${formatTiming(aggregationDuration)} total=${formatTiming(
+      totalDuration,
+    )}`,
   );
   return context.json(metrics);
 };
@@ -570,43 +459,31 @@ app.get("/api/session-shape", (context) => {
   const rangeParam = context.req.query("range") ?? "30";
   const range = dashboardRange(rangeParam);
   if (range === undefined) {
-    return context.json(
-      { error: "Invalid range; expected 30, 90, or all" },
-      400,
-    );
+    return context.json({ error: "Invalid range; expected 30, 90, or all" }, 400);
   }
   const end = Date.now();
-  const start = range === "all" ? 0 : new Date(
-    new Date(end).setHours(0, 0, 0, 0) - (range - 1) * 86_400_000,
-  ).getTime();
+  const start =
+    range === "all"
+      ? 0
+      : new Date(new Date(end).setHours(0, 0, 0, 0) - (range - 1) * 86_400_000).getTime();
   const selectedHarness = harnessSelection(harness);
   const loadStartedAt = performance.now();
-  const loaded = readRepository.listSessionDistributionRollups(
-    start,
-    selectedHarness,
-  );
+  const loaded = readRepository.listSessionDistributionRollups(start, selectedHarness);
   const loadDuration = performance.now() - loadStartedAt;
   const aggregationStartedAt = performance.now();
-  const distributions = aggregateSessionDistributions(
-    loaded,
-    start,
-    end,
-    range,
-  );
+  const distributions = aggregateSessionDistributions(loaded, start, end, range);
   const aggregationDuration = performance.now() - aggregationStartedAt;
   const totalDuration = performance.now() - requestStartedAt;
   context.header(
     "Server-Timing",
-    `database;dur=${loadDuration.toFixed(1)}, aggregate;dur=${
-      aggregationDuration.toFixed(1)
-    }, total;dur=${totalDuration.toFixed(1)}`,
+    `database;dur=${loadDuration.toFixed(1)}, aggregate;dur=${aggregationDuration.toFixed(
+      1,
+    )}, total;dur=${totalDuration.toFixed(1)}`,
   );
   console.info(
-    `[session-shape] harness=${harness} range=${range} roots=${loaded.length} samples=${distributions.sampleSize} database=${
-      formatTiming(loadDuration)
-    } aggregate=${formatTiming(aggregationDuration)} total=${
-      formatTiming(totalDuration)
-    }`,
+    `[session-shape] harness=${harness} range=${range} roots=${loaded.length} samples=${distributions.sampleSize} database=${formatTiming(
+      loadDuration,
+    )} aggregate=${formatTiming(aggregationDuration)} total=${formatTiming(totalDuration)}`,
   );
   return context.json(distributions);
 });
@@ -620,13 +497,10 @@ app.get("/api/activity-overview", (context) => {
   const rangeParam = context.req.query("range") ?? "30";
   const range = dashboardRange(rangeParam);
   if (range === undefined) {
-    return context.json(
-      { error: "Invalid range; expected 30, 90, or all" },
-      400,
-    );
+    return context.json({ error: "Invalid range; expected 30, 90, or all" }, 400);
   }
-  const timeZone = context.req.query("timeZone") ??
-    Intl.DateTimeFormat().resolvedOptions().timeZone;
+  const timeZone =
+    context.req.query("timeZone") ?? Intl.DateTimeFormat().resolvedOptions().timeZone;
   let boundaries: { start: number; end: number };
   try {
     boundaries = workRhythmRange(range, timeZone);
@@ -638,14 +512,10 @@ app.get("/api/activity-overview", (context) => {
   const selectedHarness = harnessSelection(harness);
   const databaseTimings = new Map<string, number>();
   const loadStartedAt = performance.now();
-  const loaded = readRepository.listOverviewRollups(
-    start - 5 * 60_000,
-    selectedHarness,
-    {
-      includeRootExecutionIntervals: false,
-      recordTiming: (name, duration) => databaseTimings.set(name, duration),
-    },
-  );
+  const loaded = readRepository.listOverviewRollups(start - 5 * 60_000, selectedHarness, {
+    includeRootExecutionIntervals: false,
+    recordTiming: (name, duration) => databaseTimings.set(name, duration),
+  });
   if (range === "all") {
     start = allTimeStart(loaded, end, timeZone);
   }
@@ -657,13 +527,8 @@ app.get("/api/activity-overview", (context) => {
   const cacheMissDuration = performance.now() - cacheMissStartedAt;
   databaseTimings.set("cache-misses", cacheMissDuration);
   const contextEconomicsStartedAt = performance.now();
-  const contextEconomics = readRepository.summarizeContextEconomics(
-    start,
-    end,
-    selectedHarness,
-  );
-  const contextEconomicsDuration = performance.now() -
-    contextEconomicsStartedAt;
+  const contextEconomics = readRepository.summarizeContextEconomics(start, end, selectedHarness);
+  const contextEconomicsDuration = performance.now() - contextEconomicsStartedAt;
   databaseTimings.set("context-economics", contextEconomicsDuration);
   const aggregationTimings = new Map<string, number>();
   const aggregationStartedAt = performance.now();
@@ -676,35 +541,28 @@ app.get("/api/activity-overview", (context) => {
     contextEconomics,
   );
   const aggregationDuration = performance.now() - aggregationStartedAt;
-  const databaseDuration = loadDuration + cacheMissDuration +
-    contextEconomicsDuration;
+  const databaseDuration = loadDuration + cacheMissDuration + contextEconomicsDuration;
   const totalDuration = performance.now() - requestStartedAt;
-  const detailTimingHeader = [
-    ...databaseTimings.entries(),
-    ...aggregationTimings.entries(),
-  ].map(
-    ([name, duration]) => `${name};dur=${duration.toFixed(1)}`,
-  ).join(", ");
-  const detailTimingLog = [
-    ...databaseTimings.entries(),
-    ...aggregationTimings.entries(),
-  ].map(
-    ([name, duration]) => `${name}=${formatTiming(duration)}`,
-  ).join(" ");
+  const detailTimingHeader = [...databaseTimings.entries(), ...aggregationTimings.entries()]
+    .map(([name, duration]) => `${name};dur=${duration.toFixed(1)}`)
+    .join(", ");
+  const detailTimingLog = [...databaseTimings.entries(), ...aggregationTimings.entries()]
+    .map(([name, duration]) => `${name}=${formatTiming(duration)}`)
+    .join(" ");
   context.header(
     "Server-Timing",
-    `database;dur=${
-      databaseDuration.toFixed(1)
-    }, ${detailTimingHeader}, aggregate;dur=${
-      aggregationDuration.toFixed(1)
-    }, total;dur=${totalDuration.toFixed(1)}`,
+    `database;dur=${databaseDuration.toFixed(
+      1,
+    )}, ${detailTimingHeader}, aggregate;dur=${aggregationDuration.toFixed(
+      1,
+    )}, total;dur=${totalDuration.toFixed(1)}`,
   );
   console.info(
-    `[activity-overview] harness=${harness} range=${range} roots=${loaded.length} days=${overview.days.length} database=${
-      formatTiming(databaseDuration)
-    } ${detailTimingLog} aggregate=${formatTiming(aggregationDuration)} total=${
-      formatTiming(totalDuration)
-    }`,
+    `[activity-overview] harness=${harness} range=${range} roots=${loaded.length} days=${overview.days.length} database=${formatTiming(
+      databaseDuration,
+    )} ${detailTimingLog} aggregate=${formatTiming(aggregationDuration)} total=${formatTiming(
+      totalDuration,
+    )}`,
   );
   return context.json(overview);
 });
@@ -718,13 +576,10 @@ app.get("/api/work-rhythm", (context) => {
   const rangeParam = context.req.query("range") ?? "30";
   const range = dashboardRange(rangeParam);
   if (range === undefined) {
-    return context.json(
-      { error: "Invalid range; expected 30, 90, or all" },
-      400,
-    );
+    return context.json({ error: "Invalid range; expected 30, 90, or all" }, 400);
   }
-  const timeZone = context.req.query("timeZone") ??
-    Intl.DateTimeFormat().resolvedOptions().timeZone;
+  const timeZone =
+    context.req.query("timeZone") ?? Intl.DateTimeFormat().resolvedOptions().timeZone;
   let boundaries: { start: number; end: number };
   try {
     boundaries = workRhythmRange(range, timeZone);
@@ -736,51 +591,41 @@ app.get("/api/work-rhythm", (context) => {
   const selectedHarness = harnessSelection(harness);
   const databaseTimings = new Map<string, number>();
   const databaseStartedAt = performance.now();
-  const loaded = readRepository.listOverviewRollups(
-    start - 5 * 60_000,
-    selectedHarness,
-    {
-      includeSubagentSpend: false,
-      recordTiming: (name, duration) => databaseTimings.set(name, duration),
-    },
-  );
+  const loaded = readRepository.listOverviewRollups(start - 5 * 60_000, selectedHarness, {
+    includeSubagentSpend: false,
+    recordTiming: (name, duration) => databaseTimings.set(name, duration),
+  });
   if (range === "all") {
     start = allTimeStart(loaded, end, timeZone);
   }
   const databaseDuration = performance.now() - databaseStartedAt;
   const aggregationTimings = new Map<string, number>();
   const aggregationStartedAt = performance.now();
-  const overview = aggregateWorkRhythmOverview(
-    loaded,
-    start,
-    end,
-    timeZone,
-    (name, duration) => aggregationTimings.set(name, duration),
+  const overview = aggregateWorkRhythmOverview(loaded, start, end, timeZone, (name, duration) =>
+    aggregationTimings.set(name, duration),
   );
   const aggregationDuration = performance.now() - aggregationStartedAt;
   const totalDuration = performance.now() - requestStartedAt;
-  const detailTimingHeader = [
-    ...databaseTimings.entries(),
-    ...aggregationTimings.entries(),
-  ].map(([name, duration]) => `${name};dur=${duration.toFixed(1)}`).join(", ");
-  const detailTimingLog = [
-    ...databaseTimings.entries(),
-    ...aggregationTimings.entries(),
-  ].map(([name, duration]) => `${name}=${formatTiming(duration)}`).join(" ");
+  const detailTimingHeader = [...databaseTimings.entries(), ...aggregationTimings.entries()]
+    .map(([name, duration]) => `${name};dur=${duration.toFixed(1)}`)
+    .join(", ");
+  const detailTimingLog = [...databaseTimings.entries(), ...aggregationTimings.entries()]
+    .map(([name, duration]) => `${name}=${formatTiming(duration)}`)
+    .join(" ");
   context.header(
     "Server-Timing",
-    `database;dur=${
-      databaseDuration.toFixed(1)
-    }, ${detailTimingHeader}, aggregate;dur=${
-      aggregationDuration.toFixed(1)
-    }, total;dur=${totalDuration.toFixed(1)}`,
+    `database;dur=${databaseDuration.toFixed(
+      1,
+    )}, ${detailTimingHeader}, aggregate;dur=${aggregationDuration.toFixed(
+      1,
+    )}, total;dur=${totalDuration.toFixed(1)}`,
   );
   console.info(
     `[work-rhythm] harness=${harness} range=${range} roots=${loaded.length} days=${
       Object.keys(overview.workRhythm.days).length
-    } database=${formatTiming(databaseDuration)} ${detailTimingLog} aggregate=${
-      formatTiming(aggregationDuration)
-    } total=${formatTiming(totalDuration)}`,
+    } database=${formatTiming(databaseDuration)} ${detailTimingLog} aggregate=${formatTiming(
+      aggregationDuration,
+    )} total=${formatTiming(totalDuration)}`,
   );
   return context.json(overview);
 });
@@ -792,23 +637,23 @@ app.get("/api/overview", (context) => {
     return context.json({ error: "Invalid harness" }, 400);
   }
   const rangeParam = context.req.query("range") ?? "90";
-  const range = rangeParam === "all"
-    ? Math.ceil(Date.now() / 86_400_000)
-    : Math.min(365, Math.max(1, Number.parseInt(rangeParam, 10) || 90));
-  const start = rangeParam === "all" ? 0 : new Date(
-    new Date().setHours(0, 0, 0, 0) - (range - 1) * 86_400_000,
-  ).getTime();
+  const range =
+    rangeParam === "all"
+      ? Math.ceil(Date.now() / 86_400_000)
+      : Math.min(365, Math.max(1, Number.parseInt(rangeParam, 10) || 90));
+  const start =
+    rangeParam === "all"
+      ? 0
+      : new Date(new Date().setHours(0, 0, 0, 0) - (range - 1) * 86_400_000).getTime();
   const end = Date.now();
-  const coverage = harness === "pi" || harness === "codex"
-    ? "none"
-    : harness === "all" || harness === "amp"
-    ? "partial"
-    : "full";
+  const coverage =
+    harness === "pi" || harness === "codex"
+      ? "none"
+      : harness === "all" || harness === "amp"
+        ? "partial"
+        : "full";
   const initialInputStartedAt = performance.now();
-  const initialInput = readRepository.initialInputDistribution(
-    start,
-    harnessSelection(harness),
-  );
+  const initialInput = readRepository.initialInputDistribution(start, harnessSelection(harness));
   const initialInputDuration = performance.now() - initialInputStartedAt;
   const loadStartedAt = performance.now();
   const loaded = readRepository.listOverviewRollups(
@@ -821,13 +666,7 @@ app.get("/api/overview", (context) => {
   );
   const loadDuration = performance.now() - loadStartedAt;
   const aggregationStartedAt = performance.now();
-  const aggregated = aggregateOverviewRollups(
-    loaded,
-    start,
-    end,
-    range,
-    coverage,
-  );
+  const aggregated = aggregateOverviewRollups(loaded, start, end, range, coverage);
   const overview = {
     ...aggregated,
     sessionProfile: { ...aggregated.sessionProfile, initialInput },
@@ -836,18 +675,16 @@ app.get("/api/overview", (context) => {
   const totalDuration = performance.now() - requestStartedAt;
   context.header(
     "Server-Timing",
-    `sources;dur=${loadDuration.toFixed(1)}, initial-input;dur=${
-      initialInputDuration.toFixed(1)
-    }, aggregate;dur=${aggregationDuration.toFixed(1)}, total;dur=${
-      totalDuration.toFixed(1)
-    }`,
+    `sources;dur=${loadDuration.toFixed(1)}, initial-input;dur=${initialInputDuration.toFixed(
+      1,
+    )}, aggregate;dur=${aggregationDuration.toFixed(1)}, total;dur=${totalDuration.toFixed(1)}`,
   );
   console.info(
-    `[overview] harness=${harness} range=${rangeParam} roots=${loaded.length} load=${
-      formatTiming(loadDuration)
-    } initial-input=${formatTiming(initialInputDuration)} aggregate=${
-      formatTiming(aggregationDuration)
-    } total=${formatTiming(totalDuration)}`,
+    `[overview] harness=${harness} range=${rangeParam} roots=${loaded.length} load=${formatTiming(
+      loadDuration,
+    )} initial-input=${formatTiming(initialInputDuration)} aggregate=${formatTiming(
+      aggregationDuration,
+    )} total=${formatTiming(totalDuration)}`,
   );
   return context.json(overview);
 });
@@ -859,13 +696,14 @@ app.get("/api/usage", (context) => {
     return context.json({ error: "Invalid harness" }, 400);
   }
   const rangeParam = context.req.query("range") ?? "30";
-  const range = rangeParam === "all"
-    ? undefined
-    : Math.min(365, Math.max(1, Number.parseInt(rangeParam, 10) || 30));
-  const start = range === undefined
-    ? undefined
-    : new Date(new Date().setHours(0, 0, 0, 0) - (range - 1) * 86_400_000)
-      .getTime();
+  const range =
+    rangeParam === "all"
+      ? undefined
+      : Math.min(365, Math.max(1, Number.parseInt(rangeParam, 10) || 30));
+  const start =
+    range === undefined
+      ? undefined
+      : new Date(new Date().setHours(0, 0, 0, 0) - (range - 1) * 86_400_000).getTime();
   const sourceDurations = new Map<string, number>();
   const sourceStartedAt = performance.now();
   const selectedHarness = harnessSelection(harness);
@@ -880,21 +718,16 @@ app.get("/api/usage", (context) => {
     : [];
   sourceDurations.set("subagent-usage", performance.now() - subagentStartedAt);
   const initialInputStartedAt = performance.now();
-  const initialInputSamples = readRepository.listInitialInputSamples(
-    start,
-    selectedHarness,
-  );
-  sourceDurations.set(
-    "initial-input",
-    performance.now() - initialInputStartedAt,
-  );
+  const initialInputSamples = readRepository.listInitialInputSamples(start, selectedHarness);
+  sourceDurations.set("initial-input", performance.now() - initialInputStartedAt);
   const databaseDuration = performance.now() - sourceStartedAt;
 
-  const subagentCoverage = harness === "pi" || harness === "codex"
-    ? "none"
-    : harness === "all" || harness === "amp"
-    ? "partial"
-    : "full";
+  const subagentCoverage =
+    harness === "pi" || harness === "codex"
+      ? "none"
+      : harness === "all" || harness === "amp"
+        ? "partial"
+        : "full";
   const aggregationStartedAt = performance.now();
   const aggregated = aggregateUsageRollups(
     rollups,
@@ -905,36 +738,33 @@ app.get("/api/usage", (context) => {
   );
   const aggregationDuration = performance.now() - aggregationStartedAt;
   const totalDuration = performance.now() - requestStartedAt;
-  const sourceTimings = [...sourceDurations.entries()].map(
-    ([name, duration]) => `${name}=${formatTiming(duration)}`,
-  ).join(" ");
-  const serverTimings = [...sourceDurations.entries()].map(
-    ([name, duration]) => `${name};dur=${duration.toFixed(1)}`,
-  ).join(", ");
+  const sourceTimings = [...sourceDurations.entries()]
+    .map(([name, duration]) => `${name}=${formatTiming(duration)}`)
+    .join(" ");
+  const serverTimings = [...sourceDurations.entries()]
+    .map(([name, duration]) => `${name};dur=${duration.toFixed(1)}`)
+    .join(", ");
   context.header(
     "Server-Timing",
-    `sources;dur=${
-      databaseDuration.toFixed(1)
-    }, ${serverTimings}, aggregate;dur=${
-      aggregationDuration.toFixed(1)
-    }, total;dur=${totalDuration.toFixed(1)}`,
+    `sources;dur=${databaseDuration.toFixed(
+      1,
+    )}, ${serverTimings}, aggregate;dur=${aggregationDuration.toFixed(
+      1,
+    )}, total;dur=${totalDuration.toFixed(1)}`,
   );
   console.info(
-    `[usage] harness=${harness} range=${rangeParam} roots=${aggregated.rootCount} subagentGroups=${subagentUsage.length} days=${aggregated.dayCount} sources=${
-      formatTiming(databaseDuration)
-    } database=${formatTiming(databaseDuration)} ${sourceTimings} aggregate=${
-      formatTiming(aggregationDuration)
-    } total=${formatTiming(totalDuration)}`,
+    `[usage] harness=${harness} range=${rangeParam} roots=${aggregated.rootCount} subagentGroups=${subagentUsage.length} days=${aggregated.dayCount} sources=${formatTiming(
+      databaseDuration,
+    )} database=${formatTiming(databaseDuration)} ${sourceTimings} aggregate=${formatTiming(
+      aggregationDuration,
+    )} total=${formatTiming(totalDuration)}`,
   );
   return context.json(aggregated.response);
 });
 
 app.route(
   "/api/sessions",
-  sessionBrowserRoutes(
-    new SessionBrowserRepository(archiveDatabase),
-    readRepository,
-  ),
+  sessionBrowserRoutes(new SessionBrowserRepository(archiveDatabase), readRepository),
 );
 
 app.get("/api/sessions/:id/cost-scenario", (context) => {
@@ -950,16 +780,15 @@ app.get("/api/sessions/:id/cost-scenario", (context) => {
   if (cacheTtl !== "5m" && cacheTtl !== "1h") {
     return context.json({ error: "Invalid cache TTL" }, 400);
   }
-  const session = readRepository.getSession(
-    harness,
-    context.req.param("id"),
-  );
+  const session = readRepository.getSession(harness, context.req.param("id"));
   return session
-    ? context.json(estimateSessionCostScenario(
-      analyzeSessionCache(priceSessionDetail(session)),
-      model,
-      cacheTtl,
-    ))
+    ? context.json(
+        estimateSessionCostScenario(
+          analyzeSessionCache(priceSessionDetail(session)),
+          model,
+          cacheTtl,
+        ),
+      )
     : context.json({ error: "Session not found" }, 404);
 });
 
@@ -968,18 +797,19 @@ app.get("/api/sessions/:id", (context) => {
   if (!isHarness(harness)) {
     return context.json({ error: "Invalid harness" }, 400);
   }
-  const session = readRepository.getSession(
-    harness,
-    context.req.param("id"),
-  );
+  const session = readRepository.getSession(harness, context.req.param("id"));
   return session
     ? context.json(analyzeSessionCache(priceSessionDetail(session)))
     : context.json({ error: "Session not found" }, 404);
 });
 
 function isLoopbackHostname(hostname: string) {
-  return hostname === "localhost" || hostname === "127.0.0.1" ||
-    hostname === "[::1]" || hostname === "::1";
+  return (
+    hostname === "localhost" ||
+    hostname === "127.0.0.1" ||
+    hostname === "[::1]" ||
+    hostname === "::1"
+  );
 }
 
 app.post("/api/sessions/:id/open-in-ghostty", async (context) => {
@@ -992,56 +822,48 @@ app.post("/api/sessions/:id/open-in-ghostty", async (context) => {
     return context.json({ error: "Ghostty can only be opened locally" }, 403);
   }
   if (process.platform !== "darwin") {
-    return context.json(
-      { error: "Opening Ghostty is only supported on macOS" },
-      501,
-    );
+    return context.json({ error: "Opening Ghostty is only supported on macOS" }, 501);
   }
   const harness = context.req.query("harness");
   if (
-    harness !== "pi" && harness !== "opencode" &&
-    harness !== "claude-code" && harness !== "codex"
+    harness !== "pi" &&
+    harness !== "opencode" &&
+    harness !== "claude-code" &&
+    harness !== "codex"
   ) {
     return context.json({ error: "Harness cannot be opened in Ghostty" }, 400);
   }
   const session = readRepository.getSession(harness, context.req.param("id"));
   if (!session?.workingDirectory) {
-    return context.json(
-      { error: "Session working directory is unavailable" },
-      404,
-    );
+    return context.json({ error: "Session working directory is unavailable" }, 404);
   }
 
   try {
-    const workingDirectory = await realpath(
-      expandHomePath(session.workingDirectory),
-    );
+    const workingDirectory = await realpath(expandHomePath(session.workingDirectory));
     if (!(await stat(workingDirectory)).isDirectory()) {
-      return context.json(
-        { error: "Session working directory is unavailable" },
-        409,
-      );
+      return context.json({ error: "Session working directory is unavailable" }, 409);
     }
 
     let sessionCommand: string[];
     if (harness === "opencode") {
       sessionCommand = ["opencode", "--session", session.id];
     } else if (harness === "claude-code") {
-      const claudeSessionID = session.sourcePath?.split("/").at(-1)?.replace(
-        /\.jsonl$/,
-        "",
-      ) ?? session.id.split("/").at(-1);
+      const claudeSessionID =
+        session.sourcePath
+          ?.split("/")
+          .at(-1)
+          ?.replace(/\.jsonl$/, "") ?? session.id.split("/").at(-1);
       if (!claudeSessionID) {
         return context.json({ error: "Claude session ID is unavailable" }, 404);
       }
       sessionCommand = ["claude", "--resume", claudeSessionID];
     } else if (harness === "codex") {
-      const codexSessionID = [session.id, session.sourcePath ?? ""].flatMap(
-        (value) =>
-          value.match(
-            /[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}/gi,
-          ) ?? [],
-      ).at(-1);
+      const codexSessionID = [session.id, session.sourcePath ?? ""]
+        .flatMap(
+          (value) =>
+            value.match(/[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}/gi) ?? [],
+        )
+        .at(-1);
       if (!codexSessionID) {
         return context.json({ error: "Codex session ID is unavailable" }, 404);
       }
@@ -1051,14 +873,9 @@ app.post("/api/sessions/:id/open-in-ghostty", async (context) => {
         return context.json({ error: "Pi session files are unavailable" }, 404);
       }
       const sessionRoot = await realpath(piDirectory);
-      const sessionPath = await realpath(
-        resolve(sessionRoot, session.sourcePath),
-      );
+      const sessionPath = await realpath(resolve(sessionRoot, session.sourcePath));
       const pathFromRoot = relative(sessionRoot, sessionPath);
-      if (
-        pathFromRoot.startsWith("..") ||
-        resolve(sessionRoot, pathFromRoot) !== sessionPath
-      ) {
+      if (pathFromRoot.startsWith("..") || resolve(sessionRoot, pathFromRoot) !== sessionPath) {
         return context.json({ error: "Invalid Pi session path" }, 400);
       }
       if (!(await stat(sessionPath)).isFile()) {
@@ -1067,20 +884,21 @@ app.post("/api/sessions/:id/open-in-ghostty", async (context) => {
       sessionCommand = ["pi", "--session", sessionPath];
     }
 
-    const command = spawn("open", [
-      "-na",
-      "Ghostty.app",
-      "--args",
-      `--working-directory=${workingDirectory}`,
-      "--window-save-state=never",
-      "--quit-after-last-window-closed=true",
-      "-e",
-      ...sessionCommand,
-    ], { stdio: ["inherit", "ignore", "pipe"] });
-    const [[code], stderr] = await Promise.all([
-      once(command, "close"),
-      text(command.stderr),
-    ]);
+    const command = spawn(
+      "open",
+      [
+        "-na",
+        "Ghostty.app",
+        "--args",
+        `--working-directory=${workingDirectory}`,
+        "--window-save-state=never",
+        "--quit-after-last-window-closed=true",
+        "-e",
+        ...sessionCommand,
+      ],
+      { stdio: ["inherit", "ignore", "pipe"] },
+    );
+    const [[code], stderr] = await Promise.all([once(command, "close"), text(command.stderr)]);
     if (code !== 0) {
       const detail = stderr.trim();
       throw new Error(detail || "Ghostty could not be opened");
@@ -1090,20 +908,18 @@ app.post("/api/sessions/:id/open-in-ghostty", async (context) => {
     const message =
       error instanceof Error && "code" in error && error.code === "ENOENT"
         ? "Session file, working directory, or Ghostty is unavailable"
-        : error instanceof Error && "code" in error &&
+        : error instanceof Error &&
+            "code" in error &&
             (error.code === "EACCES" || error.code === "EPERM")
-        ? "The server is not allowed to launch Ghostty"
-        : error instanceof Error
-        ? error.message
-        : "Ghostty could not be opened";
+          ? "The server is not allowed to launch Ghostty"
+          : error instanceof Error
+            ? error.message
+            : "Ghostty could not be opened";
     return context.json({ error: message }, 500);
   }
 });
 
-app.get(
-  "/api/*",
-  (context) => context.json({ error: "API route not found" }, 404),
-);
+app.get("/api/*", (context) => context.json({ error: "API route not found" }, 404));
 
 if (serveStaticAssets) {
   app.use("*", serveStatic({ root: "./dist" }));
@@ -1118,8 +934,7 @@ serve(
     fetch: (request, info) =>
       app.fetch(request, { remoteAddress: info.incoming.socket.remoteAddress }),
   },
-  ({ port }) =>
-    console.log(`Frugal Tokens API listening on http://localhost:${port}`),
+  ({ port }) => console.log(`Frugal Tokens API listening on http://localhost:${port}`),
 );
 await syncSourcesOnce();
 if (syncIntervalSeconds !== undefined) {

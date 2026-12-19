@@ -12,17 +12,9 @@ import {
 } from "recharts";
 import type { SpendCompositionData } from "../../shared/sessionSchemas.ts";
 import { displayModelName } from "../../shared/modelNames.ts";
-import {
-  compact,
-  currency,
-  dashboardChartFont,
-  dashboardChartLabelSize,
-} from "./formatters.ts";
+import { compact, currency, dashboardChartFont, dashboardChartLabelSize } from "./formatters.ts";
 import { modelColor, otherModelColor } from "./modelColors.ts";
-import {
-  type CompositionBucket,
-  compositionBuckets,
-} from "./compositionBuckets.ts";
+import { type CompositionBucket, compositionBuckets } from "./compositionBuckets.ts";
 import { compositionScale } from "./compositionScale.ts";
 import type { SpendHighlight } from "./spendHighlight.ts";
 import "./SpendComposition.css";
@@ -72,21 +64,21 @@ function compactModelName(model: string) {
   return displayModelName(model).replace(/^(?:Claude|GPT)\s+/, "");
 }
 
-function BarValue({ value, maximum, formatted, color }: {
+function BarValue({
+  value,
+  maximum,
+  formatted,
+  color,
+}: {
   value: number;
   maximum: number;
   formatted: string;
   color: string;
 }) {
-  const width = maximum === 0
-    ? 0
-    : Math.max(value > 0 ? 2 : 0, value / maximum * 100);
+  const width = maximum === 0 ? 0 : Math.max(value > 0 ? 2 : 0, (value / maximum) * 100);
   return (
     <span className="composition-bar-value">
-      <i
-        style={{ width: `${width}%`, backgroundColor: color }}
-        aria-hidden="true"
-      />
+      <i style={{ width: `${width}%`, backgroundColor: color }} aria-hidden="true" />
       <strong>{formatted}</strong>
     </span>
   );
@@ -115,35 +107,30 @@ function NewContextHeading() {
       onBlur={() => setFocused(false)}
     >
       $/100K<span>new chars</span>
-      {visible && createPortal(
-        <span
-          id={id}
-          className="tooltip-surface composition-context-heading-tooltip"
-          role="tooltip"
-          style={{
-            left: Math.max(
-              8,
-              Math.min(anchor.right - 260, window.innerWidth - 268),
-            ),
-            ...(anchor.bottom + 90 < window.innerHeight
-              ? { top: anchor.bottom + 6 }
-              : { bottom: window.innerHeight - anchor.top + 6 }),
-          }}
-        >
-          Total spend per 100K characters of new user and tool context. Repeated
-          context adds cost but isn't counted again.
-        </span>,
-        document.body,
-      )}
+      {visible &&
+        createPortal(
+          <span
+            id={id}
+            className="tooltip-surface composition-context-heading-tooltip"
+            role="tooltip"
+            style={{
+              left: Math.max(8, Math.min(anchor.right - 260, window.innerWidth - 268)),
+              ...(anchor.bottom + 90 < window.innerHeight
+                ? { top: anchor.bottom + 6 }
+                : { bottom: window.innerHeight - anchor.top + 6 }),
+            }}
+          >
+            Total spend per 100K characters of new user and tool context. Repeated context adds cost
+            but isn't counted again.
+          </span>,
+          document.body,
+        )}
     </span>
   );
 }
 
 function ModelTable({ data }: { data: SpendCompositionData }) {
-  const maxSpend = Math.max(
-    data.other?.spend ?? 0,
-    ...data.models.map((model) => model.spend),
-  );
+  const maxSpend = Math.max(data.other?.spend ?? 0, ...data.models.map((model) => model.spend));
   const maxTokens = Math.max(
     data.other?.processedInput ?? 0,
     ...data.models.map((model) => model.processedInput),
@@ -166,11 +153,7 @@ function ModelTable({ data }: { data: SpendCompositionData }) {
           const name = displayModelName(model.model);
           return (
             <li key={model.model}>
-              <span
-                className="composition-model-name"
-                title={name}
-                aria-label={name}
-              >
+              <span className="composition-model-name" title={name} aria-label={name}>
                 <strong>
                   <span className="composition-model-name-full">{name}</span>
                   <span className="composition-model-name-compact">
@@ -197,9 +180,7 @@ function ModelTable({ data }: { data: SpendCompositionData }) {
                 {formatRate(model.effectiveCostPerMillion)}
               </span>
               <span className="composition-context-rate">
-                {formatContextCostRate(
-                  model.contextEconomics?.costPer100kNewChars,
-                )}
+                {formatContextCostRate(model.contextEconomics?.costPer100kNewChars)}
               </span>
             </li>
           );
@@ -228,7 +209,7 @@ function ModelTable({ data }: { data: SpendCompositionData }) {
               {formatRate(
                 data.other.processedInput === 0
                   ? undefined
-                  : data.other.spend / data.other.processedInput * 1_000_000,
+                  : (data.other.spend / data.other.processedInput) * 1_000_000,
               )}
             </span>
             <span className="composition-context-rate">—</span>
@@ -239,7 +220,12 @@ function ModelTable({ data }: { data: SpendCompositionData }) {
   );
 }
 
-export function CompositionTooltip({ active, payload, data, metric }: {
+export function CompositionTooltip({
+  active,
+  payload,
+  data,
+  metric,
+}: {
   active?: boolean;
   payload?: Array<{ payload?: ChartRow }>;
   data: SpendCompositionData;
@@ -247,35 +233,32 @@ export function CompositionTooltip({ active, payload, data, metric }: {
 }) {
   const day = payload?.[0]?.payload?.source;
   if (!active || !day) return null;
-  const values = data.models.map((model) => ({
-    model,
-    value: day.models.find((item) => item.model === model.model),
-  })).filter(({ value }) =>
-    (value?.spend ?? 0) > 0 || (value?.processedInput ?? 0) > 0
-  ).toSorted((a, b) =>
-    metric === "spend"
-      ? (b.value?.spend ?? 0) - (a.value?.spend ?? 0)
-      : (b.value?.processedInput ?? 0) - (a.value?.processedInput ?? 0)
-  );
-  const otherModels = day.otherModels.filter((model) =>
-    model.spend > 0 || model.processedInput > 0
-  ).toSorted((a, b) =>
-    metric === "spend" ? b.spend - a.spend : b.processedInput - a.processedInput
-  );
-  const otherRate = day.otherProcessedInput === 0
-    ? undefined
-    : day.otherSpend / day.otherProcessedInput * 1_000_000;
-  const totalSpend = day.models.reduce(
-    (sum, model) => sum + model.spend,
-    day.otherSpend,
-  );
+  const values = data.models
+    .map((model) => ({
+      model,
+      value: day.models.find((item) => item.model === model.model),
+    }))
+    .filter(({ value }) => (value?.spend ?? 0) > 0 || (value?.processedInput ?? 0) > 0)
+    .toSorted((a, b) =>
+      metric === "spend"
+        ? (b.value?.spend ?? 0) - (a.value?.spend ?? 0)
+        : (b.value?.processedInput ?? 0) - (a.value?.processedInput ?? 0),
+    );
+  const otherModels = day.otherModels
+    .filter((model) => model.spend > 0 || model.processedInput > 0)
+    .toSorted((a, b) =>
+      metric === "spend" ? b.spend - a.spend : b.processedInput - a.processedInput,
+    );
+  const otherRate =
+    day.otherProcessedInput === 0
+      ? undefined
+      : (day.otherSpend / day.otherProcessedInput) * 1_000_000;
+  const totalSpend = day.models.reduce((sum, model) => sum + model.spend, day.otherSpend);
   const totalTokens = day.models.reduce(
     (sum, model) => sum + model.processedInput,
     day.otherProcessedInput,
   );
-  const dailyRate = totalTokens === 0
-    ? undefined
-    : totalSpend / totalTokens * 1_000_000;
+  const dailyRate = totalTokens === 0 ? undefined : (totalSpend / totalTokens) * 1_000_000;
 
   return (
     <div className="tooltip-surface composition-tooltip">
@@ -283,10 +266,7 @@ export function CompositionTooltip({ active, payload, data, metric }: {
         <strong>
           {day.date === day.endDate
             ? longDate.format(parseDate(day.date))
-            : weekDates.formatRange(
-              parseDate(day.date),
-              parseDate(day.endDate),
-            )}
+            : weekDates.formatRange(parseDate(day.date), parseDate(day.endDate))}
         </strong>
         <span>
           {metric === "spend"
@@ -297,9 +277,8 @@ export function CompositionTooltip({ active, payload, data, metric }: {
       </header>
       {values.map(({ model, value }) => {
         if (!value) return null;
-        const rate = value.processedInput === 0
-          ? undefined
-          : value.spend / value.processedInput * 1_000_000;
+        const rate =
+          value.processedInput === 0 ? undefined : (value.spend / value.processedInput) * 1_000_000;
         return (
           <div key={model.model}>
             <i
@@ -321,10 +300,7 @@ export function CompositionTooltip({ active, payload, data, metric }: {
       {(day.otherSpend > 0 || day.otherProcessedInput > 0) && (
         <>
           <div className="composition-tooltip-other">
-            <i
-              style={{ backgroundColor: otherModelColor }}
-              aria-hidden="true"
-            />
+            <i style={{ backgroundColor: otherModelColor }} aria-hidden="true" />
             <span>Other</span>
             <strong>
               {metric === "spend"
@@ -345,8 +321,9 @@ export function CompositionTooltip({ active, payload, data, metric }: {
                 {formatRate(
                   model.processedInput === 0
                     ? undefined
-                    : model.spend / model.processedInput * 1_000_000,
-                )}/1M
+                    : (model.spend / model.processedInput) * 1_000_000,
+                )}
+                /1M
               </small>
             </div>
           ))}
@@ -356,7 +333,11 @@ export function CompositionTooltip({ active, payload, data, metric }: {
   );
 }
 
-function CompositionHighlights({ rows, ceiling, highlight }: {
+function CompositionHighlights({
+  rows,
+  ceiling,
+  highlight,
+}: {
   rows: ChartRow[];
   ceiling: number;
   highlight: SpendHighlight;
@@ -369,7 +350,7 @@ function CompositionHighlights({ rows, ceiling, highlight }: {
   const area = usePlotArea();
   if (!area || !dates || rows.length === 0) return null;
   const selected = rows.filter((row) =>
-    dates.some((date) => date >= row.date && date <= row.source.endDate)
+    dates.some((date) => date >= row.date && date <= row.source.endDate),
   );
   if (selected.length === 0) return null;
   const width = area.width / rows.length;
@@ -378,8 +359,7 @@ function CompositionHighlights({ rows, ceiling, highlight }: {
       <rect
         x={area.x + selected[0].index * width}
         y={area.y}
-        width={(selected[selected.length - 1].index - selected[0].index + 1) *
-          width}
+        width={(selected[selected.length - 1].index - selected[0].index + 1) * width}
         height={area.height}
         fill="#0f7169"
         fillOpacity={0.08}
@@ -399,51 +379,47 @@ function CompositionHighlights({ rows, ceiling, highlight }: {
   );
 }
 
-function CompositionChart(
-  { data, metric, highlight, weekly }: {
-    weekly: boolean;
-    data: SpendCompositionData;
-    metric: Metric;
-    highlight: SpendHighlight;
-  },
-) {
-  const series = useMemo(() => [
-    ...data.models.map((model, index) => ({
-      key: `model${index}`,
-      model,
-      color: modelColor(model),
-    })),
-    ...(data.other
-      ? [{ key: "other", model: undefined, color: otherModelColor }]
-      : []),
-  ], [data]);
+function CompositionChart({
+  data,
+  metric,
+  highlight,
+  weekly,
+}: {
+  weekly: boolean;
+  data: SpendCompositionData;
+  metric: Metric;
+  highlight: SpendHighlight;
+}) {
+  const series = useMemo(
+    () => [
+      ...data.models.map((model, index) => ({
+        key: `model${index}`,
+        model,
+        color: modelColor(model),
+      })),
+      ...(data.other ? [{ key: "other", model: undefined, color: otherModelColor }] : []),
+    ],
+    [data],
+  );
   const rows = useMemo(
     () =>
       compositionBuckets(data.days, weekly).map((day, index) => {
         const values: Record<string, number> = {};
         data.models.forEach((model, index) => {
           const value = day.models.find((item) => item.model === model.model);
-          values[`model${index}`] = metric === "spend"
-            ? value?.spend ?? 0
-            : value?.processedInput ?? 0;
+          values[`model${index}`] =
+            metric === "spend" ? (value?.spend ?? 0) : (value?.processedInput ?? 0);
         });
         if (data.other) {
-          values.other = metric === "spend"
-            ? day.otherSpend
-            : day.otherProcessedInput;
+          values.other = metric === "spend" ? day.otherSpend : day.otherProcessedInput;
         }
-        const total = Object.values(values).reduce(
-          (sum, value) => sum + value,
-          0,
-        );
+        const total = Object.values(values).reduce((sum, value) => sum + value, 0);
         return { index, date: day.date, source: day, total, ...values };
       }),
     [data, metric, weekly],
   );
   const maxTotal = Math.max(0, ...rows.map((row) => row.total));
-  const { ceiling: highlightCeiling, ticks: volumeTicks } = compositionScale(
-    maxTotal,
-  );
+  const { ceiling: highlightCeiling, ticks: volumeTicks } = compositionScale(maxTotal);
 
   return (
     <div
@@ -472,9 +448,8 @@ function CompositionChart(
             domain={[-0.5, Math.max(0.5, rows.length - 0.5)]}
             ticks={rows.map((row) => row.index)}
             tickFormatter={(value) =>
-              shortDate.format(
-                parseDate(rows[Math.round(Number(value))]?.date ?? ""),
-              )}
+              shortDate.format(parseDate(rows[Math.round(Number(value))]?.date ?? ""))
+            }
             minTickGap={42}
             axisLine={false}
             tickLine={false}
@@ -492,7 +467,8 @@ function CompositionChart(
             tickFormatter={(value) =>
               metric === "spend"
                 ? `$${compact.format(Number(value))}`
-                : compact.format(Number(value))}
+                : compact.format(Number(value))
+            }
             axisLine={false}
             tickLine={false}
             tick={{
@@ -526,18 +502,18 @@ function CompositionChart(
               isAnimationActive={false}
             />
           ))}
-          <CompositionHighlights
-            rows={rows}
-            ceiling={highlightCeiling}
-            highlight={highlight}
-          />
+          <CompositionHighlights rows={rows} ceiling={highlightCeiling} highlight={highlight} />
         </ComposedChart>
       </ResponsiveContainer>
     </div>
   );
 }
 
-export function SpendComposition({ data, highlight, weekly = false }: {
+export function SpendComposition({
+  data,
+  highlight,
+  weekly = false,
+}: {
   weekly?: boolean;
   data: SpendCompositionData;
   highlight: SpendHighlight;
@@ -546,22 +522,17 @@ export function SpendComposition({ data, highlight, weekly = false }: {
   const empty = data.models.length === 0;
 
   return (
-    <section
-      className="spend-composition"
-      aria-labelledby="spend-composition-title"
-    >
+    <section className="spend-composition" aria-labelledby="spend-composition-title">
       <div className={`composition-body${empty ? " empty" : ""}`}>
         <div className="composition-card composition-ranking-card">
           <header className="composition-header">
             <h2 id="spend-composition-title">Spend</h2>
           </header>
-          {empty
-            ? (
-              <p className="composition-empty">
-                No model usage in this period.
-              </p>
-            )
-            : <ModelTable data={data} />}
+          {empty ? (
+            <p className="composition-empty">No model usage in this period.</p>
+          ) : (
+            <ModelTable data={data} />
+          )}
         </div>
         {!empty && (
           <div className="composition-card composition-chart-card">
@@ -595,12 +566,7 @@ export function SpendComposition({ data, highlight, weekly = false }: {
               </div>
             </header>
             <div className="composition-trend">
-              <CompositionChart
-                weekly={weekly}
-                data={data}
-                metric={metric}
-                highlight={highlight}
-              />
+              <CompositionChart weekly={weekly} data={data} metric={metric} highlight={highlight} />
             </div>
           </div>
         )}

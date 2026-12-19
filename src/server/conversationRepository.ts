@@ -1,10 +1,6 @@
 import type { DatabaseSync } from "node:sqlite";
 import { z } from "zod";
-import {
-  jsonObjectSchema,
-  jsonStringValue,
-  jsonValueSchema,
-} from "../shared/json.ts";
+import { jsonObjectSchema, jsonStringValue, jsonValueSchema } from "../shared/json.ts";
 import {
   type ContextEvent,
   type ModelCall,
@@ -81,10 +77,7 @@ export type ModelCallCostSummary = {
 };
 import type { ToolCallObservation } from "./toolCallAnalytics.ts";
 import type { StoredOverviewRollup } from "./overviewAnalytics.ts";
-import type {
-  StoredSubagentUsage,
-  StoredUsageRollup,
-} from "./usageAnalytics.ts";
+import type { StoredSubagentUsage, StoredUsageRollup } from "./usageAnalytics.ts";
 import type { UsageCall } from "./usage.ts";
 import {
   baseSummary,
@@ -153,9 +146,7 @@ export function conciseSessionPreview(value?: string) {
   if (value === undefined) return undefined;
   const normalized = value.replace(/\s+/g, " ").trim();
   if (normalized.length === 0) return undefined;
-  return normalized.length <= 64
-    ? normalized
-    : `${normalized.slice(0, 63).trimEnd()}…`;
+  return normalized.length <= 64 ? normalized : `${normalized.slice(0, 63).trimEnd()}…`;
 }
 
 export function sessionToolTarget(value?: string) {
@@ -166,18 +157,16 @@ export function sessionToolTarget(value?: string) {
     if (direct !== undefined) return conciseSessionPreview(direct);
     const object = jsonObjectSchema.safeParse(parsed);
     if (object.success) {
-      for (
-        const key of [
-          "description",
-          "prompt",
-          "task",
-          "command",
-          "filePath",
-          "path",
-          "pattern",
-          "query",
-        ]
-      ) {
+      for (const key of [
+        "description",
+        "prompt",
+        "task",
+        "command",
+        "filePath",
+        "path",
+        "pattern",
+        "query",
+      ]) {
         const candidate = jsonStringValue(object.data[key]);
         if (candidate !== undefined) return conciseSessionPreview(candidate);
       }
@@ -200,7 +189,8 @@ function reasoningSetting(row: {
     row.reasoning_setting_name === null ||
     row.reasoning_setting_value === null ||
     row.reasoning_provenance === null
-  ) return undefined;
+  )
+    return undefined;
   return {
     settingName: row.reasoning_setting_name,
     settingValue: row.reasoning_setting_value,
@@ -216,8 +206,7 @@ function percentile(values: number[], quantile: number) {
   const index = (sorted.length - 1) * quantile;
   const lower = Math.floor(index);
   const remainder = index - lower;
-  return sorted[lower] + (sorted[lower + 1] - sorted[lower]) * remainder ||
-    sorted[lower];
+  return sorted[lower] + (sorted[lower + 1] - sorted[lower]) * remainder || sorted[lower];
 }
 
 /** Existing session/analytics contracts reconstructed from conversation tables. */
@@ -226,25 +215,31 @@ export class ConversationRepository {
 
   listHarnesses(): Harness[] {
     // SAFETY: The static SQL projection and migrated schema define this row contract.
-    return (this.db.prepare(`
+    return (
+      this.db
+        .prepare(`
       SELECT DISTINCT so.harness
       FROM sources so
       JOIN conversations c ON c.source_id = so.id
-    `).all() as Array<{ harness: Harness }>)
-      .map(({ harness }) => harness);
+    `)
+        .all() as Array<{ harness: Harness }>
+    ).map(({ harness }) => harness);
   }
 
   enrichSessionSummaries(items: SessionSummary[]): SessionSummary[] {
-    const candidates = items.filter((item) =>
-      item.cacheSummary === undefined || item.inclusiveTokens === undefined ||
-      item.compactionCount === undefined
+    const candidates = items.filter(
+      (item) =>
+        item.cacheSummary === undefined ||
+        item.inclusiveTokens === undefined ||
+        item.compactionCount === undefined,
     );
     if (candidates.length === 0) return items;
-    const predicates = candidates.map(() =>
-      "(so.harness = ? AND COALESCE(c.public_id, c.external_id) = ?)"
-    ).join(" OR ");
+    const predicates = candidates
+      .map(() => "(so.harness = ? AND COALESCE(c.public_id, c.external_id) = ?)")
+      .join(" OR ");
     // SAFETY: The static SQL projection and migrated schema define this row contract.
-    const rows = this.db.prepare(`
+    const rows = this.db
+      .prepare(`
       SELECT so.harness,
         COALESCE(c.public_id, c.external_id) AS public_id,
         cr.summary_json
@@ -252,15 +247,18 @@ export class ConversationRepository {
       JOIN sources so ON so.id = c.source_id
       JOIN conversation_rollups cr ON cr.conversation_id = c.id
       WHERE cr.summary_json IS NOT NULL AND (${predicates})
-    `).all(...candidates.flatMap((item) => [item.harness, item.id])) as Array<{
+    `)
+      .all(...candidates.flatMap((item) => [item.harness, item.id])) as Array<{
       harness: Harness;
       public_id: string;
       summary_json: string;
     }>;
-    const stored = new Map(rows.map((row) => [
-      `${row.harness}:${row.public_id}`,
-      sessionListItemSchema.parse(JSON.parse(row.summary_json)),
-    ]));
+    const stored = new Map(
+      rows.map((row) => [
+        `${row.harness}:${row.public_id}`,
+        sessionListItemSchema.parse(JSON.parse(row.summary_json)),
+      ]),
+    );
     return items.map((item) => {
       const enrichment = stored.get(`${item.harness}:${item.id}`);
       return enrichment === undefined
@@ -271,7 +269,8 @@ export class ConversationRepository {
 
   getSession(harness: Harness, id: string): SessionDetail | undefined {
     // SAFETY: The static SQL projection and migrated schema define this row contract.
-    const row = this.db.prepare(`
+    const row = this.db
+      .prepare(`
       SELECT ${conversationColumns}
       FROM conversations c
       JOIN sources so ON so.id = c.source_id
@@ -282,15 +281,15 @@ export class ConversationRepository {
           WHERE launch.child_conversation_id = c.id
         )
       ORDER BY c.id LIMIT 1
-    `).get(harness, id) as ConversationRow | undefined;
-    return row === undefined
-      ? undefined
-      : sessionDetailSchema.parse(this.#detail(row, new Set()));
+    `)
+      .get(harness, id) as ConversationRow | undefined;
+    return row === undefined ? undefined : sessionDetailSchema.parse(this.#detail(row, new Set()));
   }
 
   listUsageCalls(startedAt?: number, harness?: Harness): UsageCall[] {
     // SAFETY: The static SQL projection and migrated schema define this row contract.
-    const rows = this.db.prepare(`
+    const rows = this.db
+      .prepare(`
       WITH RECURSIVE tree(conversation_id, root_id, parent_id) AS (
         SELECT c.id, c.id, NULL
         FROM conversations c
@@ -391,14 +390,15 @@ export class ConversationRepository {
         AND (? IS NULL OR call.started_at >= ?)
         AND (? IS NULL OR so.harness = ?)
       ORDER BY call.started_at, call.id
-    `).all(
-      harness ?? null,
-      harness ?? null,
-      startedAt ?? null,
-      startedAt ?? null,
-      harness ?? null,
-      harness ?? null,
-    ) as Array<
+    `)
+      .all(
+        harness ?? null,
+        harness ?? null,
+        startedAt ?? null,
+        startedAt ?? null,
+        harness ?? null,
+        harness ?? null,
+      ) as Array<
       CallRow & {
         harness: Harness;
         external_id: string;
@@ -412,14 +412,16 @@ export class ConversationRepository {
       }
     >;
     return rows.map((row) => {
-      const effectiveReasoning = reasoningSetting(row) ?? reasoningSetting({
-        reasoning_setting_name: row.turn_reasoning_setting_name,
-        reasoning_setting_value: row.turn_reasoning_setting_value,
-        reasoning_source_field_path: row.turn_reasoning_source_field_path,
-        reasoning_source_order: row.turn_reasoning_source_order,
-        reasoning_observed_at: row.turn_reasoning_observed_at,
-        reasoning_provenance: row.turn_reasoning_provenance,
-      });
+      const effectiveReasoning =
+        reasoningSetting(row) ??
+        reasoningSetting({
+          reasoning_setting_name: row.turn_reasoning_setting_name,
+          reasoning_setting_value: row.turn_reasoning_setting_value,
+          reasoning_source_field_path: row.turn_reasoning_source_field_path,
+          reasoning_source_order: row.turn_reasoning_source_order,
+          reasoning_observed_at: row.turn_reasoning_observed_at,
+          reasoning_provenance: row.turn_reasoning_provenance,
+        });
       const call: UsageCall = {
         modelCallID: row.id,
         previousModelCallID: optional(row.previous_model_call_id),
@@ -449,13 +451,10 @@ export class ConversationRepository {
     });
   }
 
-  listToolCalls(
-    startedAt: number,
-    endedAt: number,
-    harness?: Harness,
-  ): ToolCallObservation[] {
+  listToolCalls(startedAt: number, endedAt: number, harness?: Harness): ToolCallObservation[] {
     // SAFETY: The static SQL projection and migrated schema define this row contract.
-    const rows = this.db.prepare(`
+    const rows = this.db
+      .prepare(`
       SELECT tool.model_call_id, tool.name, tool.input_preview,
         tool.started_at AS tool_started_at,
         tool.completed_at AS tool_completed_at,
@@ -468,12 +467,8 @@ export class ConversationRepository {
       WHERE call.started_at >= ? AND call.started_at <= ?
         AND (? IS NULL OR so.harness = ?)
       ORDER BY tool.id
-    `).all(
-      startedAt,
-      endedAt,
-      harness ?? null,
-      harness ?? null,
-    ) as Array<{
+    `)
+      .all(startedAt, endedAt, harness ?? null, harness ?? null) as Array<{
       model_call_id: number;
       name: string;
       input_preview: string | null;
@@ -493,10 +488,7 @@ export class ConversationRepository {
     }));
   }
 
-  summarizeModelCallCosts(
-    startedAt: number,
-    harness?: Harness,
-  ): ModelCallCostSummary {
+  summarizeModelCallCosts(startedAt: number, harness?: Harness): ModelCallCostSummary {
     type CostRow = {
       total_cost: number | null;
       total_unpriced: number;
@@ -508,7 +500,8 @@ export class ConversationRepository {
       root_updated_at: number;
     };
     // SAFETY: The static SQL projection and migrated schema define this row contract.
-    const rows = this.db.prepare(`
+    const rows = this.db
+      .prepare(`
       WITH RECURSIVE tree(conversation_id, root_id) AS (
         SELECT c.id, c.id FROM conversations c
         WHERE NOT EXISTS (
@@ -546,20 +539,16 @@ export class ConversationRepository {
       GROUP BY harness, root_id, root_public_id,
         root_started_at, root_updated_at
       ORDER BY root_public_id
-    `).all(startedAt, harness ?? null, harness ?? null) as CostRow[];
-    const sessionRows = rows.filter((row) =>
-      (row.root_started_at ?? row.root_updated_at) >= startedAt
+    `)
+      .all(startedAt, harness ?? null, harness ?? null) as CostRow[];
+    const sessionRows = rows.filter(
+      (row) => (row.root_started_at ?? row.root_updated_at) >= startedAt,
     );
     return {
       totalCost: rows.reduce((sum, row) => sum + (row.total_cost ?? 0), 0),
       hasUnpricedTotalCost: rows.some((row) => row.total_unpriced === 1),
-      totalSessionCost: sessionRows.reduce(
-        (sum, row) => sum + (row.root_cost ?? 0),
-        0,
-      ),
-      hasUnpricedSessionCost: sessionRows.some((row) =>
-        row.root_unpriced === 1
-      ),
+      totalSessionCost: sessionRows.reduce((sum, row) => sum + (row.root_cost ?? 0), 0),
+      hasUnpricedSessionCost: sessionRows.some((row) => row.root_unpriced === 1),
       sessions: sessionRows.map((row) => ({
         harness: row.harness,
         rootID: row.root_public_id,
@@ -598,7 +587,8 @@ export class ConversationRepository {
       root_updated_at: number;
     };
     // SAFETY: The static SQL projection and migrated schema define this row contract.
-    const rows = this.db.prepare(`
+    const rows = this.db
+      .prepare(`
       WITH RECURSIVE tree(conversation_id, root_id) AS (
         SELECT c.id, c.id FROM conversations c
         WHERE NOT EXISTS (
@@ -622,12 +612,8 @@ export class ConversationRepository {
       WHERE (? IS NULL OR miss.started_at >= ?)
         AND (? IS NULL OR so.harness = ?)
       ORDER BY miss.started_at, miss.model_call_id
-    `).all(
-      startedAt ?? null,
-      startedAt ?? null,
-      harness ?? null,
-      harness ?? null,
-    ) as Row[];
+    `)
+      .all(startedAt ?? null, startedAt ?? null, harness ?? null, harness ?? null) as Row[];
     return rows.map((row) => {
       const miss: StoredCacheMiss = {
         harness: row.harness,
@@ -668,10 +654,7 @@ export class ConversationRepository {
     });
   }
 
-  summarizeCacheMisses(
-    startedAt: number,
-    harness?: Harness,
-  ): StoredCacheMissAggregate[] {
+  summarizeCacheMisses(startedAt: number, harness?: Harness): StoredCacheMissAggregate[] {
     type Row = {
       harness: Harness;
       root_public_id: string;
@@ -688,7 +671,8 @@ export class ConversationRepository {
       unpriced: number;
     };
     // SAFETY: The static SQL projection and migrated schema define this row contract.
-    const rows = this.db.prepare(`
+    const rows = this.db
+      .prepare(`
       WITH RECURSIVE tree(conversation_id, root_id) AS (
         SELECT c.id, c.id FROM conversations c
         WHERE NOT EXISTS (
@@ -731,12 +715,8 @@ export class ConversationRepository {
       FROM scoped
       GROUP BY harness, root_public_id, scope, status, reason, cause, gap_bucket
       ORDER BY harness, root_public_id, scope, status, reason, cause, gap_bucket
-    `).all(
-      startedAt,
-      startedAt,
-      harness ?? null,
-      harness ?? null,
-    ) as Row[];
+    `)
+      .all(startedAt, startedAt, harness ?? null, harness ?? null) as Row[];
     return rows.map((row) => {
       const miss: StoredCacheMissAggregate = {
         harness: row.harness,
@@ -767,7 +747,8 @@ export class ConversationRepository {
       root_id: number;
     };
     // SAFETY: The static SQL projection and migrated schema define this row contract.
-    const scoped = this.db.prepare(`
+    const scoped = this.db
+      .prepare(`
       WITH RECURSIVE tree(conversation_id, root_id) AS (
         SELECT c.id, c.id FROM conversations c
         WHERE NOT EXISTS (
@@ -787,17 +768,11 @@ export class ConversationRepository {
         ON turn.conversation_id = tree.conversation_id
       WHERE turn.started_at >= ? AND turn.started_at <= ?
         AND (? IS NULL OR so.harness = ?)
-    `).all(
-      start,
-      end,
-      harness ?? null,
-      harness ?? null,
-    ) as ScopedConversationRow[];
+    `)
+      .all(start, end, harness ?? null, harness ?? null) as ScopedConversationRow[];
     if (scoped.length === 0) return new Map();
 
-    const rootByConversation = new Map(
-      scoped.map((row) => [row.conversation_id, row.root_id]),
-    );
+    const rootByConversation = new Map(scoped.map((row) => [row.conversation_id, row.root_id]));
     const conversationIDs = [...rootByConversation.keys()];
     const placeholders = conversationIDs.map(() => "?").join(", ");
 
@@ -811,7 +786,8 @@ export class ConversationRepository {
       user_chars: number;
     };
     // SAFETY: The static SQL projection and migrated schema define this row contract.
-    const turnRows = this.db.prepare(`
+    const turnRows = this.db
+      .prepare(`
       SELECT turn.id, turn.conversation_id, turn.parent_turn_id,
         turn.source_turn_id, turn.ordinal, turn.started_at,
         COALESCE(user_text.user_chars, 0) AS user_chars
@@ -830,7 +806,8 @@ export class ConversationRepository {
       ) user_text ON user_text.turn_id = turn.id
       WHERE turn.conversation_id IN (${placeholders})
       ORDER BY turn.conversation_id, turn.ordinal, turn.id
-    `).all(...conversationIDs, ...conversationIDs) as TurnRow[];
+    `)
+      .all(...conversationIDs, ...conversationIDs) as TurnRow[];
 
     type CallRow = {
       id: number;
@@ -857,7 +834,8 @@ export class ConversationRepository {
       tool_out_chars: number;
     };
     // SAFETY: The static SQL projection and migrated schema define this row contract.
-    const callRows = this.db.prepare(`
+    const callRows = this.db
+      .prepare(`
       SELECT call.id, call.conversation_id, call.turn_id, call.source_call_id,
         call.ordinal, call.call_within_turn, call.provider, call.model,
         call.started_at, call.reported_cost, call.computed_cost,
@@ -886,21 +864,24 @@ export class ConversationRepository {
         AND COALESCE(call.source_call_id, '') NOT LIKE 'unmeasured:%'
       ORDER BY call.conversation_id, call.turn_id,
         COALESCE(call.call_within_turn, call.ordinal), call.ordinal, call.id
-    `).all(...conversationIDs, ...conversationIDs) as CallRow[];
+    `)
+      .all(...conversationIDs, ...conversationIDs) as CallRow[];
 
     type ContextEventRow = {
       conversation_id: number;
       native_metadata_json: string | null;
     };
     // SAFETY: The static SQL projection and migrated schema define this row contract.
-    const eventRows = this.db.prepare(`
+    const eventRows = this.db
+      .prepare(`
       SELECT conversation_id, native_metadata_json
       FROM conversation_entries
       WHERE conversation_id IN (${placeholders})
         AND kind = 'context-event'
         AND native_metadata_json IS NOT NULL
       ORDER BY conversation_id, id
-    `).all(...conversationIDs) as ContextEventRow[];
+    `)
+      .all(...conversationIDs) as ContextEventRow[];
 
     const compactionMetadataSchema = z.object({
       type: z.literal("compaction"),
@@ -909,39 +890,36 @@ export class ConversationRepository {
         call: z.number(),
       }),
       compaction: z.object({
-        checkpointCompleteness: z.enum([
-          "complete",
-          "partial",
-          "summary-only",
-          "unknown",
-        ]),
+        checkpointCompleteness: z.enum(["complete", "partial", "summary-only", "unknown"]),
         retainedItemCount: z.number().optional(),
-        nativeMetadata: z.object({
-          firstKeptEntryID: z.string().optional(),
-          tailStartID: z.string().optional(),
-        }).optional(),
-        checkpointItems: z.array(z.object({
-          kind: z.string().optional(),
-          sourceEntryID: z.string().optional(),
-        })).optional(),
+        nativeMetadata: z
+          .object({
+            firstKeptEntryID: z.string().optional(),
+            tailStartID: z.string().optional(),
+          })
+          .optional(),
+        checkpointItems: z
+          .array(
+            z.object({
+              kind: z.string().optional(),
+              sourceEntryID: z.string().optional(),
+            }),
+          )
+          .optional(),
       }),
     });
 
     const lineageCompactions: LineageCompactionRow[] = [];
     for (const row of eventRows) {
       if (!row.native_metadata_json) continue;
-      const parsed = compactionMetadataSchema.safeParse(
-        JSON.parse(row.native_metadata_json),
-      );
+      const parsed = compactionMetadataSchema.safeParse(JSON.parse(row.native_metadata_json));
       if (!parsed.success) continue;
       const { affectedCall, compaction } = parsed.data;
-      const boundarySourceId = compaction.nativeMetadata?.firstKeptEntryID ??
-        compaction.nativeMetadata?.tailStartID;
+      const boundarySourceId =
+        compaction.nativeMetadata?.firstKeptEntryID ?? compaction.nativeMetadata?.tailStartID;
       const retainedSourceIds = (compaction.checkpointItems ?? [])
         .filter((item) => item.kind !== "summary")
-        .flatMap((item) =>
-          item.sourceEntryID === undefined ? [] : [item.sourceEntryID]
-        );
+        .flatMap((item) => (item.sourceEntryID === undefined ? [] : [item.sourceEntryID]));
       lineageCompactions.push({
         conversationId: row.conversation_id,
         affectedTurn: affectedCall.turn,
@@ -956,8 +934,7 @@ export class ConversationRepository {
     const lineageTurns: LineageTurnRow[] = turnRows.map((row) => ({
       id: row.id,
       conversationId: row.conversation_id,
-      rootConversationId: rootByConversation.get(row.conversation_id) ??
-        row.conversation_id,
+      rootConversationId: rootByConversation.get(row.conversation_id) ?? row.conversation_id,
       parentTurnId: row.parent_turn_id,
       sourceTurnId: row.source_turn_id,
       ordinal: row.ordinal,
@@ -980,13 +957,7 @@ export class ConversationRepository {
       toolInputChars: Number(row.tool_in_chars),
       toolOutputChars: Number(row.tool_out_chars),
     }));
-    return aggregateContextEconomics(
-      lineageTurns,
-      lineageCalls,
-      start,
-      end,
-      lineageCompactions,
-    );
+    return aggregateContextEconomics(lineageTurns, lineageCalls, start, end, lineageCompactions);
   }
 
   listOverviewRollups(
@@ -1010,9 +981,12 @@ export class ConversationRepository {
       return result;
     };
     const parameters = [startedAt, harness ?? null, harness ?? null] as const;
-    const rows = measured("root-rollups", () =>
-      // SAFETY: The static SQL projection and migrated schema define this row contract.
-      this.db.prepare(`
+    const rows = measured(
+      "root-rollups",
+      () =>
+        // SAFETY: The static SQL projection and migrated schema define this row contract.
+        this.db
+          .prepare(`
         SELECT c.id, ${effectiveConversationTitle} AS title, so.harness,
           c.started_at, c.ended_at, cr.overview_json,
           COALESCE(c.public_id, c.external_id) AS session_public_id
@@ -1026,19 +1000,24 @@ export class ConversationRepository {
             WHERE launch.child_conversation_id = c.id
           )
         ORDER BY c.id
-      `).all(...parameters) as Array<{
-        id: number;
-        title: string;
-        harness: Harness;
-        started_at: number | null;
-        ended_at: number | null;
-        overview_json: string;
-        session_public_id: string;
-      }>);
+      `)
+          .all(...parameters) as Array<{
+          id: number;
+          title: string;
+          harness: Harness;
+          started_at: number | null;
+          ended_at: number | null;
+          overview_json: string;
+          session_public_id: string;
+        }>,
+    );
     const spendRows = includeSubagentSpend
-      ? measured("descendant-spend", () =>
-        // SAFETY: The static SQL projection and migrated schema define this row contract.
-        this.db.prepare(`
+      ? measured(
+          "descendant-spend",
+          () =>
+            // SAFETY: The static SQL projection and migrated schema define this row contract.
+            this.db
+              .prepare(`
         SELECT c.id, COALESCE((
           WITH RECURSIVE descendants(id) AS (
             SELECT launch.child_conversation_id
@@ -1065,17 +1044,20 @@ export class ConversationRepository {
             WHERE launch.child_conversation_id = c.id
           )
         ORDER BY c.id
-        `).all(...parameters) as Array<{
-          id: number;
-          subagent_spend: number;
-        }>)
+        `)
+              .all(...parameters) as Array<{
+              id: number;
+              subagent_spend: number;
+            }>,
+        )
       : [];
     const intervalRows = includeRootExecutionIntervals
       ? measured(
-        "root-execution-intervals",
-        () =>
-          // SAFETY: The static SQL projection and migrated schema define this row contract.
-          this.db.prepare(`
+          "root-execution-intervals",
+          () =>
+            // SAFETY: The static SQL projection and migrated schema define this row contract.
+            this.db
+              .prepare(`
           WITH selected_roots(id) AS MATERIALIZED (
             SELECT c.id
             FROM conversation_rollups cr
@@ -1122,21 +1104,17 @@ export class ConversationRepository {
           ) measured_turn
           GROUP BY measured_turn.root_id
           ORDER BY measured_turn.root_id
-          `).all(...parameters) as Array<{
-            id: number;
-            root_execution_intervals_json: string;
-          }>,
-      )
+          `)
+              .all(...parameters) as Array<{
+              id: number;
+              root_execution_intervals_json: string;
+            }>,
+        )
       : [];
     return measured("hydrate-rollups", () => {
-      const spendByRoot = new Map(
-        spendRows.map((row) => [row.id, row.subagent_spend]),
-      );
+      const spendByRoot = new Map(spendRows.map((row) => [row.id, row.subagent_spend]));
       const intervalsByRoot = new Map(
-        intervalRows.map((row) => [
-          row.id,
-          row.root_execution_intervals_json,
-        ]),
+        intervalRows.map((row) => [row.id, row.root_execution_intervals_json]),
       );
       return rows.map((row) => {
         const rollup: StoredOverviewRollup = {
@@ -1147,9 +1125,7 @@ export class ConversationRepository {
           overview: JSON.parse(row.overview_json),
         };
         if (includeRootExecutionIntervals) {
-          rollup.rootExecutionIntervals = JSON.parse(
-            intervalsByRoot.get(row.id) ?? "[]",
-          );
+          rollup.rootExecutionIntervals = JSON.parse(intervalsByRoot.get(row.id) ?? "[]");
         }
         if (row.started_at !== null) rollup.startedAt = row.started_at;
         if (row.ended_at !== null) rollup.endedAt = row.ended_at;
@@ -1166,7 +1142,8 @@ export class ConversationRepository {
     harness?: Harness,
   ): StoredSessionDistributionRollup[] {
     // SAFETY: The static SQL projection and migrated schema define this row contract.
-    const rows = this.db.prepare(`
+    const rows = this.db
+      .prepare(`
       SELECT c.id, ${effectiveConversationTitle} AS title, so.harness,
         cr.overview_json,
         (
@@ -1190,7 +1167,8 @@ export class ConversationRepository {
           WHERE launch.child_conversation_id = c.id
         )
       ORDER BY c.id
-    `).all(startedAt, harness ?? null, harness ?? null) as Array<{
+    `)
+      .all(startedAt, harness ?? null, harness ?? null) as Array<{
       id: number;
       title: string;
       harness: Harness;
@@ -1215,7 +1193,8 @@ export class ConversationRepository {
   ): StoredUsageRollup[] {
     const queryStartedAt = performance.now();
     // SAFETY: The static SQL projection and migrated schema define this row contract.
-    const rows = this.db.prepare(`
+    const rows = this.db
+      .prepare(`
       SELECT c.id, COALESCE(c.started_at, c.updated_at) AS session_started_at,
         cr.uncached_input_tokens + cr.cache_read_tokens +
           COALESCE(cr.cache_write_tokens, 0) AS direct_input,
@@ -1233,12 +1212,8 @@ export class ConversationRepository {
           WHERE launch.child_conversation_id = c.id
         )
       ORDER BY c.id
-    `).all(
-      startedAt ?? null,
-      startedAt ?? null,
-      harness ?? null,
-      harness ?? null,
-    ) as Array<{
+    `)
+      .all(startedAt ?? null, startedAt ?? null, harness ?? null, harness ?? null) as Array<{
       id: number;
       session_started_at: number;
       direct_input: number;
@@ -1262,12 +1237,10 @@ export class ConversationRepository {
     return rollups;
   }
 
-  listSubagentUsage(
-    startedAt?: number,
-    harness?: Harness,
-  ): StoredSubagentUsage[] {
+  listSubagentUsage(startedAt?: number, harness?: Harness): StoredSubagentUsage[] {
     // SAFETY: The static SQL projection and migrated schema define this row contract.
-    const rows = this.db.prepare(`
+    const rows = this.db
+      .prepare(`
       WITH RECURSIVE tree(conversation_id, root_id, depth) AS (
         SELECT c.id, c.id, 0
         FROM conversations c
@@ -1302,12 +1275,8 @@ export class ConversationRepository {
         AND (? IS NULL OR so.harness = ?)
       GROUP BY tree.root_id, call.conversation_id, date
       ORDER BY date, tree.root_id, call.conversation_id
-    `).all(
-      startedAt ?? null,
-      startedAt ?? null,
-      harness ?? null,
-      harness ?? null,
-    ) as Array<{
+    `)
+      .all(startedAt ?? null, startedAt ?? null, harness ?? null, harness ?? null) as Array<{
       root_id: number;
       subagent_id: number;
       date: string;
@@ -1325,12 +1294,10 @@ export class ConversationRepository {
     }));
   }
 
-  listInitialInputSamples(
-    startedAt?: number,
-    harness?: Harness,
-  ): InitialInputSample[] {
+  listInitialInputSamples(startedAt?: number, harness?: Harness): InitialInputSample[] {
     // SAFETY: The static SQL projection and migrated schema define this row contract.
-    const rows = this.db.prepare(`
+    const rows = this.db
+      .prepare(`
       SELECT so.harness,
         COALESCE(c.started_at, c.updated_at) AS session_started_at,
         first_call.uncached_input_tokens + first_call.cache_read_tokens +
@@ -1353,12 +1320,8 @@ export class ConversationRepository {
         AND (? IS NULL OR COALESCE(c.started_at, c.updated_at) >= ?)
         AND (? IS NULL OR so.harness = ?)
       ORDER BY session_started_at, c.id
-    `).all(
-      startedAt ?? null,
-      startedAt ?? null,
-      harness ?? null,
-      harness ?? null,
-    ) as Array<{
+    `)
+      .all(startedAt ?? null, startedAt ?? null, harness ?? null, harness ?? null) as Array<{
       harness: Harness;
       session_started_at: number;
       input: number;
@@ -1374,14 +1337,14 @@ export class ConversationRepository {
     startedAt: number,
     harness?: Harness,
   ): InitialInputDistribution | undefined {
-    const values = this.listInitialInputSamples(startedAt, harness).map((
-      sample,
-    ) => sample.input);
-    return values.length === 0 ? undefined : {
-      average: values.reduce((sum, value) => sum + value, 0) / values.length,
-      median: percentile(values, 0.5),
-      p90: percentile(values, 0.9),
-    };
+    const values = this.listInitialInputSamples(startedAt, harness).map((sample) => sample.input);
+    return values.length === 0
+      ? undefined
+      : {
+          average: values.reduce((sum, value) => sum + value, 0) / values.length,
+          median: percentile(values, 0.5),
+          p90: percentile(values, 0.9),
+        };
   }
 
   #storedThinking(row: ConversationRow) {
@@ -1392,13 +1355,15 @@ export class ConversationRepository {
 
   #sourcePath(conversationID: number) {
     // SAFETY: The static SQL projection and migrated schema define this row contract.
-    const row = this.db.prepare(`
+    const row = this.db
+      .prepare(`
       SELECT ss.artifact_path
       FROM conversation_branches branch
       JOIN source_sessions ss ON ss.id = branch.source_session_id
       WHERE branch.conversation_id = ?
       ORDER BY branch.updated_at DESC, branch.id DESC LIMIT 1
-    `).get(conversationID) as { artifact_path: string | null } | undefined;
+    `)
+      .get(conversationID) as { artifact_path: string | null } | undefined;
     return optional(row?.artifact_path ?? null);
   }
 
@@ -1409,22 +1374,31 @@ export class ConversationRepository {
     const callIDs = calls.map((call) => call.id);
     const placeholders = callIDs.map(() => "?").join(", ");
     // SAFETY: The static SQL projection and migrated schema define this row contract.
-    const contentRows = callIDs.length === 0 ? [] : this.db.prepare(`
+    const contentRows =
+      callIDs.length === 0
+        ? []
+        : (this.db
+            .prepare(`
       SELECT producer_model_call_id AS model_call_id,
         COALESCE(content_kind, kind) AS kind, content_preview,
         original_length, truncated
       FROM conversation_entries
       WHERE producer_model_call_id IN (${placeholders})
       ORDER BY producer_model_call_id, output_ordinal
-    `).all(...callIDs) as Array<{
-      model_call_id: number;
-      kind: string;
-      content_preview: string | null;
-      original_length: number | null;
-      truncated: number;
-    }>;
+    `)
+            .all(...callIDs) as Array<{
+            model_call_id: number;
+            kind: string;
+            content_preview: string | null;
+            original_length: number | null;
+            truncated: number;
+          }>);
     // SAFETY: The static SQL projection and migrated schema define this row contract.
-    const tools = callIDs.length === 0 ? [] : this.db.prepare(`
+    const tools =
+      callIDs.length === 0
+        ? []
+        : (this.db
+            .prepare(`
       SELECT tool.id, tool.model_call_id, tool.name, tool.status,
         tool.started_at, tool.completed_at, tool.input_preview,
         tool.output_preview,
@@ -1439,22 +1413,27 @@ export class ConversationRepository {
       LEFT JOIN conversations child ON child.id = launch.child_conversation_id
       WHERE tool.model_call_id IN (${placeholders})
       ORDER BY tool.model_call_id, tool.ordinal
-    `).all(...callIDs) as Array<{
-      id: number;
-      model_call_id: number;
-      name: string;
-      status: string;
-      started_at: number | null;
-      completed_at: number | null;
-      input_preview: string | null;
-      output_preview: string | null;
-      child_public_id: string | null;
-      child_external_id: string | null;
-    }>;
+    `)
+            .all(...callIDs) as Array<{
+            id: number;
+            model_call_id: number;
+            name: string;
+            status: string;
+            started_at: number | null;
+            completed_at: number | null;
+            input_preview: string | null;
+            output_preview: string | null;
+            child_public_id: string | null;
+            child_external_id: string | null;
+          }>);
     const turnIDs = [...new Set(calls.map((call) => call.turn_id))];
     const turnPlaceholders = turnIDs.map(() => "?").join(", ");
     // SAFETY: The static SQL projection and migrated schema define this row contract.
-    const inputs = turnIDs.length === 0 ? [] : this.db.prepare(`
+    const inputs =
+      turnIDs.length === 0
+        ? []
+        : (this.db
+            .prepare(`
       SELECT entry.turn_id, COALESCE(entry.content_kind, entry.kind) AS kind,
         entry.content_preview,
         entry.original_length, entry.truncated, entry.mime_type
@@ -1464,35 +1443,34 @@ export class ConversationRepository {
         AND entry.producer_model_call_id IS NULL
         AND entry.producer_tool_event_id IS NULL
       ORDER BY entry.id
-    `).all(...turnIDs) as Array<{
-      turn_id: number;
-      kind: string;
-      content_preview: string | null;
-      original_length: number | null;
-      truncated: number;
-      mime_type: string | null;
-    }>;
+    `)
+            .all(...turnIDs) as Array<{
+            turn_id: number;
+            kind: string;
+            content_preview: string | null;
+            original_length: number | null;
+            truncated: number;
+            mime_type: string | null;
+          }>);
 
     const groupedCalls = Map.groupBy(calls, (call) => call.turn_id);
-    const publicCallIDs = new Map(calls.map((call) => [
-      call.id,
-      call.source_call_id ?? String(call.id),
-    ]));
-    const branchRows = this.#conversationBranches(row.id);
-    const publicBranchIDs = new Map(
-      branchRows.map((branch) => [branch.id, branch.external_id]),
+    const publicCallIDs = new Map(
+      calls.map((call) => [call.id, call.source_call_id ?? String(call.id)]),
     );
+    const branchRows = this.#conversationBranches(row.id);
+    const publicBranchIDs = new Map(branchRows.map((branch) => [branch.id, branch.external_id]));
     const branchNumbers = new Map(
       branchRows.slice(1).map((branch, index) => [branch.id, index + 1]),
     );
     const hydratedByCallID = new Map<number, ModelCall>();
     const hydratedBySourceTurnCall = new Map<string, ModelCall>();
-    const turnOrder = [...groupedCalls.entries()].sort(([, a], [, b]) =>
-      a[0].turn_started_at - b[0].turn_started_at ||
-      a[0].started_at - b[0].started_at ||
-      a[0].branch_id - b[0].branch_id ||
-      (a[0].source_order_start ?? a[0].turn_ordinal) -
-        (b[0].source_order_start ?? b[0].turn_ordinal)
+    const turnOrder = [...groupedCalls.entries()].sort(
+      ([, a], [, b]) =>
+        a[0].turn_started_at - b[0].turn_started_at ||
+        a[0].started_at - b[0].started_at ||
+        a[0].branch_id - b[0].branch_id ||
+        (a[0].source_order_start ?? a[0].turn_ordinal) -
+          (b[0].source_order_start ?? b[0].turn_ordinal),
     );
     const turnNumbersByID = new Map(
       turnOrder.map(([turnID], turnIndex) => [turnID, turnIndex + 1]),
@@ -1500,27 +1478,18 @@ export class ConversationRepository {
     const turns = turnOrder.map(([turnID, turnCalls], turnIndex) => {
       const first = turnCalls[0];
       const hydratedCalls: ModelCall[] = turnCalls.map((call) => {
-        const callContent = contentRows.filter((content) =>
-          content.model_call_id === call.id
-        );
+        const callContent = contentRows.filter((content) => content.model_call_id === call.id);
         const text = callContent.find((content) => content.kind === "text");
-        const callTools = tools.filter((tool) =>
-          tool.model_call_id === call.id
-        );
-        const textPreview = conciseSessionPreview(
-          text?.content_preview ?? undefined,
-        );
-        const previewTool = callTools.find((tool) =>
-          tool.input_preview !== null
-        );
-        const toolTarget = sessionToolTarget(
-          previewTool?.input_preview ?? undefined,
-        );
+        const callTools = tools.filter((tool) => tool.model_call_id === call.id);
+        const textPreview = conciseSessionPreview(text?.content_preview ?? undefined);
+        const previewTool = callTools.find((tool) => tool.input_preview !== null);
+        const toolTarget = sessionToolTarget(previewTool?.input_preview ?? undefined);
         const hydrated: ModelCall = {
           id: call.source_call_id ?? String(call.id),
           predecessorResolved: Boolean(call.predecessor_resolved),
           callWithinTurn: call.call_within_turn ?? 1,
-          preview: textPreview ??
+          preview:
+            textPreview ??
             (previewTool !== undefined && toolTarget !== undefined
               ? conciseSessionPreview(`${previewTool.name}: ${toolTarget}`)
               : undefined),
@@ -1542,18 +1511,14 @@ export class ConversationRepository {
               status: tool.status,
               startedAt: optional(tool.started_at),
               completedAt: optional(tool.completed_at),
-              childSessionID: optional(
-                tool.child_public_id ?? tool.child_external_id,
-              ),
+              childSessionID: optional(tool.child_public_id ?? tool.child_external_id),
               inputPreview: optional(tool.input_preview),
               outputPreview: optional(tool.output_preview),
             })),
           },
         };
         if (call.previous_model_call_id !== null) {
-          hydrated.previousCallID = publicCallIDs.get(
-            call.previous_model_call_id,
-          );
+          hydrated.previousCallID = publicCallIDs.get(call.previous_model_call_id);
         }
         if (text !== undefined) {
           hydrated.responsePreview = text.content_preview!;
@@ -1570,15 +1535,15 @@ export class ConversationRepository {
       const hydrated: SessionDetail["turns"][number] = {
         number: turnIndex + 1,
         startedAt: first.turn_started_at,
-        inputs: inputs.filter((input) => input.turn_id === turnID).map((
-          input,
-        ) => ({
-          kind: input.kind,
-          preview: optional(input.content_preview),
-          originalLength: optional(input.original_length),
-          truncated: Boolean(input.truncated),
-          mimeType: optional(input.mime_type),
-        })),
+        inputs: inputs
+          .filter((input) => input.turn_id === turnID)
+          .map((input) => ({
+            kind: input.kind,
+            preview: optional(input.content_preview),
+            originalLength: optional(input.original_length),
+            truncated: Boolean(input.truncated),
+            mimeType: optional(input.mime_type),
+          })),
         reasoningSetting: reasoningSetting({
           reasoning_setting_name: first.turn_reasoning_setting_name,
           reasoning_setting_value: first.turn_reasoning_setting_value,
@@ -1597,7 +1562,8 @@ export class ConversationRepository {
     });
 
     // SAFETY: The static SQL projection and migrated schema define this row contract.
-    const contextRows = this.db.prepare(`
+    const contextRows = this.db
+      .prepare(`
       SELECT entry.native_metadata_json, occurrence.source_order_start,
         occurrence.branch_id
       FROM conversation_entries entry
@@ -1607,7 +1573,8 @@ export class ConversationRepository {
         AND occurrence.occurrence_kind <> 'copied'
         AND entry.kind = 'context-event'
       ORDER BY occurrence.source_order_start, entry.id
-    `).all(row.id) as Array<{
+    `)
+      .all(row.id) as Array<{
       native_metadata_json: string;
       source_order_start: number | null;
       branch_id: number;
@@ -1615,36 +1582,32 @@ export class ConversationRepository {
     const sessionContextEvents: ContextEvent[] = [];
     for (const contextRow of contextRows) {
       // SAFETY: This column contains ConversationContextEventImport JSON written by the projection owner.
-      const raw = JSON.parse(contextRow.native_metadata_json) as
-        & ContextEvent
-        & {
-          affectedCall?: { turn: number; call: number };
-        };
+      const raw = JSON.parse(contextRow.native_metadata_json) as ContextEvent & {
+        affectedCall?: { turn: number; call: number };
+      };
       const { affectedCall, ...event } = raw;
-      let target = affectedCall === undefined
-        ? undefined
-        : hydratedBySourceTurnCall.get(
-          `${affectedCall.turn}:${affectedCall.call}`,
-        );
-      if (target === undefined && contextRow.source_order_start !== null) {
-        const nextCall = calls.find((call) =>
-          call.branch_id === contextRow.branch_id &&
-          call.source_order_start !== null &&
-          call.source_order_start > contextRow.source_order_start!
-        );
-        target = nextCall === undefined
+      let target =
+        affectedCall === undefined
           ? undefined
-          : hydratedByCallID.get(nextCall.id);
+          : hydratedBySourceTurnCall.get(`${affectedCall.turn}:${affectedCall.call}`);
+      if (target === undefined && contextRow.source_order_start !== null) {
+        const nextCall = calls.find(
+          (call) =>
+            call.branch_id === contextRow.branch_id &&
+            call.source_order_start !== null &&
+            call.source_order_start > contextRow.source_order_start!,
+        );
+        target = nextCall === undefined ? undefined : hydratedByCallID.get(nextCall.id);
       }
       if (target === undefined) sessionContextEvents.push(event);
-      else {target.contextEventsBefore = [
-          ...(target.contextEventsBefore ?? []),
-          event,
-        ];}
+      else {
+        target.contextEventsBefore = [...(target.contextEventsBefore ?? []), event];
+      }
     }
 
     // SAFETY: The static SQL projection and migrated schema define this row contract.
-    const children = this.db.prepare(`
+    const children = this.db
+      .prepare(`
       SELECT ${conversationColumns}
       FROM conversation_subagent_launches launch
       JOIN conversations c ON c.id = launch.child_conversation_id
@@ -1652,20 +1615,19 @@ export class ConversationRepository {
       JOIN conversation_rollups cr ON cr.conversation_id = c.id
       WHERE launch.parent_conversation_id = ?
       ORDER BY c.updated_at, c.id
-    `).all(row.id) as ConversationRow[];
+    `)
+      .all(row.id) as ConversationRow[];
     const summary = baseSummary(row, this.#storedThinking(row));
     const branches = branchRows.map((branch, index) => {
-      const branchTurns = turns.filter((turn) =>
-        turn.branchID === branch.external_id
-      );
-      const firstText = branchTurns.flatMap((turn) => turn.inputs ?? [])
+      const branchTurns = turns.filter((turn) => turn.branchID === branch.external_id);
+      const firstText = branchTurns
+        .flatMap((turn) => turn.inputs ?? [])
         .find((input) => input.kind === "text" && input.preview)?.preview;
       const hydrated: NonNullable<SessionDetail["branches"]>[number] = {
         id: branch.external_id,
         turnNumbers: branchTurns.map((turn) => turn.number),
-        label: index === 0
-          ? "Original path"
-          : conciseSessionPreview(firstText) ?? `Path ${index + 1}`,
+        label:
+          index === 0 ? "Original path" : (conciseSessionPreview(firstText) ?? `Path ${index + 1}`),
         updatedAt: branch.updated_at,
       };
       if (branch.parent_external_id !== null) {
@@ -1693,7 +1655,8 @@ export class ConversationRepository {
 
   #conversationBranches(conversationID: number) {
     // SAFETY: The static SQL projection and migrated schema define this row contract.
-    return this.db.prepare(`
+    return this.db
+      .prepare(`
       SELECT branch.id, branch.external_id, branch.updated_at,
         parent.external_id AS parent_external_id,
         fork_entry.turn_id AS fork_turn_id
@@ -1709,7 +1672,8 @@ export class ConversationRepository {
         WHEN branch.forked_from_branch_id IS NULL THEN 1
         ELSE 2
       END, branch.external_id
-    `).all(conversationID) as Array<{
+    `)
+      .all(conversationID) as Array<{
       id: number;
       external_id: string;
       updated_at: number;
@@ -1722,7 +1686,8 @@ export class ConversationRepository {
   // client focus one conversational path without duplicating stored usage.
   #conversationCalls(conversationID: number): CallRow[] {
     // SAFETY: The static SQL projection and migrated schema define this row contract.
-    return this.db.prepare(`
+    return this.db
+      .prepare(`
       WITH ordered_path_calls AS (
         SELECT occurrence.*,
           branch.forked_from_branch_id,
@@ -1790,17 +1755,20 @@ export class ConversationRepository {
       WHERE occurrence.occurrence_kind <> 'copied'
       ORDER BY call.started_at, occurrence.branch_id,
         occurrence.source_order_start, call.ordinal
-    `).all(conversationID) as CallRow[];
+    `)
+      .all(conversationID) as CallRow[];
   }
 
   #parentPublicID(conversationID: number) {
     // SAFETY: The static SQL projection and migrated schema define this row contract.
-    const row = this.db.prepare(`
+    const row = this.db
+      .prepare(`
       SELECT COALESCE(parent.public_id, parent.external_id) AS id
       FROM conversation_subagent_launches launch
       JOIN conversations parent ON parent.id = launch.parent_conversation_id
       WHERE launch.child_conversation_id = ? LIMIT 1
-    `).get(conversationID) as { id: string } | undefined;
+    `)
+      .get(conversationID) as { id: string } | undefined;
     return row?.id;
   }
 }

@@ -1,8 +1,5 @@
 import type { TtlMissMetrics } from "../shared/sessionSchemas.ts";
-import {
-  type CacheMissRecord,
-  categorizeUsageCallCache,
-} from "./cacheAnalysis.ts";
+import { type CacheMissRecord, categorizeUsageCallCache } from "./cacheAnalysis.ts";
 import type {
   ModelCallCostSummary,
   StoredCacheMiss,
@@ -67,12 +64,10 @@ function categorizedMisses(misses: CacheMiss[]) {
     ttl: misses.filter((miss) => miss.cause === "ttl"),
     compaction: misses.filter((miss) => miss.cause === "compaction"),
     thinkingChange: misses.filter((miss) => miss.cause === "thinking-change"),
-    modelChange: misses.filter((miss) =>
-      miss.reason === "model-change" && miss.cause === undefined
+    modelChange: misses.filter(
+      (miss) => miss.reason === "model-change" && miss.cause === undefined,
     ),
-    unexpected: misses.filter((miss) =>
-      miss.cause === undefined && miss.reason !== "model-change"
-    ),
+    unexpected: misses.filter((miss) => miss.cause === undefined && miss.reason !== "model-change"),
     full: misses.filter((miss) => miss.status === "full-miss"),
     partial: misses.filter((miss) => miss.status === "partial-hit"),
   };
@@ -87,10 +82,8 @@ function cacheMisses(calls: UsageCall[]) {
   for (const call of categorizeUsageCallCache(calls)) {
     const previous = call.previousComparableCall;
     const assessment = call.cacheAssessment;
-    if (
-      !previous || (assessment.status !== "partial-hit" &&
-        assessment.status !== "full-miss")
-    ) continue;
+    if (!previous || (assessment.status !== "partial-hit" && assessment.status !== "full-miss"))
+      continue;
     const estimate = estimateModelCacheMissCost(
       previous.tokens,
       call.tokens,
@@ -128,10 +121,7 @@ function emptyCacheMissCategory(): TtlMissMetrics["cacheMisses"]["full"] {
   };
 }
 
-function addCacheMisses(
-  category: TtlMissMetrics["cacheMisses"]["full"],
-  misses: CacheMiss[],
-) {
+function addCacheMisses(category: TtlMissMetrics["cacheMisses"]["full"], misses: CacheMiss[]) {
   if (misses.some((miss) => miss.count > 0)) category.affectedSessions++;
   for (const miss of misses) {
     category.misses += miss.count;
@@ -159,26 +149,27 @@ export function aggregateTtlMisses(
     calls: UsageCall[];
     rootCost?: number;
     hasUnpricedRootCost?: boolean;
-  }> = storedCosts !== undefined
-    ? storedCosts.sessions.map((session) => ({
-      harness: session.harness,
-      rootID: session.rootID,
-      sessionStartedAt: session.sessionStartedAt,
-      calls: [],
-      rootCost: session.rootCost,
-      hasUnpricedRootCost: session.hasUnpricedRootCost,
-    }))
-    : [
-      ...Map.groupBy(
-        rangedCalls.filter((call) => call.sessionStartedAt >= start),
-        (call) => `${call.harness}:${call.session.rootID}`,
-      ).values(),
-    ].map((calls) => ({
-      harness: calls[0].harness,
-      rootID: calls[0].session.rootID,
-      sessionStartedAt: calls[0].sessionStartedAt,
-      calls,
-    }));
+  }> =
+    storedCosts !== undefined
+      ? storedCosts.sessions.map((session) => ({
+          harness: session.harness,
+          rootID: session.rootID,
+          sessionStartedAt: session.sessionStartedAt,
+          calls: [],
+          rootCost: session.rootCost,
+          hasUnpricedRootCost: session.hasUnpricedRootCost,
+        }))
+      : [
+          ...Map.groupBy(
+            rangedCalls.filter((call) => call.sessionStartedAt >= start),
+            (call) => `${call.harness}:${call.session.rootID}`,
+          ).values(),
+        ].map((calls) => ({
+          harness: calls[0].harness,
+          rootID: calls[0].session.rootID,
+          sessionStartedAt: calls[0].sessionStartedAt,
+          calls,
+        }));
   const result: TtlMissMetrics = {
     rangeDays,
     sessions: sessionGroups.length,
@@ -260,12 +251,9 @@ export function aggregateTtlMisses(
     result.hasUnpricedSessionCost = storedCosts.hasUnpricedSessionCost;
   } else {
     for (const call of rangedCalls) {
-      const cost = call.computedCost ?? computeModelCallCost(
-        call.tokens,
-        call.model,
-        call.startedAt,
-        call.provider,
-      );
+      const cost =
+        call.computedCost ??
+        computeModelCallCost(call.tokens, call.model, call.startedAt, call.provider);
       if (cost === undefined) result.hasUnpricedTotalCost = true;
       else result.totalCost += cost;
     }
@@ -273,21 +261,27 @@ export function aggregateTtlMisses(
 
   for (const group of sessionGroups) {
     const calls = group.calls;
-    const rootCalls = calls.filter((call) =>
-      call.session.id === call.session.rootID
-    );
-    const allRootMisses = storedAggregates !== undefined
-      ? storedAggregates.filter((miss) =>
-        miss.harness === group.harness && miss.rootID === group.rootID &&
-        miss.scope === "root"
-      ).map(aggregatedCacheMiss)
-      : storedMisses !== undefined
-      ? storedMisses.filter((miss) =>
-        miss.harness === group.harness &&
-        miss.rootID === group.rootID &&
-        miss.sessionID === group.rootID
-      ).map(storedCacheMiss)
-      : cacheMisses(rootCalls);
+    const rootCalls = calls.filter((call) => call.session.id === call.session.rootID);
+    const allRootMisses =
+      storedAggregates !== undefined
+        ? storedAggregates
+            .filter(
+              (miss) =>
+                miss.harness === group.harness &&
+                miss.rootID === group.rootID &&
+                miss.scope === "root",
+            )
+            .map(aggregatedCacheMiss)
+        : storedMisses !== undefined
+          ? storedMisses
+              .filter(
+                (miss) =>
+                  miss.harness === group.harness &&
+                  miss.rootID === group.rootID &&
+                  miss.sessionID === group.rootID,
+              )
+              .map(storedCacheMiss)
+          : cacheMisses(rootCalls);
     const rootCategories = categorizedMisses(allRootMisses);
     const rootMisses = rootCategories.ttl;
     const compactionMisses = rootCategories.compaction;
@@ -302,12 +296,9 @@ export function aggregateTtlMisses(
       rootSessionCost = 0;
       hasUnpricedRootSessionCost = false;
       for (const call of rootCalls) {
-        const cost = call.computedCost ?? computeModelCallCost(
-          call.tokens,
-          call.model,
-          call.startedAt,
-          call.provider,
-        );
+        const cost =
+          call.computedCost ??
+          computeModelCallCost(call.tokens, call.model, call.startedAt, call.provider);
         if (cost === undefined) hasUnpricedRootSessionCost = true;
         else rootSessionCost += cost;
       }
@@ -330,20 +321,20 @@ export function aggregateTtlMisses(
     if (allRootMisses.length > 0) {
       result.cacheMisses.affectedSessions++;
       result.cacheMisses.affectedSessionCost += rootSessionCost;
-      result.cacheMisses.hasUnpricedAffectedSessionCost ||=
-        hasUnpricedRootSessionCost;
+      result.cacheMisses.hasUnpricedAffectedSessionCost ||= hasUnpricedRootSessionCost;
     }
     if (
-      compactionMisses.length > 0 || thinkingChangeMisses.length > 0 ||
-      modelChangeMisses.length > 0 || unexpectedMisses.length > 0
+      compactionMisses.length > 0 ||
+      thinkingChangeMisses.length > 0 ||
+      modelChangeMisses.length > 0 ||
+      unexpectedMisses.length > 0
     ) {
       result.cacheMisses.otherAffectedSessions++;
     }
     if (unexpectedMisses.length > 0) {
       result.cacheMisses.unexpected.affectedSessions++;
       result.cacheMisses.unexpected.affectedSessionCost += rootSessionCost;
-      result.cacheMisses.unexpected.hasUnpricedAffectedSessionCost ||=
-        hasUnpricedRootSessionCost;
+      result.cacheMisses.unexpected.hasUnpricedAffectedSessionCost ||= hasUnpricedRootSessionCost;
     }
     if (rootMisses.length > 0) {
       result.affectedSessions++;
@@ -354,14 +345,15 @@ export function aggregateTtlMisses(
       result.misses.total += miss.count;
       result.misses.unpriced += miss.unpriced;
       result.misses.attributedCost += miss.actualMissedCost ?? 0;
-      const bucket = miss.gapBucket ??
+      const bucket =
+        miss.gapBucket ??
         (miss.gap < THIRTY_MINUTES_MS
           ? "under-thirty"
           : miss.gap < TWO_HOURS_MS
-          ? "thirty-to-two"
-          : miss.gap < EIGHT_HOURS_MS
-          ? "two-to-eight"
-          : "eight-plus");
+            ? "thirty-to-two"
+            : miss.gap < EIGHT_HOURS_MS
+              ? "two-to-eight"
+              : "eight-plus");
       if (bucket === "under-thirty" || bucket === "thirty-to-two") {
         result.misses.underTwoHours += miss.count;
         result.misses.underTwoHoursCost += miss.actualMissedCost ?? 0;
@@ -381,15 +373,16 @@ export function aggregateTtlMisses(
       }
     }
     const ttlBuckets = new Set(
-      rootMisses.map((miss) =>
-        miss.gapBucket ??
+      rootMisses.map(
+        (miss) =>
+          miss.gapBucket ??
           (miss.gap < THIRTY_MINUTES_MS
             ? "under-thirty"
             : miss.gap < TWO_HOURS_MS
-            ? "thirty-to-two"
-            : miss.gap < EIGHT_HOURS_MS
-            ? "two-to-eight"
-            : "eight-plus")
+              ? "thirty-to-two"
+              : miss.gap < EIGHT_HOURS_MS
+                ? "two-to-eight"
+                : "eight-plus"),
       ),
     );
     if (ttlBuckets.has("under-thirty")) {
@@ -398,9 +391,8 @@ export function aggregateTtlMisses(
     if (ttlBuckets.has("thirty-to-two")) {
       result.misses.thirtyMinutesToTwoHoursSessions++;
     }
-    if (
-      ttlBuckets.has("under-thirty") || ttlBuckets.has("thirty-to-two")
-    ) result.misses.underTwoHoursSessions++;
+    if (ttlBuckets.has("under-thirty") || ttlBuckets.has("thirty-to-two"))
+      result.misses.underTwoHoursSessions++;
     if (ttlBuckets.has("two-to-eight")) {
       result.misses.twoToEightHoursSessions++;
     }
@@ -408,46 +400,40 @@ export function aggregateTtlMisses(
       result.misses.eightHoursOrMoreSessions++;
     }
 
-    const allSubagentMisses = storedAggregates !== undefined
-      ? storedAggregates.filter((miss) =>
-        miss.harness === group.harness && miss.rootID === group.rootID &&
-        miss.scope === "subagent"
-      ).map(aggregatedCacheMiss)
-      : storedMisses !== undefined
-      ? storedMisses.filter((miss) =>
-        miss.harness === group.harness && miss.rootID === group.rootID &&
-        miss.sessionID !== group.rootID
-      ).map(storedCacheMiss)
-      : cacheMisses(
-        calls.filter((call) => call.session.id !== call.session.rootID),
-      );
+    const allSubagentMisses =
+      storedAggregates !== undefined
+        ? storedAggregates
+            .filter(
+              (miss) =>
+                miss.harness === group.harness &&
+                miss.rootID === group.rootID &&
+                miss.scope === "subagent",
+            )
+            .map(aggregatedCacheMiss)
+        : storedMisses !== undefined
+          ? storedMisses
+              .filter(
+                (miss) =>
+                  miss.harness === group.harness &&
+                  miss.rootID === group.rootID &&
+                  miss.sessionID !== group.rootID,
+              )
+              .map(storedCacheMiss)
+          : cacheMisses(calls.filter((call) => call.session.id !== call.session.rootID));
     const subagentCategories = categorizedMisses(allSubagentMisses);
     addCacheMisses(result.subagents.full, subagentCategories.full);
     addCacheMisses(result.subagents.partial, subagentCategories.partial);
     addCacheMisses(result.subagents.ttl, subagentCategories.ttl);
-    addCacheMisses(
-      result.subagents.compaction,
-      subagentCategories.compaction,
-    );
-    addCacheMisses(
-      result.subagents.thinkingChange,
-      subagentCategories.thinkingChange,
-    );
-    addCacheMisses(
-      result.subagents.modelChange,
-      subagentCategories.modelChange,
-    );
+    addCacheMisses(result.subagents.compaction, subagentCategories.compaction);
+    addCacheMisses(result.subagents.thinkingChange, subagentCategories.thinkingChange);
+    addCacheMisses(result.subagents.modelChange, subagentCategories.modelChange);
     addCacheMisses(
       result.subagents.unexpected.full,
-      subagentCategories.unexpected.filter((miss) =>
-        miss.status === "full-miss"
-      ),
+      subagentCategories.unexpected.filter((miss) => miss.status === "full-miss"),
     );
     addCacheMisses(
       result.subagents.unexpected.partial,
-      subagentCategories.unexpected.filter((miss) =>
-        miss.status === "partial-hit"
-      ),
+      subagentCategories.unexpected.filter((miss) => miss.status === "partial-hit"),
     );
     if (allSubagentMisses.length > 0) result.subagents.affectedSessions++;
     if (allRootMisses.length > 0 || allSubagentMisses.length > 0) {
@@ -455,23 +441,26 @@ export function aggregateTtlMisses(
     }
   }
 
-  result.subagents.misses = result.subagents.full.misses +
-    result.subagents.partial.misses;
-  result.subagents.attributedCost = result.subagents.full.attributedCost +
-    result.subagents.partial.attributedCost;
-  result.subagents.missedTokens = result.subagents.full.missedTokens +
-    result.subagents.partial.missedTokens;
-  result.subagents.unpriced = result.subagents.full.unpriced +
-    result.subagents.partial.unpriced;
-  result.combined.misses = result.cacheMisses.full.misses +
-    result.cacheMisses.partial.misses + result.subagents.misses;
-  result.combined.attributedCost = result.cacheMisses.full.attributedCost +
+  result.subagents.misses = result.subagents.full.misses + result.subagents.partial.misses;
+  result.subagents.attributedCost =
+    result.subagents.full.attributedCost + result.subagents.partial.attributedCost;
+  result.subagents.missedTokens =
+    result.subagents.full.missedTokens + result.subagents.partial.missedTokens;
+  result.subagents.unpriced = result.subagents.full.unpriced + result.subagents.partial.unpriced;
+  result.combined.misses =
+    result.cacheMisses.full.misses + result.cacheMisses.partial.misses + result.subagents.misses;
+  result.combined.attributedCost =
+    result.cacheMisses.full.attributedCost +
     result.cacheMisses.partial.attributedCost +
     result.subagents.attributedCost;
-  result.combined.missedTokens = result.cacheMisses.full.missedTokens +
-    result.cacheMisses.partial.missedTokens + result.subagents.missedTokens;
-  result.combined.unpriced = result.cacheMisses.full.unpriced +
-    result.cacheMisses.partial.unpriced + result.subagents.unpriced;
+  result.combined.missedTokens =
+    result.cacheMisses.full.missedTokens +
+    result.cacheMisses.partial.missedTokens +
+    result.subagents.missedTokens;
+  result.combined.unpriced =
+    result.cacheMisses.full.unpriced +
+    result.cacheMisses.partial.unpriced +
+    result.subagents.unpriced;
 
   return result;
 }

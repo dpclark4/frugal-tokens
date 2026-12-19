@@ -7,11 +7,7 @@ import {
   type SessionSummary,
   type TokenUsage,
 } from "../shared/sessionSchemas.ts";
-import {
-  type JsonObject,
-  type JsonValue,
-  jsonValueSchema,
-} from "../shared/json.ts";
+import { type JsonObject, type JsonValue, jsonValueSchema } from "../shared/json.ts";
 import { usageCallsFromSession } from "./usage.ts";
 import type {
   CompactionCheckpointItemImport,
@@ -38,81 +34,103 @@ import {
 
 const contentPreviewLimit = 2_048;
 
-const contentBlockSchema = z.object({
-  type: z.string(),
-  text: z.string().optional(),
-  thinking: z.string().optional(),
-  id: z.string().optional(),
-  name: z.string().optional(),
-  tool_use_id: z.string().optional(),
-  is_error: z.boolean().optional(),
-  input: jsonValueSchema.optional(),
-  content: jsonValueSchema.optional(),
-  source: z.object({
-    media_type: z.string().optional(),
-  }).catchall(jsonValueSchema).optional(),
-}).catchall(jsonValueSchema);
-
-const recordSchema = z.object({
-  type: z.string(),
-  subtype: z.string().optional(),
-  uuid: z.string().optional(),
-  sessionId: z.string().optional(),
-  session_id: z.string().optional(),
-  parentUuid: z.string().nullable().optional(),
-  timestamp: z.string().optional(),
-  aiTitle: z.string().optional(),
-  customTitle: z.string().optional(),
-  isMeta: z.boolean().optional(),
-  isSidechain: z.boolean().optional(),
-  isCompactSummary: jsonValueSchema.optional(),
-  compactMetadata: jsonValueSchema.optional(),
-  content: jsonValueSchema.optional(),
-  promptSource: z.string().optional(),
-  promptId: z.string().nullable().optional(),
-  userType: z.string().optional(),
-  cwd: z.string().optional(),
-  origin: z.object({ kind: z.string().optional() }).passthrough().optional(),
-  message: z.object({
+const contentBlockSchema = z
+  .object({
+    type: z.string(),
+    text: z.string().optional(),
+    thinking: z.string().optional(),
     id: z.string().optional(),
-    role: z.string().optional(),
-    model: z.string().optional(),
-    stop_reason: z.string().nullable().optional(),
-    content: z.union([z.string(), z.array(contentBlockSchema)]).optional(),
-    usage: z.object({
-      input_tokens: z.number().int().nonnegative().default(0),
-      cache_read_input_tokens: z.number().int().nonnegative().default(0),
-      cache_creation_input_tokens: z.number().int().nonnegative().default(0),
-      output_tokens: z.number().int().nonnegative().default(0),
-      cache_creation: z.object({
-        ephemeral_5m_input_tokens: z.number().int().nonnegative().default(0),
-        ephemeral_1h_input_tokens: z.number().int().nonnegative().default(0),
-      }).optional(),
-    }).optional(),
-  }).passthrough().optional(),
-  toolUseResult: z.union([
-    z.string(),
-    z.array(contentBlockSchema),
-    z.object({
-      agentId: z.string().optional(),
-    }).catchall(jsonValueSchema),
-  ]).optional(),
-}).passthrough();
+    name: z.string().optional(),
+    tool_use_id: z.string().optional(),
+    is_error: z.boolean().optional(),
+    input: jsonValueSchema.optional(),
+    content: jsonValueSchema.optional(),
+    source: z
+      .object({
+        media_type: z.string().optional(),
+      })
+      .catchall(jsonValueSchema)
+      .optional(),
+  })
+  .catchall(jsonValueSchema);
+
+const recordSchema = z
+  .object({
+    type: z.string(),
+    subtype: z.string().optional(),
+    uuid: z.string().optional(),
+    sessionId: z.string().optional(),
+    session_id: z.string().optional(),
+    parentUuid: z.string().nullable().optional(),
+    timestamp: z.string().optional(),
+    aiTitle: z.string().optional(),
+    customTitle: z.string().optional(),
+    isMeta: z.boolean().optional(),
+    isSidechain: z.boolean().optional(),
+    isCompactSummary: jsonValueSchema.optional(),
+    compactMetadata: jsonValueSchema.optional(),
+    content: jsonValueSchema.optional(),
+    promptSource: z.string().optional(),
+    promptId: z.string().nullable().optional(),
+    userType: z.string().optional(),
+    cwd: z.string().optional(),
+    origin: z.object({ kind: z.string().optional() }).passthrough().optional(),
+    message: z
+      .object({
+        id: z.string().optional(),
+        role: z.string().optional(),
+        model: z.string().optional(),
+        stop_reason: z.string().nullable().optional(),
+        content: z.union([z.string(), z.array(contentBlockSchema)]).optional(),
+        usage: z
+          .object({
+            input_tokens: z.number().int().nonnegative().default(0),
+            cache_read_input_tokens: z.number().int().nonnegative().default(0),
+            cache_creation_input_tokens: z.number().int().nonnegative().default(0),
+            output_tokens: z.number().int().nonnegative().default(0),
+            cache_creation: z
+              .object({
+                ephemeral_5m_input_tokens: z.number().int().nonnegative().default(0),
+                ephemeral_1h_input_tokens: z.number().int().nonnegative().default(0),
+              })
+              .optional(),
+          })
+          .optional(),
+      })
+      .passthrough()
+      .optional(),
+    toolUseResult: z
+      .union([
+        z.string(),
+        z.array(contentBlockSchema),
+        z
+          .object({
+            agentId: z.string().optional(),
+          })
+          .catchall(jsonValueSchema),
+      ])
+      .optional(),
+  })
+  .passthrough();
 
 type Record = z.infer<typeof recordSchema>;
 type IndexEntry = { summary?: string; firstPrompt?: string };
 
 const indexSchema = z.object({
-  entries: z.array(z.object({
-    sessionId: z.string(),
-    summary: z.string().optional(),
-    firstPrompt: z.string().optional(),
-  })),
+  entries: z.array(
+    z.object({
+      sessionId: z.string(),
+      summary: z.string().optional(),
+      firstPrompt: z.string().optional(),
+    }),
+  ),
 });
-const agentMetaSchema = z.object({
-  description: z.string().optional(),
-  agentType: z.string().optional(),
-}).passthrough();
+const agentMetaSchema = z
+  .object({
+    description: z.string().optional(),
+    agentType: z.string().optional(),
+  })
+  .passthrough();
 
 export type ClaudeCodeDependency = {
   path: string;
@@ -184,17 +202,17 @@ export function claudeCodeSourceArtifactMetadata(text: string) {
   // records, then resumes with its own ID. This is structural provenance, not
   // a content-based similarity guess.
   const recordOrigins = records.flatMap((record) =>
-    record.session_id === undefined ? [] : [record.session_id]
+    record.session_id === undefined ? [] : [record.session_id],
   );
   const firstOwnRecord = recordOrigins.indexOf(sourceIdentity);
   const copiedOrigin = recordOrigins[0];
-  const parentSourceIdentity = copiedOrigin !== undefined &&
-      copiedOrigin !== sourceIdentity && firstOwnRecord > 0 &&
-      recordOrigins.slice(0, firstOwnRecord).every((origin) =>
-        origin === copiedOrigin
-      )
-    ? copiedOrigin
-    : undefined;
+  const parentSourceIdentity =
+    copiedOrigin !== undefined &&
+    copiedOrigin !== sourceIdentity &&
+    firstOwnRecord > 0 &&
+    recordOrigins.slice(0, firstOwnRecord).every((origin) => origin === copiedOrigin)
+      ? copiedOrigin
+      : undefined;
   return { sourceIdentity, parentSourceIdentity };
 }
 
@@ -246,19 +264,19 @@ function userText(record: Record) {
   return content;
 }
 
-function userInputs(
-  record: Record,
-  sourceOrder: number,
-): ConversationContentImport[] {
-  const source = record.uuid === undefined
-    ? {}
-    : { sourceID: `${record.uuid}:input:1` };
+function userInputs(record: Record, sourceOrder: number): ConversationContentImport[] {
+  const source = record.uuid === undefined ? {} : { sourceID: `${record.uuid}:input:1` };
   const text = userText(record);
-  const inputs: ConversationContentImport[] = text === undefined ? [] : [{
-    ...preview(text),
-    ...source,
-    sourceOrder,
-  }];
+  const inputs: ConversationContentImport[] =
+    text === undefined
+      ? []
+      : [
+          {
+            ...preview(text),
+            ...source,
+            sourceOrder,
+          },
+        ];
   for (const [index, block] of blocks(record).entries()) {
     if (block.type === "image") {
       const input: ConversationContentImport = {
@@ -279,17 +297,18 @@ function startsTurn(record: Record, hasTurns: boolean) {
   if (record.type !== "user" || record.isMeta) return false;
   const text = userText(record);
   if (!text) return false;
-  return record.origin?.kind === "human" ||
-    record.promptSource === "typed" || record.promptSource === "sdk" ||
-    text.startsWith("❯ ") || (record.isSidechain === true && !hasTurns) ||
-    (record.userType === "external" && record.promptId != null);
+  return (
+    record.origin?.kind === "human" ||
+    record.promptSource === "typed" ||
+    record.promptSource === "sdk" ||
+    text.startsWith("❯ ") ||
+    (record.isSidechain === true && !hasTurns) ||
+    (record.userType === "external" && record.promptId != null)
+  );
 }
 
-function claudeCheckpointItem(
-  record: Record,
-): CompactionCheckpointItemImport | undefined {
-  const role = record.message?.role ??
-    (record.type === "system" ? "system" : undefined);
+function claudeCheckpointItem(record: Record): CompactionCheckpointItemImport | undefined {
+  const role = record.message?.role ?? (record.type === "system" ? "system" : undefined);
   const content = record.message?.content ?? record.content;
   if (role === undefined && contentText(content) === undefined) {
     return undefined;
@@ -299,16 +318,14 @@ function claudeCheckpointItem(
     role,
     content,
     kind: role === "system" ? "system-message" : undefined,
-    nativeMetadata: record.subtype === undefined
-      ? { sourceType: record.type }
-      : { sourceType: record.type, sourceSubtype: record.subtype },
+    nativeMetadata:
+      record.subtype === undefined
+        ? { sourceType: record.type }
+        : { sourceType: record.type, sourceSubtype: record.subtype },
   });
 }
 
-function claudeCompactionDetails(
-  records: Record[],
-  markerIndex: number,
-): CompactionDetailImport {
+function claudeCompactionDetails(records: Record[], markerIndex: number): CompactionDetailImport {
   const marker = records[markerIndex];
   const issues: string[] = [];
   const metadata = objectValue(marker.compactMetadata);
@@ -316,15 +333,16 @@ function claudeCompactionDetails(
     issues.push("compact-metadata-not-object");
   }
   const triggerValue = stringValue(metadata?.trigger);
-  const trigger = triggerValue === "manual"
-    ? "manual" as const
-    : triggerValue === "automatic" || triggerValue === "auto"
-    ? "automatic" as const
-    : triggerValue === "threshold"
-    ? "threshold" as const
-    : triggerValue === "overflow"
-    ? "overflow" as const
-    : "unknown" as const;
+  const trigger =
+    triggerValue === "manual"
+      ? ("manual" as const)
+      : triggerValue === "automatic" || triggerValue === "auto"
+        ? ("automatic" as const)
+        : triggerValue === "threshold"
+          ? ("threshold" as const)
+          : triggerValue === "overflow"
+            ? ("overflow" as const)
+            : ("unknown" as const);
   if (metadata?.trigger !== undefined && trigger === "unknown") {
     issues.push("trigger-unrecognized");
   }
@@ -337,10 +355,7 @@ function claudeCompactionDetails(
   if (metadata?.postTokens !== undefined && postTokens === undefined) {
     issues.push("post-tokens-invalid");
   }
-  if (
-    metadata?.cumulativeDroppedTokens !== undefined &&
-    droppedTokens === undefined
-  ) {
+  if (metadata?.cumulativeDroppedTokens !== undefined && droppedTokens === undefined) {
     issues.push("dropped-tokens-invalid");
   }
 
@@ -358,25 +373,21 @@ function claudeCompactionDetails(
     }
   }
   summaryRecord ??= fallbackSummary;
-  const summaryText = summaryRecord === undefined
-    ? undefined
-    : userText(summaryRecord);
+  const summaryText = summaryRecord === undefined ? undefined : userText(summaryRecord);
   if (summaryText === undefined) issues.push("summary-message-missing");
 
   const preservedMessages = objectValue(metadata?.preservedMessages);
-  const preservedIDs = stringArray(
-    preservedMessages?.uuids ?? preservedMessages?.allUuids,
-  );
+  const preservedIDs = stringArray(preservedMessages?.uuids ?? preservedMessages?.allUuids);
   if (
-    preservedMessages !== undefined && preservedIDs === undefined &&
-    (preservedMessages.uuids !== undefined ||
-      preservedMessages.allUuids !== undefined)
+    preservedMessages !== undefined &&
+    preservedIDs === undefined &&
+    (preservedMessages.uuids !== undefined || preservedMessages.allUuids !== undefined)
   ) {
     issues.push("preserved-message-ids-invalid");
   }
   const recordsByID = new Map(
     records.flatMap((record) =>
-      record.uuid === undefined ? [] : [[record.uuid, record] as const]
+      record.uuid === undefined ? [] : [[record.uuid, record] as const],
     ),
   );
   const preservedItems = (preservedIDs ?? []).flatMap((id) => {
@@ -394,23 +405,28 @@ function claudeCompactionDetails(
     return [item];
   });
   const checkpointItems = [
-    ...(summaryText === undefined ? [] : [textCheckpointItem({
-      sourceEntryID: summaryRecord?.uuid,
-      kind: "summary",
-      role: "user",
-      text: summaryText,
-    })]),
+    ...(summaryText === undefined
+      ? []
+      : [
+          textCheckpointItem({
+            sourceEntryID: summaryRecord?.uuid,
+            kind: "summary",
+            role: "user",
+            text: summaryText,
+          }),
+        ]),
     ...preservedItems,
   ];
   const preservedSegment = objectValue(metadata?.preservedSegment);
-  const segmentMetadata = preservedSegment === undefined
-    ? undefined
-    : Object.fromEntries(
-      ["headUuid", "anchorUuid", "tailUuid"].flatMap((key) => {
-        const value = stringValue(preservedSegment[key]);
-        return value === undefined ? [] : [[key, value]];
-      }),
-    );
+  const segmentMetadata =
+    preservedSegment === undefined
+      ? undefined
+      : Object.fromEntries(
+          ["headUuid", "anchorUuid", "tailUuid"].flatMap((key) => {
+            const value = stringValue(preservedSegment[key]);
+            return value === undefined ? [] : [[key, value]];
+          }),
+        );
   const durationMs = nonnegativeInteger(metadata?.durationMs);
   if (metadata?.durationMs !== undefined && durationMs === undefined) {
     issues.push("duration-ms-invalid");
@@ -432,11 +448,14 @@ function claudeCompactionDetails(
     sourceID: marker.uuid,
     trigger,
     resultKind: summaryText === undefined ? "unavailable" : "plaintext-summary",
-    checkpointCompleteness: preservedIDs !== undefined
-      ? summaryText === undefined ? "partial" : "complete"
-      : summaryText === undefined
-      ? "unknown"
-      : "summary-only",
+    checkpointCompleteness:
+      preservedIDs !== undefined
+        ? summaryText === undefined
+          ? "partial"
+          : "complete"
+        : summaryText === undefined
+          ? "unknown"
+          : "summary-only",
     preContextTokens: preTokens,
     postContextTokens: postTokens,
     droppedContextTokens: droppedTokens,
@@ -447,21 +466,18 @@ function claudeCompactionDetails(
 }
 
 function sessionBounds(
-  turns: Array<
-    {
-      startedAt: number;
-      calls: Array<{ startedAt: number; completedAt?: number }>;
-    }
-  >,
+  turns: Array<{
+    startedAt: number;
+    calls: Array<{ startedAt: number; completedAt?: number }>;
+  }>,
 ) {
   if (turns.length === 0) return {};
   const startedAt = Math.min(...turns.map((turn) => turn.startedAt));
   const ends = turns.flatMap((turn) =>
-    turn.calls.map((call) => call.completedAt ?? call.startedAt)
+    turn.calls.map((call) => call.completedAt ?? call.startedAt),
   );
-  const endedAt = ends.length > 0
-    ? Math.max(...ends)
-    : Math.max(...turns.map((turn) => turn.startedAt));
+  const endedAt =
+    ends.length > 0 ? Math.max(...ends) : Math.max(...turns.map((turn) => turn.startedAt));
   return { startedAt, endedAt };
 }
 
@@ -492,9 +508,7 @@ function decodeRecords(records: Record[]) {
       const event: PendingContextEvent = {
         type: "compaction",
         sourceOrder: recordIndex + 1,
-        compaction: numberCheckpointItems(
-          claudeCompactionDetails(records, recordIndex),
-        ),
+        compaction: numberCheckpointItems(claudeCompactionDetails(records, recordIndex)),
       };
       if (timestamp !== 0) event.occurredAt = timestamp;
       contextEvents.push(event);
@@ -523,8 +537,8 @@ function decodeRecords(records: Record[]) {
         for (const block of content) {
           if (block.type !== "tool_result" || !block.tool_use_id) continue;
           for (const value of calls.values()) {
-            const tool = value.call.activity.tools.find((item) =>
-              item.sourceID === block.tool_use_id
+            const tool = value.call.activity.tools.find(
+              (item) => item.sourceID === block.tool_use_id,
             );
             if (tool) {
               tool.status = block.is_error ? "error" : "completed";
@@ -534,9 +548,7 @@ function decodeRecords(records: Record[]) {
               if (sourceChildSessionID !== undefined) {
                 tool.sourceChildSessionID = sourceChildSessionID;
               }
-              tool.output = serializedPreview(
-                block.content ?? record.toolUseResult,
-              );
+              tool.output = serializedPreview(block.content ?? record.toolUseResult);
               tool.outputPreview = tool.output?.preview;
               tool.outputSourceEntryID = record.uuid;
               tool.sourceOrderEnd = recordIndex + 1;
@@ -547,19 +559,20 @@ function decodeRecords(records: Record[]) {
       continue;
     }
     if (
-      record.type !== "assistant" || !record.message?.id ||
-      !record.message.usage || turns.length === 0
-    ) continue;
+      record.type !== "assistant" ||
+      !record.message?.id ||
+      !record.message.usage ||
+      turns.length === 0
+    )
+      continue;
 
     const id = record.message.id;
     let decoded = calls.get(id);
     if (!decoded) {
       const source = record.message.usage;
       const cacheWrite = source.cache_creation_input_tokens || undefined;
-      const cacheWrite5m = source.cache_creation?.ephemeral_5m_input_tokens ??
-        0;
-      const cacheWrite1h = source.cache_creation?.ephemeral_1h_input_tokens ??
-        0;
+      const cacheWrite5m = source.cache_creation?.ephemeral_5m_input_tokens ?? 0;
+      const cacheWrite1h = source.cache_creation?.ephemeral_1h_input_tokens ?? 0;
       const callTokens: TokenUsage = {
         uncachedInput: source.input_tokens,
         cacheRead: source.cache_read_input_tokens,
@@ -569,8 +582,11 @@ function decodeRecords(records: Record[]) {
         freshPrompt: source.input_tokens + (cacheWrite ?? 0),
         output: source.output_tokens,
         reasoning: 0,
-        processed: source.input_tokens + source.cache_read_input_tokens +
-          source.cache_creation_input_tokens + source.output_tokens,
+        processed:
+          source.input_tokens +
+          source.cache_read_input_tokens +
+          source.cache_creation_input_tokens +
+          source.output_tokens,
       };
       if (callTokens.processed === 0) continue;
       const turn = turns.at(-1)!;
@@ -607,8 +623,7 @@ function decodeRecords(records: Record[]) {
 
     decoded.call.completedAt = timestamp;
     decoded.call.sourceOrderEnd = recordIndex + 1;
-    decoded.call.activity.finishReason = record.message.stop_reason ??
-      undefined;
+    decoded.call.activity.finishReason = record.message.stop_reason ?? undefined;
     for (const [blockIndex, block] of blocks(record).entries()) {
       const key = JSON.stringify(block);
       if (decoded.blocks.some((existing) => JSON.stringify(existing) === key)) {
@@ -650,29 +665,28 @@ function decodeRecords(records: Record[]) {
     }
   }
   for (const [index, turn] of turns.entries()) {
-    turn.sourceOrderEnd =
-      (turns[index + 1]?.sourceOrderStart ?? records.length + 1) - 1;
+    turn.sourceOrderEnd = (turns[index + 1]?.sourceOrderStart ?? records.length + 1) - 1;
   }
   const nonEmptyTurns = turns
     .filter((turn) => turn.calls.length > 0)
     .map((turn, index) => ({ ...turn, number: index + 1 }));
-  const normalizedContextEvents: ConversationContextEventImport[] =
-    contextEvents
-      .map(
-        ({ affectedCallReference, ...event }) => {
-          if (affectedCallReference === undefined) return event;
-          const turn = nonEmptyTurns.find((candidate) =>
-            candidate.calls.includes(affectedCallReference)
-          );
-          return turn === undefined ? event : {
+  const normalizedContextEvents: ConversationContextEventImport[] = contextEvents.map(
+    ({ affectedCallReference, ...event }) => {
+      if (affectedCallReference === undefined) return event;
+      const turn = nonEmptyTurns.find((candidate) =>
+        candidate.calls.includes(affectedCallReference),
+      );
+      return turn === undefined
+        ? event
+        : {
             ...event,
             affectedCall: {
               turn: turn.number,
               call: affectedCallReference.callWithinTurn,
             },
           };
-        },
-      );
+    },
+  );
   return {
     turns: nonEmptyTurns,
     contextEvents: normalizedContextEvents,
@@ -692,10 +706,7 @@ function dependency(path: string, artifactPath: string): ClaudeCodeDependency {
   };
 }
 
-function existingDependency(
-  path: string,
-  artifactPath: string,
-): ClaudeCodeDependency | undefined {
+function existingDependency(path: string, artifactPath: string): ClaudeCodeDependency | undefined {
   try {
     return dependency(path, artifactPath);
   } catch (error) {
@@ -722,18 +733,13 @@ function collectSubagentDependencies(
     throw error;
   }
   for (const entry of entries.sort((a, b) => a.name.localeCompare(b.name))) {
-    if (
-      !entry.isFile() || !entry.name.startsWith("agent-") ||
-      !entry.name.endsWith(".jsonl")
-    ) continue;
+    if (!entry.isFile() || !entry.name.startsWith("agent-") || !entry.name.endsWith(".jsonl"))
+      continue;
     const path = `${subagents}/${entry.name}`;
     const artifactPath = path.slice(rootDirectory.length + 1);
     dependencies.push(dependency(path, artifactPath));
     const metaPath = path.slice(0, -6) + ".meta.json";
-    const meta = existingDependency(
-      metaPath,
-      metaPath.slice(rootDirectory.length + 1),
-    );
+    const meta = existingDependency(metaPath, metaPath.slice(rootDirectory.length + 1));
     if (meta) dependencies.push(meta);
     collectSubagentDependencies(path, rootDirectory, dependencies);
   }
@@ -751,9 +757,7 @@ function metadataHint(dependencies: ClaudeCodeDependency[]) {
   return hash >>> 0;
 }
 
-export function discoverClaudeCodeSessions(
-  directory: string,
-): ClaudeCodeSessionCandidate[] {
+export function discoverClaudeCodeSessions(directory: string): ClaudeCodeSessionCandidate[] {
   const roots: Array<{ id: string; path: string; artifactPath: string }> = [];
   for (const entry of readdirSync(directory, { withFileTypes: true })) {
     if (entry.isFile() && entry.name.endsWith(".jsonl")) {
@@ -765,11 +769,9 @@ export function discoverClaudeCodeSessions(
       continue;
     }
     if (!entry.isDirectory()) continue;
-    for (
-      const session of readdirSync(`${directory}/${entry.name}`, {
-        withFileTypes: true,
-      })
-    ) {
+    for (const session of readdirSync(`${directory}/${entry.name}`, {
+      withFileTypes: true,
+    })) {
       if (!session.isFile() || !session.name.endsWith(".jsonl")) continue;
       roots.push({
         id: `${entry.name}/${session.name.slice(0, -6)}`,
@@ -779,50 +781,43 @@ export function discoverClaudeCodeSessions(
     }
   }
 
-  return roots.map((root) => {
-    const dependencies = [dependency(root.path, root.artifactPath)];
-    collectSubagentDependencies(root.path, directory, dependencies);
-    const rootParent = root.path.slice(0, root.path.lastIndexOf("/"));
-    const indexPath = `${rootParent}/sessions-index.json`;
-    const index = existingDependency(
-      indexPath,
-      indexPath.slice(directory.length + 1),
-    );
-    if (index) dependencies.push(index);
-    dependencies.sort((a, b) => a.artifactPath.localeCompare(b.artifactPath));
-    return {
-      ...root,
-      dependencies,
-      size: dependencies.reduce((sum, item) => sum + item.size, 0),
-      updatedAt: dependencies.find((item) =>
-        item.path === root.path
-      )!.updatedAt,
-      changeHint: metadataHint(dependencies),
-    };
-  }).sort((a, b) => b.updatedAt - a.updatedAt || b.id.localeCompare(a.id));
+  return roots
+    .map((root) => {
+      const dependencies = [dependency(root.path, root.artifactPath)];
+      collectSubagentDependencies(root.path, directory, dependencies);
+      const rootParent = root.path.slice(0, root.path.lastIndexOf("/"));
+      const indexPath = `${rootParent}/sessions-index.json`;
+      const index = existingDependency(indexPath, indexPath.slice(directory.length + 1));
+      if (index) dependencies.push(index);
+      dependencies.sort((a, b) => a.artifactPath.localeCompare(b.artifactPath));
+      return {
+        ...root,
+        dependencies,
+        size: dependencies.reduce((sum, item) => sum + item.size, 0),
+        updatedAt: dependencies.find((item) => item.path === root.path)!.updatedAt,
+        changeHint: metadataHint(dependencies),
+      };
+    })
+    .sort((a, b) => b.updatedAt - a.updatedAt || b.id.localeCompare(a.id));
 }
 
-function normalizedTitle(
-  records: Record[],
-  id: string,
-  index?: IndexEntry,
-  override?: string,
-) {
-  const customTitle = [...records].reverse().find((record) =>
-    record.customTitle
-  )
-    ?.customTitle;
-  const generatedTitle = [...records].reverse().find((record) => record.aiTitle)
-    ?.aiTitle;
+function normalizedTitle(records: Record[], id: string, index?: IndexEntry, override?: string) {
+  const customTitle = [...records].reverse().find((record) => record.customTitle)?.customTitle;
+  const generatedTitle = [...records].reverse().find((record) => record.aiTitle)?.aiTitle;
   const firstPrompt = records.find((record) => startsTurn(record, false));
-  const promptTitle = userText(firstPrompt ?? { type: "" })?.replace(
-    /\s+/g,
-    " ",
-  )
-    .trim().slice(0, 100);
-  return override ?? customTitle ?? index?.summary ?? generatedTitle ??
-    index?.firstPrompt ?? promptTitle ??
-    `Claude Code session ${id.slice(0, 8)}`;
+  const promptTitle = userText(firstPrompt ?? { type: "" })
+    ?.replace(/\s+/g, " ")
+    .trim()
+    .slice(0, 100);
+  return (
+    override ??
+    customTitle ??
+    index?.summary ??
+    generatedTitle ??
+    index?.firstPrompt ??
+    promptTitle ??
+    `Claude Code session ${id.slice(0, 8)}`
+  );
 }
 
 export function normalizeClaudeCodeSessionTree(options: {
@@ -841,15 +836,15 @@ export function normalizeClaudeCodeSessionTree(options: {
     return decoder.decode(bytes);
   };
   const indexDependency = options.candidate.dependencies.find((item) =>
-    item.artifactPath.endsWith("sessions-index.json")
+    item.artifactPath.endsWith("sessions-index.json"),
   );
   const index = indexDependency
-    ? indexSchema.parse(JSON.parse(text(indexDependency.path))).entries.find(
-      (entry) => entry.sessionId === options.candidate.id.split("/").at(-1),
-    )
+    ? indexSchema
+        .parse(JSON.parse(text(indexDependency.path)))
+        .entries.find((entry) => entry.sessionId === options.candidate.id.split("/").at(-1))
     : undefined;
   const transcripts = options.candidate.dependencies.filter((item) =>
-    item.artifactPath.endsWith(".jsonl")
+    item.artifactPath.endsWith(".jsonl"),
   );
   const externalIDs = new Map<string, string>();
   for (const transcript of transcripts) {
@@ -871,27 +866,21 @@ export function normalizeClaudeCodeSessionTree(options: {
       : transcript.artifactPath.split("/").at(-1)!.slice(6, -6);
     const parentArtifactPath = isRoot
       ? undefined
-      : transcript.artifactPath.replace(
-        /\/subagents\/agent-[^/]+\.jsonl$/,
-        ".jsonl",
-      );
+      : transcript.artifactPath.replace(/\/subagents\/agent-[^/]+\.jsonl$/, ".jsonl");
     const metaPath = transcript.path.slice(0, -6) + ".meta.json";
-    const metaDependency = options.candidate.dependencies.find((item) =>
-      item.path === metaPath
-    );
-    const meta = metaDependency
-      ? agentMetaSchema.parse(JSON.parse(text(metaPath)))
-      : undefined;
+    const metaDependency = options.candidate.dependencies.find((item) => item.path === metaPath);
+    const meta = metaDependency ? agentMetaSchema.parse(JSON.parse(text(metaPath))) : undefined;
     for (const turn of decoded.turns) {
       for (const call of turn.calls) {
         for (const tool of call.activity.tools) {
           const rawChild = tool.sourceChildSessionID;
           delete tool.sourceChildSessionID;
           if (rawChild) {
-            const child = transcripts.find((item) =>
-              item.artifactPath.startsWith(
-                transcript.artifactPath.slice(0, -6) + "/subagents/",
-              ) && item.artifactPath.endsWith(`/agent-${rawChild}.jsonl`)
+            const child = transcripts.find(
+              (item) =>
+                item.artifactPath.startsWith(
+                  transcript.artifactPath.slice(0, -6) + "/subagents/",
+                ) && item.artifactPath.endsWith(`/agent-${rawChild}.jsonl`),
             );
             if (child) {
               tool.childExternalID = externalIDs.get(child.artifactPath);
@@ -900,41 +889,32 @@ export function normalizeClaudeCodeSessionTree(options: {
         }
       }
     }
-    const transcriptUpdatedAt = [...records].reverse().find((record) =>
-      record.timestamp && Number.isFinite(Date.parse(record.timestamp))
-    )?.timestamp;
+    const transcriptUpdatedAt = [...records]
+      .reverse()
+      .find(
+        (record) => record.timestamp && Number.isFinite(Date.parse(record.timestamp)),
+      )?.timestamp;
     const bounds = sessionBounds(decoded.turns);
     const externalID = externalIDs.get(transcript.artifactPath)!;
     const imported: LinearConversationImport = {
       sourceID: options.sourceID,
       externalID,
       publicID: rawID,
-      parentExternalID: parentArtifactPath === undefined
-        ? undefined
-        : externalIDs.get(parentArtifactPath),
+      parentExternalID:
+        parentArtifactPath === undefined ? undefined : externalIDs.get(parentArtifactPath),
       artifactPath: transcript.artifactPath,
       observedAt: options.observedAt,
       checkpoint: options.checkpoint,
       session: {
-        title: normalizedTitle(
-          records,
-          rawID,
-          isRoot ? index : undefined,
-          meta?.description,
-        ),
+        title: normalizedTitle(records, rawID, isRoot ? index : undefined, meta?.description),
         agent: meta?.agentType,
-        updatedAt: transcriptUpdatedAt
-          ? Date.parse(transcriptUpdatedAt)
-          : transcript.updatedAt,
+        updatedAt: transcriptUpdatedAt ? Date.parse(transcriptUpdatedAt) : transcript.updatedAt,
         startedAt: bounds.startedAt,
         endedAt: bounds.endedAt,
         providers: [...decoded.providers],
         models: [...decoded.models],
         userTurns: decoded.turns.length,
-        modelCalls: decoded.turns.reduce(
-          (sum, turn) => sum + turn.calls.length,
-          0,
-        ),
+        modelCalls: decoded.turns.reduce((sum, turn) => sum + turn.calls.length, 0),
         tokens: decoded.tokens,
         turns: decoded.turns,
         contextEvents: decoded.contextEvents,
@@ -960,15 +940,17 @@ export class ClaudeCodeRepository {
 
   #loadIndex(directory: string, idPrefix = "") {
     try {
-      const parsed = z.object({
-        entries: z.array(z.object({
-          sessionId: z.string(),
-          summary: z.string().optional(),
-          firstPrompt: z.string().optional(),
-        })),
-      }).parse(
-        JSON.parse(readFileSync(`${directory}/sessions-index.json`, "utf8")),
-      );
+      const parsed = z
+        .object({
+          entries: z.array(
+            z.object({
+              sessionId: z.string(),
+              summary: z.string().optional(),
+              firstPrompt: z.string().optional(),
+            }),
+          ),
+        })
+        .parse(JSON.parse(readFileSync(`${directory}/sessions-index.json`, "utf8")));
       for (const entry of parsed.entries) {
         this.#index.set(`${idPrefix}${entry.sessionId}`, entry);
       }
@@ -1001,16 +983,14 @@ export class ClaudeCodeRepository {
         });
       }
     }
-    return files.sort((a, b) =>
-      b.updatedAt - a.updatedAt || b.id.localeCompare(a.id)
-    );
+    return files.sort((a, b) => b.updatedAt - a.updatedAt || b.id.localeCompare(a.id));
   }
 
   listSessions(page: number, pageSize: number) {
     const files = this.#files();
-    const items = files.map((file) =>
-      this.#summary(file.id, file.path, file.updatedAt)
-    ).sort((a, b) => b.updatedAt - a.updatedAt || b.id.localeCompare(a.id))
+    const items = files
+      .map((file) => this.#summary(file.id, file.path, file.updatedAt))
+      .sort((a, b) => b.updatedAt - a.updatedAt || b.id.localeCompare(a.id))
       .slice((page - 1) * pageSize, page * pageSize);
     return sessionListResponseSchema.parse({
       items,
@@ -1030,53 +1010,46 @@ export class ClaudeCodeRepository {
   }
 
   listUsageCalls(startedAt?: number) {
-    return this.#files().filter((file) =>
-      startedAt === undefined || file.updatedAt >= startedAt
-    ).flatMap((file) =>
-      usageCallsFromSession(
-        this.#detail(file.id, file.path, file.updatedAt),
-      )
-    ).filter((call) => startedAt === undefined || call.startedAt >= startedAt);
+    return this.#files()
+      .filter((file) => startedAt === undefined || file.updatedAt >= startedAt)
+      .flatMap((file) => usageCallsFromSession(this.#detail(file.id, file.path, file.updatedAt)))
+      .filter((call) => startedAt === undefined || call.startedAt >= startedAt);
   }
 
   #summary(id: string, path: string, updatedAt: number): SessionSummary {
     const records = readRecords(path);
     const decoded = decodeRecords(records);
-    const customTitle = [...records].reverse().find((record) =>
-      record.customTitle
-    )?.customTitle;
-    const generatedTitle = [...records].reverse().find((record) =>
-      record.aiTitle
-    )?.aiTitle;
+    const customTitle = [...records].reverse().find((record) => record.customTitle)?.customTitle;
+    const generatedTitle = [...records].reverse().find((record) => record.aiTitle)?.aiTitle;
     const firstPrompt = records.find((record) => startsTurn(record, false));
-    const promptTitle = userText(firstPrompt ?? { type: "" })?.replace(
-      /\s+/g,
-      " ",
-    )
-      .trim().slice(0, 100);
-    const transcriptUpdatedAt = [...records].reverse().find((record) =>
-      record.timestamp && Number.isFinite(Date.parse(record.timestamp))
-    )?.timestamp;
-    const title = customTitle ?? this.#index.get(id)?.summary ??
-      generatedTitle ?? this.#index.get(id)?.firstPrompt ??
-      promptTitle ?? `Claude Code session ${id.slice(0, 8)}`;
+    const promptTitle = userText(firstPrompt ?? { type: "" })
+      ?.replace(/\s+/g, " ")
+      .trim()
+      .slice(0, 100);
+    const transcriptUpdatedAt = [...records]
+      .reverse()
+      .find(
+        (record) => record.timestamp && Number.isFinite(Date.parse(record.timestamp)),
+      )?.timestamp;
+    const title =
+      customTitle ??
+      this.#index.get(id)?.summary ??
+      generatedTitle ??
+      this.#index.get(id)?.firstPrompt ??
+      promptTitle ??
+      `Claude Code session ${id.slice(0, 8)}`;
     const bounds = sessionBounds(decoded.turns);
     return {
       id,
       harness: "claude-code",
       title,
-      updatedAt: transcriptUpdatedAt
-        ? Date.parse(transcriptUpdatedAt)
-        : updatedAt,
+      updatedAt: transcriptUpdatedAt ? Date.parse(transcriptUpdatedAt) : updatedAt,
       startedAt: bounds.startedAt,
       endedAt: bounds.endedAt,
       providers: [...decoded.providers],
       models: [...decoded.models],
       userTurns: decoded.turns.length,
-      modelCalls: decoded.turns.reduce(
-        (sum, turn) => sum + turn.calls.length,
-        0,
-      ),
+      modelCalls: decoded.turns.reduce((sum, turn) => sum + turn.calls.length, 0),
       tokens: decoded.tokens,
     };
   }
@@ -1094,10 +1067,13 @@ export class ClaudeCodeRepository {
     const turns = decoded.turns.map((turn) => ({
       ...turn,
       calls: turn.calls.map((call) => {
-        const contextEventsBefore = decoded.contextEvents.filter((event) =>
-          event.affectedCall?.turn === turn.number &&
-          event.affectedCall.call === call.callWithinTurn
-        ).map(({ affectedCall: _affectedCall, ...event }) => event);
+        const contextEventsBefore = decoded.contextEvents
+          .filter(
+            (event) =>
+              event.affectedCall?.turn === turn.number &&
+              event.affectedCall.call === call.callWithinTurn,
+          )
+          .map(({ affectedCall: _affectedCall, ...event }) => event);
         const hydrated = {
           ...call,
           activity: {
@@ -1105,37 +1081,32 @@ export class ClaudeCodeRepository {
             tools: call.activity.tools.map(publicClaudeTool),
           },
         };
-        return contextEventsBefore.length === 0
-          ? hydrated
-          : { ...hydrated, contextEventsBefore };
+        return contextEventsBefore.length === 0 ? hydrated : { ...hydrated, contextEventsBefore };
       }),
     }));
-    const contextEvents = decoded.contextEvents.filter((event) =>
-      event.affectedCall === undefined
-    );
+    const contextEvents = decoded.contextEvents.filter((event) => event.affectedCall === undefined);
     const subagentDirectory = `${path.slice(0, -6)}/subagents`;
     let subagents: SessionDetail[] = [];
     try {
       subagents = [...readdirSync(subagentDirectory, { withFileTypes: true })]
-        .filter((entry) =>
-          entry.isFile() && entry.name.startsWith("agent-") &&
-          entry.name.endsWith(".jsonl")
+        .filter(
+          (entry) =>
+            entry.isFile() && entry.name.startsWith("agent-") && entry.name.endsWith(".jsonl"),
         )
         .map((entry) => {
           const childPath = `${subagentDirectory}/${entry.name}`;
           const childID = entry.name.slice(6, -6);
           let childTitle = `Subagent ${childID}`;
           try {
-            const meta = z.object({ description: z.string().optional() }).parse(
-              JSON.parse(
-                readFileSync(
-                  `${subagentDirectory}/agent-${childID}.meta.json`,
-                  "utf8",
-                ),
-              ),
-            );
+            const meta = z
+              .object({ description: z.string().optional() })
+              .parse(
+                JSON.parse(readFileSync(`${subagentDirectory}/agent-${childID}.meta.json`, "utf8")),
+              );
             childTitle = meta.description ?? childTitle;
-          } catch { /* optional metadata */ }
+          } catch {
+            /* optional metadata */
+          }
           return this.#detail(
             childID,
             childPath,
@@ -1145,10 +1116,7 @@ export class ClaudeCodeRepository {
           );
         });
     } catch (error) {
-      if (
-        !(error instanceof Error) || !("code" in error) ||
-        error.code !== "ENOENT"
-      ) throw error;
+      if (!(error instanceof Error) || !("code" in error) || error.code !== "ENOENT") throw error;
     }
     const detail = {
       ...summary,

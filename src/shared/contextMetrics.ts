@@ -13,9 +13,7 @@ export function hasInputContext(
   return contextSize(tokens) > 0;
 }
 
-export function contextRange<T extends Pick<ModelCall, "startedAt" | "tokens">>(
-  calls: T[],
-) {
+export function contextRange<T extends Pick<ModelCall, "startedAt" | "tokens">>(calls: T[]) {
   let first: T | undefined;
   let latest: T | undefined;
   let peak: T | undefined;
