@@ -109,8 +109,7 @@
   cursor: help;
 }
 
-.composition-context-heading:focus-visible,
-.composition-context-rate-interactive:focus-visible {
+.composition-context-heading:focus-visible {
   outline: 2px solid #315b5f;
   outline-offset: 2px;
   border-radius: 3px;
@@ -190,92 +189,17 @@
   white-space: nowrap;
 }
 
-.composition-context-rate-interactive {
-  cursor: help;
-}
-
-.composition-context-heading-tooltip,
-.composition-context-tooltip {
+.composition-context-heading-tooltip {
   position: fixed;
   z-index: 1000;
-  box-sizing: border-box;
+  width: 260px;
   max-width: calc(100vw - 16px);
+  padding: 10px 12px;
   pointer-events: none;
   white-space: normal;
   text-align: left;
-  font-weight: normal;
-}
-
-.composition-context-heading-tooltip {
-  display: grid;
-  width: 260px;
-  gap: 6px;
-  padding: 10px 12px;
-}
-
-.composition-context-heading-tooltip p {
-  margin: 0;
-  color: var(--tooltip-muted);
-  font-size: var(--tooltip-type-body);
-  line-height: 1.45;
   letter-spacing: normal;
   text-transform: none;
-}
-
-.composition-context-tooltip {
-  display: grid;
-  width: 248px;
-  gap: 8px;
-  padding: 10px 12px;
-}
-
-.composition-context-tooltip-title {
-  color: var(--tooltip-text);
-  font-size: var(--tooltip-type-value);
-  font-weight: 650;
-  letter-spacing: normal;
-  text-transform: none;
-}
-
-.composition-context-tooltip-section {
-  display: grid;
-  gap: 4px;
-  padding-top: 7px;
-  border-top: 1px solid var(--tooltip-rule);
-}
-
-.composition-context-tooltip-subhead {
-  margin-bottom: 1px;
-  color: var(--tooltip-muted);
-  font-size: var(--dashboard-type-micro);
-  font-weight: 600;
-  letter-spacing: .06em;
-  text-transform: uppercase;
-}
-
-.composition-context-tooltip-row {
-  display: flex;
-  align-items: baseline;
-  justify-content: space-between;
-  gap: 12px;
-  color: var(--tooltip-muted);
-  font-size: var(--tooltip-type-body);
-}
-
-.composition-context-tooltip-row strong {
-  color: var(--tooltip-text);
-  font-size: var(--tooltip-type-value);
-  font-weight: 650;
-  font-variant-numeric: tabular-nums;
-  white-space: nowrap;
-}
-
-.composition-context-tooltip-footer {
-  padding-top: 7px;
-  border-top: 1px solid var(--tooltip-rule);
-  color: var(--tooltip-muted);
-  font-size: var(--tooltip-type-body);
-  font-variant-numeric: tabular-nums;
 }
 
 .composition-other-row .composition-model-name strong {
