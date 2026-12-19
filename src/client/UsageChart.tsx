@@ -7,13 +7,7 @@ import { SpendInputChart } from "./analytics/SpendInputChart.tsx";
 import { SpendInputOverviewChart } from "./analytics/SpendInputOverviewChart.tsx";
 import { SubagentChart } from "./analytics/SubagentChart.tsx";
 
-type View =
-  | "spend"
-  | "input"
-  | "spend-input"
-  | "session-input"
-  | "initial-input"
-  | "subagents";
+type View = "spend" | "input" | "spend-input" | "session-input" | "initial-input" | "subagents";
 type Range = 7 | 30 | 90 | "all";
 
 const views: Array<{ value: View; label: string }> = [
@@ -25,7 +19,11 @@ const views: Array<{ value: View; label: string }> = [
   { value: "subagents", label: "Subagents" },
 ];
 
-export function UsageChart({ harness, onDataChange, onRangeChange }: {
+export function UsageChart({
+  harness,
+  onDataChange,
+  onRangeChange,
+}: {
   harness: string;
   onDataChange?: (usage?: UsageResponse) => void;
   onRangeChange?: (range: Range) => void;
@@ -40,20 +38,18 @@ export function UsageChart({ harness, onDataChange, onRangeChange }: {
     setUsage(undefined);
     onDataChange?.(undefined);
     setError(undefined);
-    getUsage(range, harness).then((result) => {
-      if (active) {
-        setUsage(result);
-        onDataChange?.(result);
-      }
-    }).catch(
-      (reason) => {
+    getUsage(range, harness)
+      .then((result) => {
         if (active) {
-          setError(
-            reason instanceof Error ? reason.message : "Unable to load usage",
-          );
+          setUsage(result);
+          onDataChange?.(result);
         }
-      },
-    );
+      })
+      .catch((reason) => {
+        if (active) {
+          setError(reason instanceof Error ? reason.message : "Unable to load usage");
+        }
+      });
     return () => {
       active = false;
     };
@@ -104,14 +100,9 @@ export function UsageChart({ harness, onDataChange, onRangeChange }: {
         </div>
       )}
       {usage && (view === "spend" || view === "input") && (
-        <SpendInputChart
-          usage={usage}
-          metric={view === "spend" ? "cost" : "input"}
-        />
+        <SpendInputChart usage={usage} metric={view === "spend" ? "cost" : "input"} />
       )}
-      {usage && view === "spend-input" && (
-        <SpendInputOverviewChart usage={usage} range={range} />
-      )}
+      {usage && view === "spend-input" && <SpendInputOverviewChart usage={usage} range={range} />}
       {usage && view === "session-input" && <SessionInputChart usage={usage} />}
       {usage && view === "initial-input" && <InitialInputChart usage={usage} />}
       {usage && view === "subagents" && <SubagentChart usage={usage} />}

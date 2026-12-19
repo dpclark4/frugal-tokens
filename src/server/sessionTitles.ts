@@ -15,18 +15,21 @@ export function importedTitleNeedsGeneration(
   importedTitle: string,
   firstUserText: string | undefined,
 ) {
-  const promptTitle = firstUserText === undefined
-    ? undefined
-    : normalizedPromptTitle(firstUserText);
-  return importedTitle === promptTitle ||
-    genericTitlePrefixes.some((prefix) => importedTitle.startsWith(prefix));
+  const promptTitle =
+    firstUserText === undefined ? undefined : normalizedPromptTitle(firstUserText);
+  return (
+    importedTitle === promptTitle ||
+    genericTitlePrefixes.some((prefix) => importedTitle.startsWith(prefix))
+  );
 }
 
 export function firstImportedUserText(value: LinearConversationImport) {
   for (const turn of value.session.turns) {
-    const input = turn.inputs?.find((candidate) =>
-      candidate.kind === "text" && candidate.preview !== undefined &&
-      candidate.preview.trim() !== ""
+    const input = turn.inputs?.find(
+      (candidate) =>
+        candidate.kind === "text" &&
+        candidate.preview !== undefined &&
+        candidate.preview.trim() !== "",
     );
     if (input?.preview !== undefined) return input.preview;
   }

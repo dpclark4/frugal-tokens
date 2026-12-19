@@ -1,25 +1,9 @@
-import {
-  type PointerEvent as ReactPointerEvent,
-  useEffect,
-  useRef,
-  useState,
-} from "react";
+import { type PointerEvent as ReactPointerEvent, useEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import { ChevronLeft, ChevronRight, Maximize2, X } from "lucide-react";
 import { useNavigate } from "@tanstack/react-router";
-import {
-  Bar,
-  BarChart,
-  ResponsiveContainer,
-  Tooltip,
-  XAxis,
-  YAxis,
-} from "recharts";
-import type {
-  WorkRhythmData,
-  WorkRhythmDay,
-  WorkRhythmSession,
-} from "./workRhythmTypes.ts";
+import { Bar, BarChart, ResponsiveContainer, Tooltip, XAxis, YAxis } from "recharts";
+import type { WorkRhythmData, WorkRhythmDay, WorkRhythmSession } from "./workRhythmTypes.ts";
 import { displayModelName } from "../../shared/modelNames.ts";
 import { harnessIcon } from "../harness.ts";
 import {
@@ -95,7 +79,10 @@ function hourRange(hour: number) {
 type WeekdayRow = WorkRhythmData["weekdayActivity"][number];
 type HourlyRow = WorkRhythmData["hourlyActivity"][number];
 
-function WeekdayTooltip({ active, payload }: {
+function WeekdayTooltip({
+  active,
+  payload,
+}: {
   active?: boolean;
   payload?: Array<{ payload?: WeekdayRow }>;
 }) {
@@ -104,10 +91,11 @@ function WeekdayTooltip({ active, payload }: {
   return (
     <div className="tooltip-surface rhythm-tooltip">
       <strong>{row.label}</strong>
-      <span>{formatDuration(row.averageMinutes)} average per {row.label}</span>
       <span>
-        {formatDuration(row.totalMinutes)} total across {row.occurrences}{" "}
-        {row.label}s
+        {formatDuration(row.averageMinutes)} average per {row.label}
+      </span>
+      <span>
+        {formatDuration(row.totalMinutes)} total across {row.occurrences} {row.label}s
       </span>
       <span>
         {row.activeOccurrences} of {row.occurrences} {row.label}s active
@@ -116,7 +104,10 @@ function WeekdayTooltip({ active, payload }: {
   );
 }
 
-function HourlyTooltip({ active, payload }: {
+function HourlyTooltip({
+  active,
+  payload,
+}: {
   active?: boolean;
   payload?: Array<{ payload?: HourlyRow }>;
 }) {
@@ -133,9 +124,9 @@ function HourlyTooltip({ active, payload }: {
 }
 
 function WeekdayChart({ data }: { data: WorkRhythmData["weekdayActivity"] }) {
-  const summary = data.map((row) =>
-    `${row.label} ${formatDuration(row.averageMinutes)}`
-  ).join(", ");
+  const summary = data
+    .map((row) => `${row.label} ${formatDuration(row.averageMinutes)}`)
+    .join(", ");
   return (
     <div
       className="weekday-chart"
@@ -144,11 +135,7 @@ function WeekdayChart({ data }: { data: WorkRhythmData["weekdayActivity"] }) {
       aria-label={`Average estimated active time per weekday occurrence: ${summary}.`}
     >
       <ResponsiveContainer width="100%" height="100%">
-        <BarChart
-          data={data}
-          layout="vertical"
-          margin={{ top: 2, right: 76, bottom: 2, left: 4 }}
-        >
+        <BarChart data={data} layout="vertical" margin={{ top: 2, right: 76, bottom: 2, left: 4 }}>
           <XAxis type="number" hide domain={[0, "dataMax"]} />
           <YAxis
             type="category"
@@ -195,7 +182,7 @@ function WeekdayChart({ data }: { data: WorkRhythmData["weekdayActivity"] }) {
 
 function HourlyChart({ data }: { data: WorkRhythmData["hourlyActivity"] }) {
   const peak = data.reduce(
-    (best, row) => row.estimatedMinutes > best.estimatedMinutes ? row : best,
+    (best, row) => (row.estimatedMinutes > best.estimatedMinutes ? row : best),
     data[0],
   );
   const hasActivity = peak.estimatedMinutes > 0;
@@ -204,11 +191,13 @@ function HourlyChart({ data }: { data: WorkRhythmData["hourlyActivity"] }) {
       className="hourly-chart"
       role="img"
       tabIndex={0}
-      aria-label={hasActivity
-        ? `Estimated active time by hour. Peak is ${hourRange(peak.hour)} at ${
-          formatDuration(peak.estimatedMinutes)
-        }.`
-        : "No estimated activity by hour."}
+      aria-label={
+        hasActivity
+          ? `Estimated active time by hour. Peak is ${hourRange(peak.hour)} at ${formatDuration(
+              peak.estimatedMinutes,
+            )}.`
+          : "No estimated activity by hour."
+      }
     >
       <ResponsiveContainer width="100%" height="100%">
         <BarChart
@@ -261,10 +250,8 @@ function monthIndex(date: Date) {
 }
 
 function calendarCells(month: Date) {
-  const leading =
-    (new Date(month.getFullYear(), month.getMonth(), 1).getDay() + 6) % 7;
-  const count = new Date(month.getFullYear(), month.getMonth() + 1, 0)
-    .getDate();
+  const leading = (new Date(month.getFullYear(), month.getMonth(), 1).getDay() + 6) % 7;
+  const count = new Date(month.getFullYear(), month.getMonth() + 1, 0).getDate();
   return [
     ...Array.from({ length: leading }, () => undefined),
     ...Array.from(
@@ -274,7 +261,11 @@ function calendarCells(month: Date) {
   ];
 }
 
-function CompactCalendar({ data, selectedDate, onSelect }: {
+function CompactCalendar({
+  data,
+  selectedDate,
+  onSelect,
+}: {
   data: WorkRhythmData;
   selectedDate: string;
   onSelect: (date: string) => void;
@@ -302,13 +293,8 @@ function CompactCalendar({ data, selectedDate, onSelect }: {
           type="button"
           disabled={visibleIndex <= firstMonth}
           onClick={() =>
-            setVisibleMonth(
-              new Date(
-                visibleMonth.getFullYear(),
-                visibleMonth.getMonth() - 1,
-                1,
-              ),
-            )}
+            setVisibleMonth(new Date(visibleMonth.getFullYear(), visibleMonth.getMonth() - 1, 1))
+          }
           aria-label="Previous month"
         >
           <ChevronLeft size={14} aria-hidden="true" />
@@ -318,13 +304,8 @@ function CompactCalendar({ data, selectedDate, onSelect }: {
           type="button"
           disabled={visibleIndex >= lastMonth}
           onClick={() =>
-            setVisibleMonth(
-              new Date(
-                visibleMonth.getFullYear(),
-                visibleMonth.getMonth() + 1,
-                1,
-              ),
-            )}
+            setVisibleMonth(new Date(visibleMonth.getFullYear(), visibleMonth.getMonth() + 1, 1))
+          }
           aria-label="Next month"
         >
           <ChevronRight size={14} aria-hidden="true" />
@@ -342,9 +323,9 @@ function CompactCalendar({ data, selectedDate, onSelect }: {
           const day = data.days[key];
           const disabled = key < data.range.start || key > data.range.end;
           const activity = day?.estimatedActiveMinutes ?? 0;
-          const label = `${readableDate.format(date)}, ${
-            formatDuration(activity)
-          } estimated active${disabled ? ", outside report range" : ""}`;
+          const label = `${readableDate.format(date)}, ${formatDuration(
+            activity,
+          )} estimated active${disabled ? ", outside report range" : ""}`;
           return (
             <button
               key={key}
@@ -378,9 +359,9 @@ const harnessNames = {
 function sessionName(session: WorkRhythmSession) {
   const title = session.title?.trim();
   if (title) return title;
-  return `${harnessNames[session.harness]} session · ${
-    timeOnly.format(new Date(session.startTime))
-  }`;
+  return `${harnessNames[session.harness]} session · ${timeOnly.format(
+    new Date(session.startTime),
+  )}`;
 }
 
 function sessionDateSpan(session: WorkRhythmSession) {
@@ -392,39 +373,33 @@ function sessionDateSpan(session: WorkRhythmSession) {
     startDate.getFullYear() === endDate.getFullYear() &&
     startDate.getMonth() === endDate.getMonth()
   ) {
-    return `${
-      shortMonth.format(startDate)
-    } ${startDate.getDate()}–${endDate.getDate()}`;
+    return `${shortMonth.format(startDate)} ${startDate.getDate()}–${endDate.getDate()}`;
   }
-  return `${shortMonth.format(startDate)} ${startDate.getDate()}–${
-    shortMonth.format(endDate)
-  } ${endDate.getDate()}`;
+  return `${shortMonth.format(startDate)} ${startDate.getDate()}–${shortMonth.format(
+    endDate,
+  )} ${endDate.getDate()}`;
 }
 
-function sessionDateExplanation(
-  session: WorkRhythmSession,
-  selectedDate: string,
-) {
+function sessionDateExplanation(session: WorkRhythmSession, selectedDate: string) {
   const { start, end } = session.activeDateRange;
   if (selectedDate === start) {
-    return `This session continued into ${
-      fullMonthDay.format(parseDate(end))
-    }.`;
+    return `This session continued into ${fullMonthDay.format(parseDate(end))}.`;
   }
   if (selectedDate === end) {
     return `This session began on ${fullMonthDay.format(parseDate(start))}.`;
   }
-  return `This session ran from ${
-    fullMonthDay.format(parseDate(start))
-  } through ${fullMonthDay.format(parseDate(end))}.`;
+  return `This session ran from ${fullMonthDay.format(
+    parseDate(start),
+  )} through ${fullMonthDay.format(parseDate(end))}.`;
 }
 
 function DayDetail({ day }: { day: WorkRhythmDay }) {
   const navigate = useNavigate();
-  const sessionsBySpend = day.sessions.toSorted((a, b) =>
-    b.spend - a.spend ||
-    b.estimatedActiveMinutes - a.estimatedActiveMinutes ||
-    a.id.localeCompare(b.id)
+  const sessionsBySpend = day.sessions.toSorted(
+    (a, b) =>
+      b.spend - a.spend ||
+      b.estimatedActiveMinutes - a.estimatedActiveMinutes ||
+      a.id.localeCompare(b.id),
   );
 
   function openSession(session: WorkRhythmSession) {
@@ -457,9 +432,11 @@ function DayDetail({ day }: { day: WorkRhythmDay }) {
           <strong>{integer.format(day.rootSessions)}</strong>
         </div>
         <div
-          title={day.hasUnpricedSpend
-            ? "Known spend excludes usage without available pricing."
-            : undefined}
+          title={
+            day.hasUnpricedSpend
+              ? "Known spend excludes usage without available pricing."
+              : undefined
+          }
         >
           <span>{day.hasUnpricedSpend ? "Known spend" : "Spend"}</span>
           <strong>{currency.format(day.spend)}</strong>
@@ -469,65 +446,62 @@ function DayDetail({ day }: { day: WorkRhythmDay }) {
           <strong>{compact.format(day.processedInputTokens)}</strong>
         </div>
       </div>
-      <section
-        className="expensive-sessions"
-        aria-labelledby="day-sessions-title"
-      >
+      <section className="expensive-sessions" aria-labelledby="day-sessions-title">
         <div className="expensive-sessions-heading">
           <h4 id="day-sessions-title">Highest spend this day</h4>
           <span>{integer.format(day.sessions.length)} sessions</span>
         </div>
-        {sessionsBySpend.length
-          ? (
-            <ol className="day-spend-sessions">
-              {sessionsBySpend.map((session) => {
-                const span = sessionDateSpan(session);
-                return (
-                  <li key={`${session.harness}:${session.id}`}>
-                    <button
-                      type="button"
-                      onClick={() => openSession(session)}
-                      aria-label={`Open ${sessionName(session)}, ${
-                        currency.format(session.spend)
-                      } on this date`}
-                    >
-                      <span className="session-row-copy">
-                        <strong>{sessionName(session)}</strong>
-                        <small className="session-meta">
-                          <span className="session-meta-main">
-                            {harnessNames[session.harness]}
-                            {session.model
-                              ? ` · ${displayModelName(session.model)}`
-                              : ""}
+        {sessionsBySpend.length ? (
+          <ol className="day-spend-sessions">
+            {sessionsBySpend.map((session) => {
+              const span = sessionDateSpan(session);
+              return (
+                <li key={`${session.harness}:${session.id}`}>
+                  <button
+                    type="button"
+                    onClick={() => openSession(session)}
+                    aria-label={`Open ${sessionName(session)}, ${currency.format(
+                      session.spend,
+                    )} on this date`}
+                  >
+                    <span className="session-row-copy">
+                      <strong>{sessionName(session)}</strong>
+                      <small className="session-meta">
+                        <span className="session-meta-main">
+                          {harnessNames[session.harness]}
+                          {session.model ? ` · ${displayModelName(session.model)}` : ""}
+                        </span>
+                        {span && (
+                          <span
+                            className="session-date-scope"
+                            title={sessionDateExplanation(session, day.date)}
+                          >
+                            · spans {span}
                           </span>
-                          {span && (
-                            <span
-                              className="session-date-scope"
-                              title={sessionDateExplanation(session, day.date)}
-                            >
-                              · spans {span}
-                            </span>
-                          )}
-                        </small>
-                      </span>
-                      <span
-                        className="session-spend"
-                        title={session.hasUnpricedSpend
+                        )}
+                      </small>
+                    </span>
+                    <span
+                      className="session-spend"
+                      title={
+                        session.hasUnpricedSpend
                           ? "Known spend excludes usage without available pricing."
-                          : undefined}
-                      >
-                        <strong>
-                          {currency.format(session.spend)}
-                          {session.hasUnpricedSpend ? "*" : ""}
-                        </strong>
-                      </span>
-                    </button>
-                  </li>
-                );
-              })}
-            </ol>
-          )
-          : <p>No sessions on this date.</p>}
+                          : undefined
+                      }
+                    >
+                      <strong>
+                        {currency.format(session.spend)}
+                        {session.hasUnpricedSpend ? "*" : ""}
+                      </strong>
+                    </span>
+                  </button>
+                </li>
+              );
+            })}
+          </ol>
+        ) : (
+          <p>No sessions on this date.</p>
+        )}
       </section>
     </div>
   );
@@ -546,8 +520,8 @@ function RangeStructureSummary({ data }: { data: WorkRhythmData }) {
     { label: "2 sessions", value: parallelWork.activeTimeShare.twoSessions },
     {
       label: "3+ sessions",
-      value: parallelWork.activeTimeShare.threeSessions +
-        parallelWork.activeTimeShare.fourPlusSessions,
+      value:
+        parallelWork.activeTimeShare.threeSessions + parallelWork.activeTimeShare.fourPlusSessions,
     },
   ];
   const durations = [
@@ -609,11 +583,7 @@ function timelineDayBounds(day: WorkRhythmDay) {
   const date = parseDate(day.date);
   return {
     start: date.getTime(),
-    end: new Date(
-      date.getFullYear(),
-      date.getMonth(),
-      date.getDate() + 1,
-    ).getTime(),
+    end: new Date(date.getFullYear(), date.getMonth(), date.getDate() + 1).getTime(),
   };
 }
 
@@ -634,11 +604,9 @@ type TimelineDrag = TimelineSelection & {
 function timelineFitBounds(day: WorkRhythmDay) {
   const dayBounds = timelineDayBounds(day);
   const starts = day.sessions.flatMap((session) =>
-    session.intervals.map((interval) => interval.start)
+    session.intervals.map((interval) => interval.start),
   );
-  const ends = day.sessions.flatMap((session) =>
-    session.intervals.map((interval) => interval.end)
-  );
+  const ends = day.sessions.flatMap((session) => session.intervals.map((interval) => interval.end));
   if (!starts.length || !ends.length) {
     return {
       start: dayBounds.start,
@@ -649,24 +617,20 @@ function timelineFitBounds(day: WorkRhythmDay) {
   const paddedStart = Math.min(...starts) - timelineHour / 2;
   const paddedEnd = Math.max(...ends) + timelineHour / 2;
   const daySpan = dayBounds.end - dayBounds.start;
-  const span = Math.min(
-    daySpan,
-    Math.max(minimumTimelineWindow, paddedEnd - paddedStart),
-  );
+  const span = Math.min(daySpan, Math.max(minimumTimelineWindow, paddedEnd - paddedStart));
   const midpoint = (paddedStart + paddedEnd) / 2;
-  const start = Math.max(
-    dayBounds.start,
-    Math.min(dayBounds.end - span, midpoint - span / 2),
-  );
+  const start = Math.max(dayBounds.start, Math.min(dayBounds.end - span, midpoint - span / 2));
   return { start, end: start + span };
 }
 
 function timelineActivityFocus(day: WorkRhythmDay) {
-  const midpoints = day.sessions.flatMap((session) =>
-    session.intervals.map((interval) => (interval.start + interval.end) / 2)
-  ).toSorted((a, b) => a - b);
-  return midpoints[Math.floor(midpoints.length / 2)] ??
-    (timelineDayBounds(day).start + timelineDayBounds(day).end) / 2;
+  const midpoints = day.sessions
+    .flatMap((session) => session.intervals.map((interval) => (interval.start + interval.end) / 2))
+    .toSorted((a, b) => a - b);
+  return (
+    midpoints[Math.floor(midpoints.length / 2)] ??
+    (timelineDayBounds(day).start + timelineDayBounds(day).end) / 2
+  );
 }
 
 function timelineTickHours(span: number) {
@@ -679,37 +643,36 @@ function timelineSegments(
   session: WorkRhythmDay["sessions"][number],
   sessions: WorkRhythmDay["sessions"],
 ) {
-  const others = sessions.filter((candidate) => candidate !== session)
+  const others = sessions
+    .filter((candidate) => candidate !== session)
     .flatMap((candidate) => candidate.intervals);
   return session.intervals.flatMap((interval) => {
     const boundaries = [
       interval.start,
       interval.end,
-      ...others.flatMap((other) => [other.start, other.end]).filter((point) =>
-        point > interval.start && point < interval.end
-      ),
+      ...others
+        .flatMap((other) => [other.start, other.end])
+        .filter((point) => point > interval.start && point < interval.end),
     ].toSorted((a, b) => a - b);
-    const segments = boundaries.slice(0, -1).map((start, index) => {
-      const end = boundaries[index + 1];
-      return {
-        start,
-        end,
-        overlapping: others.some((other) =>
-          other.start < end && other.end > start
-        ),
-      };
-    }).reduce<TimelineSegment[]>((joined, segment) => {
-      const previous = joined.at(-1);
-      if (
-        previous?.end === segment.start &&
-        previous.overlapping === segment.overlapping
-      ) {
-        previous.end = segment.end;
-      } else {
-        joined.push({ ...segment });
-      }
-      return joined;
-    }, []);
+    const segments = boundaries
+      .slice(0, -1)
+      .map((start, index) => {
+        const end = boundaries[index + 1];
+        return {
+          start,
+          end,
+          overlapping: others.some((other) => other.start < end && other.end > start),
+        };
+      })
+      .reduce<TimelineSegment[]>((joined, segment) => {
+        const previous = joined.at(-1);
+        if (previous?.end === segment.start && previous.overlapping === segment.overlapping) {
+          previous.end = segment.end;
+        } else {
+          joined.push({ ...segment });
+        }
+        return joined;
+      }, []);
     return segments.map((segment, index) => ({
       ...segment,
       startsInterval: index === 0,
@@ -718,10 +681,7 @@ function timelineSegments(
   });
 }
 
-function DayTimelineDialog({ day, onClose }: {
-  day: WorkRhythmDay;
-  onClose: () => void;
-}) {
+function DayTimelineDialog({ day, onClose }: { day: WorkRhythmDay; onClose: () => void }) {
   const dialogRef = useRef<HTMLDialogElement>(null);
 
   useEffect(() => {
@@ -748,9 +708,7 @@ function DayTimelineDialog({ day, onClose }: {
     >
       <div className="timeline-dialog-content">
         <header className="timeline-dialog-header">
-          <h2 id="timeline-dialog-title">
-            {readableDate.format(parseDate(day.date))}
-          </h2>
+          <h2 id="timeline-dialog-title">{readableDate.format(parseDate(day.date))}</h2>
           <button
             type="button"
             className="timeline-icon-button"
@@ -766,10 +724,7 @@ function DayTimelineDialog({ day, onClose }: {
   );
 }
 
-function ActivityTimeline({ day, expanded = false }: {
-  day: WorkRhythmDay;
-  expanded?: boolean;
-}) {
+function ActivityTimeline({ day, expanded = false }: { day: WorkRhythmDay; expanded?: boolean }) {
   const navigate = useNavigate();
   const [expandedDate, setExpandedDate] = useState<string>();
   const viewportRef = useRef<HTMLDivElement>(null);
@@ -794,8 +749,8 @@ function ActivityTimeline({ day, expanded = false }: {
     return () => cancelAnimationFrame(frame);
   }, [day.date]);
 
-  const sessions = day.sessions.toSorted((a, b) =>
-    a.intervals[0].start - b.intervals[0].start || a.id.localeCompare(b.id)
+  const sessions = day.sessions.toSorted(
+    (a, b) => a.intervals[0].start - b.intervals[0].start || a.id.localeCompare(b.id),
   );
   const bounds = timelineFitBounds(day);
   const span = bounds.end - bounds.start;
@@ -808,22 +763,22 @@ function ActivityTimeline({ day, expanded = false }: {
   const viewportHours = zoom === "fit" ? fitHours : zoom;
   const tickHours = timelineTickHours(viewportHours * timelineHour);
   const position = (timestamp: number) =>
-    Math.max(0, Math.min(100, (timestamp - bounds.start) / span * 100));
+    Math.max(0, Math.min(100, ((timestamp - bounds.start) / span) * 100));
   const ticks: number[] = [];
   for (
     let tick = ceilTimelineHour(bounds.start, tickHours);
     tick <= bounds.end;
     tick += tickHours * timelineHour
-  ) ticks.push(tick);
+  )
+    ticks.push(tick);
 
   function zoomAround(nextZoom: TimelineZoom, center: number) {
     setZoom(nextZoom);
     requestAnimationFrame(() => {
       const viewport = viewportRef.current;
       if (!viewport) return;
-      viewport.scrollLeft = nextZoom === "fit"
-        ? 0
-        : center * viewport.scrollWidth - viewport.clientWidth / 2;
+      viewport.scrollLeft =
+        nextZoom === "fit" ? 0 : center * viewport.scrollWidth - viewport.clientWidth / 2;
     });
   }
 
@@ -831,24 +786,19 @@ function ActivityTimeline({ day, expanded = false }: {
     const nextZoom = zoomOptions[nextIndex];
     if (nextZoom === undefined) return;
     const viewport = viewportRef.current;
-    const center = zoom === "fit" || !viewport
-      ? position(timelineActivityFocus(day)) / 100
-      : (viewport.scrollLeft + viewport.clientWidth / 2) /
-        viewport.scrollWidth;
+    const center =
+      zoom === "fit" || !viewport
+        ? position(timelineActivityFocus(day)) / 100
+        : (viewport.scrollLeft + viewport.clientWidth / 2) / viewport.scrollWidth;
     zoomAround(nextZoom, center);
   }
 
   function pointerPosition(target: HTMLSpanElement, clientX: number) {
     const trackBounds = target.getBoundingClientRect();
-    return Math.max(
-      0,
-      Math.min(1, (clientX - trackBounds.left) / trackBounds.width),
-    );
+    return Math.max(0, Math.min(1, (clientX - trackBounds.left) / trackBounds.width));
   }
 
-  function beginTimelineSelection(
-    event: ReactPointerEvent<HTMLSpanElement>,
-  ) {
+  function beginTimelineSelection(event: ReactPointerEvent<HTMLSpanElement>) {
     if (event.pointerType !== "mouse" || event.button !== 0) return;
     const start = pointerPosition(event.currentTarget, event.clientX);
     timelineDragRef.current = {
@@ -862,18 +812,14 @@ function ActivityTimeline({ day, expanded = false }: {
     event.preventDefault();
   }
 
-  function updateTimelineSelection(
-    event: ReactPointerEvent<HTMLSpanElement>,
-  ) {
+  function updateTimelineSelection(event: ReactPointerEvent<HTMLSpanElement>) {
     const drag = timelineDragRef.current;
     if (!drag || drag.pointerId !== event.pointerId) return;
     drag.end = pointerPosition(event.currentTarget, event.clientX);
     setSelection({ start: drag.start, end: drag.end });
   }
 
-  function finishTimelineSelection(
-    event: ReactPointerEvent<HTMLSpanElement>,
-  ) {
+  function finishTimelineSelection(event: ReactPointerEvent<HTMLSpanElement>) {
     const drag = timelineDragRef.current;
     if (!drag || drag.pointerId !== event.pointerId) return;
     drag.end = pointerPosition(event.currentTarget, event.clientX);
@@ -885,11 +831,13 @@ function ActivityTimeline({ day, expanded = false }: {
     if (Math.abs(event.clientX - drag.startClientX) < 8) return;
 
     const selectedHours = Math.abs(drag.end - drag.start) * fitHours;
-    const nextZoom = zoomOptions
-      .filter((option): option is Exclude<TimelineZoom, "fit"> =>
-        option !== "fit" && option >= selectedHours
-      )
-      .at(-1) ?? "fit";
+    const nextZoom =
+      zoomOptions
+        .filter(
+          (option): option is Exclude<TimelineZoom, "fit"> =>
+            option !== "fit" && option >= selectedHours,
+        )
+        .at(-1) ?? "fit";
     zoomAround(nextZoom, (drag.start + drag.end) / 2);
   }
 
@@ -933,25 +881,22 @@ function ActivityTimeline({ day, expanded = false }: {
           <header className="timeline-toolbar">
             <div className="timeline-summary">
               <span>
-                Activity overlap{" "}
-                <strong>
-                  {percent(day.parallelWork.overlappingShare)}
-                </strong>
+                Activity overlap <strong>{percent(day.parallelWork.overlappingShare)}</strong>
               </span>
               <span>
                 Peak concurrent sessions{" "}
-                <strong>
-                  {integer.format(day.parallelWork.peakConcurrentSessions)}
-                </strong>
+                <strong>{integer.format(day.parallelWork.peakConcurrentSessions)}</strong>
               </span>
             </div>
             {day.sessions.length > 0 && (
               <div className="timeline-legend" aria-label="Timeline colors">
                 <span>
-                  <i className="overlapping" />Overlap
+                  <i className="overlapping" />
+                  Overlap
                 </span>
                 <span>
-                  <i />No overlap
+                  <i />
+                  No overlap
                 </span>
               </div>
             )}
@@ -960,20 +905,16 @@ function ActivityTimeline({ day, expanded = false }: {
                 <button
                   type="button"
                   disabled={zoomIndex === 0}
-                  onClick={() =>
-                    changeZoom(zoomIndex - 1)}
+                  onClick={() => changeZoom(zoomIndex - 1)}
                   aria-label="Zoom out"
                 >
                   −
                 </button>
-                <output aria-live="polite">
-                  {zoom === "fit" ? "Fit" : `${zoom}h`}
-                </output>
+                <output aria-live="polite">{zoom === "fit" ? "Fit" : `${zoom}h`}</output>
                 <button
                   type="button"
                   disabled={zoomIndex === zoomOptions.length - 1}
-                  onClick={() =>
-                    changeZoom(zoomIndex + 1)}
+                  onClick={() => changeZoom(zoomIndex + 1)}
                   aria-label="Zoom in"
                 >
                   +
@@ -997,147 +938,125 @@ function ActivityTimeline({ day, expanded = false }: {
             )}
           </header>
         )}
-        {day.sessions.length
-          ? (
+        {day.sessions.length ? (
+          <div className={`timeline-viewport${zoom === "fit" ? "" : " zoomed"}`} ref={viewportRef}>
             <div
-              className={`timeline-viewport${zoom === "fit" ? "" : " zoomed"}`}
-              ref={viewportRef}
+              className="timeline-canvas"
+              style={{
+                width: `${Math.max(1, fitHours / viewportHours) * 100}%`,
+              }}
             >
-              <div
-                className="timeline-canvas"
-                style={{
-                  width: `${Math.max(1, fitHours / viewportHours) * 100}%`,
-                }}
-              >
-                <div className="timeline-axis" aria-hidden="true">
-                  {ticks.map((tick) => (
-                    <span key={tick} style={{ left: `${position(tick)}%` }}>
-                      {formatHour(new Date(tick).getHours())}
-                    </span>
-                  ))}
-                </div>
-                <ol className="timeline-rows">
-                  {sessions.map((session) => {
-                    return (
-                      <li key={`${session.harness}:${session.id}`}>
-                        <button
-                          className={`timeline-harness harness-${session.harness}`}
-                          type="button"
-                          onClick={() => openSession(session)}
-                          onMouseEnter={(event) =>
-                            showSessionTooltip(event.currentTarget, session)}
-                          onMouseLeave={() => setTooltip(undefined)}
-                          onFocus={(event) =>
-                            showSessionTooltip(event.currentTarget, session)}
-                          onBlur={() => setTooltip(undefined)}
-                          aria-describedby={tooltip?.session === session
-                            ? "active-timeline-session-tooltip"
-                            : undefined}
-                          aria-label={`Open ${sessionName(session)}. ${
-                            formatDuration(session.estimatedActiveMinutes)
-                          } estimated active on this date.`}
-                        >
-                          <img
-                            src={harnessIcon(session.harness)}
-                            alt={harnessNames[session.harness]}
-                          />
-                        </button>
-                        <span
-                          className="timeline-track"
-                          aria-hidden="true"
-                          onPointerDown={beginTimelineSelection}
-                          onPointerMove={updateTimelineSelection}
-                          onPointerUp={finishTimelineSelection}
-                          onPointerCancel={cancelTimelineSelection}
-                        >
-                          {ticks.map((tick) => (
-                            <i
-                              className="timeline-gridline"
-                              key={tick}
-                              style={{ left: `${position(tick)}%` }}
-                            />
-                          ))}
-                          {timelineSegments(session, sessions).map((
-                            segment,
-                          ) => (
-                            <i
-                              className={`timeline-interval${
-                                segment.overlapping ? " overlapping" : ""
-                              }${
-                                segment.startsInterval ? " starts-interval" : ""
-                              }${segment.endsInterval ? " ends-interval" : ""}`}
-                              key={`${segment.start}:${segment.end}`}
-                              style={{
-                                left: `${position(segment.start)}%`,
-                                width: `${
-                                  Math.max(
-                                    0,
-                                    position(segment.end) -
-                                      position(segment.start),
-                                  )
-                                }%`,
-                              }}
-                            />
-                          ))}
-                          {selection && (
-                            <i
-                              className="timeline-selection"
-                              style={{
-                                left: `${
-                                  Math.min(selection.start, selection.end) * 100
-                                }%`,
-                                width: `${
-                                  Math.abs(selection.end - selection.start) *
-                                  100
-                                }%`,
-                              }}
-                            />
-                          )}
-                        </span>
-                      </li>
-                    );
-                  })}
-                </ol>
+              <div className="timeline-axis" aria-hidden="true">
+                {ticks.map((tick) => (
+                  <span key={tick} style={{ left: `${position(tick)}%` }}>
+                    {formatHour(new Date(tick).getHours())}
+                  </span>
+                ))}
               </div>
+              <ol className="timeline-rows">
+                {sessions.map((session) => {
+                  return (
+                    <li key={`${session.harness}:${session.id}`}>
+                      <button
+                        className={`timeline-harness harness-${session.harness}`}
+                        type="button"
+                        onClick={() => openSession(session)}
+                        onMouseEnter={(event) => showSessionTooltip(event.currentTarget, session)}
+                        onMouseLeave={() => setTooltip(undefined)}
+                        onFocus={(event) => showSessionTooltip(event.currentTarget, session)}
+                        onBlur={() => setTooltip(undefined)}
+                        aria-describedby={
+                          tooltip?.session === session
+                            ? "active-timeline-session-tooltip"
+                            : undefined
+                        }
+                        aria-label={`Open ${sessionName(session)}. ${formatDuration(
+                          session.estimatedActiveMinutes,
+                        )} estimated active on this date.`}
+                      >
+                        <img
+                          src={harnessIcon(session.harness)}
+                          alt={harnessNames[session.harness]}
+                        />
+                      </button>
+                      <span
+                        className="timeline-track"
+                        aria-hidden="true"
+                        onPointerDown={beginTimelineSelection}
+                        onPointerMove={updateTimelineSelection}
+                        onPointerUp={finishTimelineSelection}
+                        onPointerCancel={cancelTimelineSelection}
+                      >
+                        {ticks.map((tick) => (
+                          <i
+                            className="timeline-gridline"
+                            key={tick}
+                            style={{ left: `${position(tick)}%` }}
+                          />
+                        ))}
+                        {timelineSegments(session, sessions).map((segment) => (
+                          <i
+                            className={`timeline-interval${
+                              segment.overlapping ? " overlapping" : ""
+                            }${
+                              segment.startsInterval ? " starts-interval" : ""
+                            }${segment.endsInterval ? " ends-interval" : ""}`}
+                            key={`${segment.start}:${segment.end}`}
+                            style={{
+                              left: `${position(segment.start)}%`,
+                              width: `${Math.max(
+                                0,
+                                position(segment.end) - position(segment.start),
+                              )}%`,
+                            }}
+                          />
+                        ))}
+                        {selection && (
+                          <i
+                            className="timeline-selection"
+                            style={{
+                              left: `${Math.min(selection.start, selection.end) * 100}%`,
+                              width: `${Math.abs(selection.end - selection.start) * 100}%`,
+                            }}
+                          />
+                        )}
+                      </span>
+                    </li>
+                  );
+                })}
+              </ol>
             </div>
-          )
-          : (
-            <p className="timeline-empty">
-              No estimated activity on this date.
-            </p>
-          )}
+          </div>
+        ) : (
+          <p className="timeline-empty">No estimated activity on this date.</p>
+        )}
       </section>
-      {tooltip && createPortal(
-        <div
-          className="tooltip-surface timeline-session-tooltip floating"
-          id="active-timeline-session-tooltip"
-          role="tooltip"
-          style={{ left: tooltip.left, top: tooltip.top }}
-        >
-          <strong>{sessionName(tooltip.session)}</strong>
-          <span>
-            {harnessNames[tooltip.session.harness]}
-            {tooltip.session.model
-              ? ` · ${displayModelName(tooltip.session.model)}`
-              : ""}
-          </span>
-          <span>
-            {timeOnly.format(new Date(tooltip.session.intervals[0].start))}–
-            {timeOnly.format(new Date(tooltip.session.intervals.at(-1)!.end))}
-            {" · "}
-            {formatDuration(tooltip.session.estimatedActiveMinutes)}{" "}
-            estimated active
-          </span>
-          <span>{currency.format(tooltip.session.spend)} on this date</span>
-          <em>Click to open session</em>
-        </div>,
-        viewportRef.current?.closest("dialog") ?? document.body,
-      )}
+      {tooltip &&
+        createPortal(
+          <div
+            className="tooltip-surface timeline-session-tooltip floating"
+            id="active-timeline-session-tooltip"
+            role="tooltip"
+            style={{ left: tooltip.left, top: tooltip.top }}
+          >
+            <strong>{sessionName(tooltip.session)}</strong>
+            <span>
+              {harnessNames[tooltip.session.harness]}
+              {tooltip.session.model ? ` · ${displayModelName(tooltip.session.model)}` : ""}
+            </span>
+            <span>
+              {timeOnly.format(new Date(tooltip.session.intervals[0].start))}–
+              {timeOnly.format(new Date(tooltip.session.intervals.at(-1)!.end))}
+              {" · "}
+              {formatDuration(tooltip.session.estimatedActiveMinutes)} estimated active
+            </span>
+            <span>{currency.format(tooltip.session.spend)} on this date</span>
+            <em>Click to open session</em>
+          </div>,
+          viewportRef.current?.closest("dialog") ?? document.body,
+        )}
       {!expanded && expandedDate === day.date && day.sessions.length > 0 && (
-        <DayTimelineDialog
-          day={day}
-          onClose={() => setExpandedDate(undefined)}
-        />
+        <DayTimelineDialog day={day} onClose={() => setExpandedDate(undefined)} />
       )}
     </>
   );
@@ -1185,10 +1104,7 @@ export function WorkRhythm({
           </strong>
         </header>
         <div className="rhythm-charts">
-          <section
-            className="rhythm-chart-section"
-            aria-labelledby="weekday-chart-title"
-          >
+          <section className="rhythm-chart-section" aria-labelledby="weekday-chart-title">
             <div className="rhythm-subheading">
               <h3 id="weekday-chart-title">Average by day</h3>
             </div>
@@ -1202,7 +1118,8 @@ export function WorkRhythm({
               <h3 id="hourly-chart-title">By hour</h3>
               {data.peakHour !== undefined && (
                 <span className="hourly-peak">
-                  <i aria-hidden="true" />Peak: {hourRange(data.peakHour)}
+                  <i aria-hidden="true" />
+                  Peak: {hourRange(data.peakHour)}
                 </span>
               )}
             </div>
@@ -1214,16 +1131,10 @@ export function WorkRhythm({
       <section className="day-explorer" aria-labelledby="day-explorer-title">
         <header className="day-explorer-header">
           <h3 id="day-explorer-title">Day explorer</h3>
-          <time dateTime={selectedDate}>
-            {readableDate.format(parseDate(selectedDate))}
-          </time>
+          <time dateTime={selectedDate}>{readableDate.format(parseDate(selectedDate))}</time>
         </header>
         <div className="day-explorer-body">
-          <CompactCalendar
-            data={data}
-            selectedDate={selectedDate}
-            onSelect={onSelect}
-          />
+          <CompactCalendar data={data} selectedDate={selectedDate} onSelect={onSelect} />
           <DayDetail day={selectedDay} />
         </div>
       </section>

@@ -29,10 +29,7 @@ export type UsageCall = {
   followsCompaction?: boolean;
 };
 
-export function usageCallsFromSession(
-  session: SessionDetail,
-  root = session,
-): UsageCall[] {
+export function usageCallsFromSession(session: SessionDetail, root = session): UsageCall[] {
   return [
     ...session.turns.flatMap((turn) =>
       turn.calls.map((call) => {
@@ -53,8 +50,8 @@ export function usageCallsFromSession(
           tokens: call.tokens,
           reportedCost: call.reportedCost,
           computedCost: call.computedCost,
-          followsCompaction: (call.contextEventsBefore ?? []).some((event) =>
-            event.type === "compaction"
+          followsCompaction: (call.contextEventsBefore ?? []).some(
+            (event) => event.type === "compaction",
           ),
         };
         const reasoningSetting = call.reasoningSetting ?? turn.reasoningSetting;
@@ -62,10 +59,8 @@ export function usageCallsFromSession(
           usage.reasoningSetting = reasoningSetting;
         }
         return usage;
-      })
+      }),
     ),
-    ...session.subagents.flatMap((subagent) =>
-      usageCallsFromSession(subagent, root)
-    ),
+    ...session.subagents.flatMap((subagent) => usageCallsFromSession(subagent, root)),
   ];
 }

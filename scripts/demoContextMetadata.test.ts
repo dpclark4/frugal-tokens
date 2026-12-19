@@ -8,22 +8,24 @@ test("demo context metadata preserves compaction attribution without private con
   try {
     db.exec("CREATE TABLE events (native_metadata_json TEXT)");
     const insert = db.prepare("INSERT INTO events VALUES (?)");
-    insert.run(JSON.stringify({
-      type: "compaction",
-      sourceOrder: 42,
-      affectedCall: { turn: 8, call: 1, private: "secret" },
-      compaction: { summary: "private summary", files: ["/private/path"] },
-      occurredAt: 123,
-    }));
-    insert.run(JSON.stringify({ type: "private-event", sourceOrder: 7 }));
-    insert.run(JSON.stringify({
-      type: "compaction",
-      sourceOrder: "private",
-      affectedCall: { turn: "private", call: 1 },
-    }));
-    db.exec(
-      `UPDATE events SET native_metadata_json = ${demoContextMetadataSql}`,
+    insert.run(
+      JSON.stringify({
+        type: "compaction",
+        sourceOrder: 42,
+        affectedCall: { turn: 8, call: 1, private: "secret" },
+        compaction: { summary: "private summary", files: ["/private/path"] },
+        occurredAt: 123,
+      }),
     );
+    insert.run(JSON.stringify({ type: "private-event", sourceOrder: 7 }));
+    insert.run(
+      JSON.stringify({
+        type: "compaction",
+        sourceOrder: "private",
+        affectedCall: { turn: "private", call: 1 },
+      }),
+    );
+    db.exec(`UPDATE events SET native_metadata_json = ${demoContextMetadataSql}`);
     const rows = db.prepare("SELECT native_metadata_json FROM events").all();
     deepStrictEqual(
       rows.map((row) => JSON.parse(String(row.native_metadata_json))),
@@ -39,9 +41,10 @@ test("demo context metadata preserves compaction attribution without private con
     );
     // The demo audit uses the same allowlist as an idempotent validation.
     strictEqual(
-      db.prepare(`SELECT COUNT(*) AS count FROM events
-      WHERE native_metadata_json IS NOT ${demoContextMetadataSql}`).get()
-        ?.count,
+      db
+        .prepare(`SELECT COUNT(*) AS count FROM events
+      WHERE native_metadata_json IS NOT ${demoContextMetadataSql}`)
+        .get()?.count,
       0,
     );
   } finally {

@@ -15,18 +15,10 @@ export const DEFAULT_MODEL = "gpt-5.6-luna";
 
 function stringField(record: JsonObject, key: string): string | undefined {
   const value = record[key];
-  return value === undefined
-    ? undefined
-    : typeof value === "string"
-    ? value
-    : undefined;
+  return value === undefined ? undefined : typeof value === "string" ? value : undefined;
 }
 
-function requiredString(
-  record: JsonObject,
-  key: string,
-  source: string,
-): string {
+function requiredString(record: JsonObject, key: string, source: string): string {
   const value = stringField(record, key);
   if (!value || value.trim().length === 0) {
     throw new Error(`${source}: ${key} must be a non-empty string`);
@@ -34,11 +26,7 @@ function requiredString(
   return value;
 }
 
-function nonNegativeInteger(
-  value: unknown,
-  fieldName: string,
-  source: string,
-): number {
+function nonNegativeInteger(value: unknown, fieldName: string, source: string): number {
   if (
     typeof value !== "number" ||
     !Number.isInteger(value) ||
@@ -51,52 +39,32 @@ function nonNegativeInteger(
 }
 
 function parseMode(value: unknown, source: string): ScenarioMode {
-  if (
-    value === undefined || value === "full-replay" || value === "full_replay"
-  ) {
+  if (value === undefined || value === "full-replay" || value === "full_replay") {
     return "full-replay";
   }
   if (value === "previous-response-id" || value === "previous_response_id") {
     return "previous-response-id";
   }
-  throw new Error(
-    `${source}: mode must be full-replay or previous-response-id`,
-  );
+  throw new Error(`${source}: mode must be full-replay or previous-response-id`);
 }
 
-function parseReasoning(
-  value: unknown,
-  source: string,
-): ReasoningConfig | undefined {
+function parseReasoning(value: unknown, source: string): ReasoningConfig | undefined {
   if (value === undefined) return undefined;
   if (!isJsonObject(value)) {
     throw new Error(`${source}: reasoning must be an object`);
   }
 
-  const effortValues: ReasoningEffort[] = [
-    "none",
-    "minimal",
-    "low",
-    "medium",
-    "high",
-    "xhigh",
-  ];
+  const effortValues: ReasoningEffort[] = ["none", "minimal", "low", "medium", "high", "xhigh"];
   const effort = value.effort;
-  if (
-    effort !== undefined && !effortValues.includes(effort as ReasoningEffort)
-  ) {
+  if (effort !== undefined && !effortValues.includes(effort as ReasoningEffort)) {
     throw new Error(`${source}: reasoning.effort is not supported`);
   }
   if (value.mode !== undefined && value.mode !== "pro") {
     throw new Error(`${source}: reasoning.mode must be pro when provided`);
   }
   const summaries = ["auto", "concise", "detailed"];
-  if (
-    value.summary !== undefined && !summaries.includes(String(value.summary))
-  ) {
-    throw new Error(
-      `${source}: reasoning.summary must be auto, concise, or detailed`,
-    );
+  if (value.summary !== undefined && !summaries.includes(String(value.summary))) {
+    throw new Error(`${source}: reasoning.summary must be auto, concise, or detailed`);
   }
   return {
     ...(effort === undefined ? {} : { effort: effort as ReasoningEffort }),
@@ -107,21 +75,13 @@ function parseReasoning(
   };
 }
 
-function parseInput(
-  value: unknown,
-  fieldName: string,
-  source: string,
-): ScenarioInput {
+function parseInput(value: unknown, fieldName: string, source: string): ScenarioInput {
   if (typeof value === "string") return value;
   if (Array.isArray(value) && value.every(isJsonValue)) return value;
   throw new Error(`${source}: ${fieldName} must be a string or JSON array`);
 }
 
-function parseCall(
-  value: unknown,
-  index: number,
-  source: string,
-): ScenarioCall {
+function parseCall(value: unknown, index: number, source: string): ScenarioCall {
   if (!isJsonObject(value)) {
     throw new Error(`${source}: calls[${index}] must be an object`);
   }
@@ -131,22 +91,18 @@ function parseCall(
   }
   const hasInput = value.input !== undefined;
   if (hasInput === Boolean(inputFile)) {
-    throw new Error(
-      `${source}: calls[${index}] must provide exactly one of input or input_file`,
-    );
+    throw new Error(`${source}: calls[${index}] must provide exactly one of input or input_file`);
   }
   return {
     id: stringField(value, "id") || `call-${index + 1}`,
     ...(hasInput
       ? { input: parseInput(value.input, `calls[${index}].input`, source) }
       : { inputFile }),
-    ...(value.delay_ms === undefined ? {} : {
-      delayMs: nonNegativeInteger(
-        value.delay_ms,
-        `calls[${index}].delay_ms`,
-        source,
-      ),
-    }),
+    ...(value.delay_ms === undefined
+      ? {}
+      : {
+          delayMs: nonNegativeInteger(value.delay_ms, `calls[${index}].delay_ms`, source),
+        }),
   };
 }
 
@@ -165,10 +121,7 @@ function parseTools(value: unknown, source: string): JsonValue[] | undefined {
   return value;
 }
 
-function parseToolOutputs(
-  value: unknown,
-  source: string,
-): Record<string, JsonValue> {
+function parseToolOutputs(value: unknown, source: string): Record<string, JsonValue> {
   if (value === undefined) return {};
   if (!isJsonObject(value)) {
     throw new Error(`${source}: tool_outputs must map names to JSON values`);
@@ -187,9 +140,7 @@ function parseCalls(record: JsonObject, source: string): ScenarioCall[] {
   const initial = record.initial_input;
   const followUp = record.follow_up_input;
   if (initial === undefined || followUp === undefined) {
-    throw new Error(
-      `${source}: provide calls or both initial_input and follow_up_input`,
-    );
+    throw new Error(`${source}: provide calls or both initial_input and follow_up_input`);
   }
   return [
     { id: "initial", input: parseInput(initial, "initial_input", source) },
@@ -203,9 +154,7 @@ export function parseScenario(text: string, source = "scenario"): Scenario {
     parsed = JSON.parse(text);
   } catch (error) {
     throw new Error(
-      `${source}: invalid JSON (${
-        error instanceof Error ? error.message : String(error)
-      })`,
+      `${source}: invalid JSON (${error instanceof Error ? error.message : String(error)})`,
     );
   }
   if (!isJsonObject(parsed)) {
@@ -217,12 +166,12 @@ export function parseScenario(text: string, source = "scenario"): Scenario {
   if (calls.length < 2) {
     throw new Error(`${source}: at least two calls are required`);
   }
-  const delayMs = parsed.delay_ms === undefined
-    ? 0
-    : nonNegativeInteger(parsed.delay_ms, "delay_ms", source);
-  const maxToolRounds = parsed.max_tool_rounds === undefined
-    ? 4
-    : nonNegativeInteger(parsed.max_tool_rounds, "max_tool_rounds", source);
+  const delayMs =
+    parsed.delay_ms === undefined ? 0 : nonNegativeInteger(parsed.delay_ms, "delay_ms", source);
+  const maxToolRounds =
+    parsed.max_tool_rounds === undefined
+      ? 4
+      : nonNegativeInteger(parsed.max_tool_rounds, "max_tool_rounds", source);
   if (maxToolRounds > 16) {
     throw new Error(`${source}: max_tool_rounds must be at most 16`);
   }
@@ -235,14 +184,10 @@ export function parseScenario(text: string, source = "scenario"): Scenario {
   if (parsed.prompt_cache_key !== undefined && promptCacheKey === undefined) {
     throw new Error(`${source}: prompt_cache_key must be a string`);
   }
-  const model = parsed.model === undefined
-    ? DEFAULT_MODEL
-    : requiredString(parsed, "model", source);
-  const id = stringField(parsed, "id") || stringField(parsed, "scenario_id") ||
-    model;
-  const store = parsed.store === undefined
-    ? mode === "previous-response-id"
-    : parsed.store;
+  const model =
+    parsed.model === undefined ? DEFAULT_MODEL : requiredString(parsed, "model", source);
+  const id = stringField(parsed, "id") || stringField(parsed, "scenario_id") || model;
+  const store = parsed.store === undefined ? mode === "previous-response-id" : parsed.store;
   if (typeof store !== "boolean") {
     throw new Error(`${source}: store must be boolean`);
   }

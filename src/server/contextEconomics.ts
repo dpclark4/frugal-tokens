@@ -1,13 +1,7 @@
-import type {
-  ModelContextEconomics,
-  TokenUsage,
-} from "../shared/sessionSchemas.ts";
+import type { ModelContextEconomics, TokenUsage } from "../shared/sessionSchemas.ts";
 import { canonicalModelId } from "../shared/modelNames.ts";
 import { contextSize } from "../shared/contextMetrics.ts";
-import {
-  computeModelCallCostBreakdown,
-  modelRateCard,
-} from "../shared/modelPricing.ts";
+import { computeModelCallCostBreakdown, modelRateCard } from "../shared/modelPricing.ts";
 
 export type LineageTurnRow = {
   id: number;
@@ -121,10 +115,7 @@ export function aggregateContextEconomics(
   end: number,
   compactions: LineageCompactionRow[] = [],
 ): Map<string, ModelContextEconomics> {
-  const turnsByConversation = Map.groupBy(
-    turns,
-    (turn) => turn.conversationId,
-  );
+  const turnsByConversation = Map.groupBy(turns, (turn) => turn.conversationId);
   const callsByTurn = Map.groupBy(calls, (call) => call.turnId);
   const compactionsByConversation = Map.groupBy(
     compactions,
@@ -133,13 +124,11 @@ export function aggregateContextEconomics(
   const models = new Map<string, ModelAccumulator>();
 
   for (const [conversationId, convTurns] of turnsByConversation) {
-    const orderedTurns = convTurns.toSorted((a, b) =>
-      a.ordinal - b.ordinal || a.startedAt - b.startedAt || a.id - b.id
+    const orderedTurns = convTurns.toSorted(
+      (a, b) => a.ordinal - b.ordinal || a.startedAt - b.startedAt || a.id - b.id,
     );
     const compactionsByTarget = new Map<string, LineageCompactionRow[]>();
-    for (
-      const compaction of compactionsByConversation.get(conversationId) ?? []
-    ) {
+    for (const compaction of compactionsByConversation.get(conversationId) ?? []) {
       const targetKey = `${compaction.affectedTurn}:${compaction.affectedCall}`;
       const list = compactionsByTarget.get(targetKey) ?? [];
       list.push(compaction);
@@ -150,15 +139,16 @@ export function aggregateContextEconomics(
     const seenByModel = new Map<string, Set<string>>();
 
     for (const turn of orderedTurns) {
-      const turnCalls = (callsByTurn.get(turn.id) ?? []).toSorted((a, b) =>
-        (a.callWithinTurn ?? a.ordinal) - (b.callWithinTurn ?? b.ordinal) ||
-        a.ordinal - b.ordinal || a.id - b.id
+      const turnCalls = (callsByTurn.get(turn.id) ?? []).toSorted(
+        (a, b) =>
+          (a.callWithinTurn ?? a.ordinal) - (b.callWithinTurn ?? b.ordinal) ||
+          a.ordinal - b.ordinal ||
+          a.id - b.id,
       );
       const inRange = turn.startedAt >= start && turn.startedAt <= end;
 
-      let activeItems: ActiveItem[] = turn.parentTurnId !== null
-        ? [...(postTurnActiveItems.get(turn.parentTurnId) ?? [])]
-        : [];
+      let activeItems: ActiveItem[] =
+        turn.parentTurnId !== null ? [...(postTurnActiveItems.get(turn.parentTurnId) ?? [])] : [];
       let userAppended = false;
 
       const appendUserChars = () => {
@@ -176,9 +166,7 @@ export function aggregateContextEconomics(
       for (let index = 0; index < turnCalls.length; index++) {
         const call = turnCalls[index];
         const callNumber = call.callWithinTurn ?? index + 1;
-        const callCompactions = compactionsByTarget.get(
-          `${turn.ordinal}:${callNumber}`,
-        );
+        const callCompactions = compactionsByTarget.get(`${turn.ordinal}:${callNumber}`);
         if (callCompactions) {
           for (const compaction of callCompactions) {
             activeItems = applyCompaction(activeItems, compaction);
@@ -289,26 +277,21 @@ export function aggregateContextEconomics(
     const hasDenominator = bucket.newChars > 0;
     const scale = hasDenominator ? 100_000 / bucket.newChars : 0;
     results.set(modelId, {
-      costPer100kNewChars: hasDenominator && bucket.hasPricedCall
-        ? bucket.spend * scale
-        : undefined,
+      costPer100kNewChars:
+        hasDenominator && bucket.hasPricedCall ? bucket.spend * scale : undefined,
       newChars: bucket.newChars,
       processedChars: bucket.processedChars,
-      replayMultiplier: hasDenominator
-        ? bucket.processedChars / bucket.newChars
-        : undefined,
+      replayMultiplier: hasDenominator ? bucket.processedChars / bucket.newChars : undefined,
       sessions: bucket.sessions.size,
       calls: bucket.calls,
       costBreakdownPer100k:
         hasDenominator && bucket.hasPricedCall && bucket.hasCompleteBreakdown
           ? {
-            input: bucket.inputSpend * scale,
-            cacheWrite: bucket.supportsCacheWrite
-              ? bucket.cacheWriteSpend * scale
-              : undefined,
-            cacheRead: bucket.cacheReadSpend * scale,
-            output: bucket.outputSpend * scale,
-          }
+              input: bucket.inputSpend * scale,
+              cacheWrite: bucket.supportsCacheWrite ? bucket.cacheWriteSpend * scale : undefined,
+              cacheRead: bucket.cacheReadSpend * scale,
+              output: bucket.outputSpend * scale,
+            }
           : undefined,
     });
   }

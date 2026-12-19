@@ -1,12 +1,5 @@
 import { useNavigate } from "@tanstack/react-router";
-import {
-  memo,
-  startTransition,
-  useCallback,
-  useEffect,
-  useMemo,
-  useState,
-} from "react";
+import { memo, startTransition, useCallback, useEffect, useMemo, useState } from "react";
 import {
   CartesianGrid,
   Label,
@@ -53,9 +46,7 @@ function median(values: number[]) {
   if (values.length === 0) return 0;
   const sorted = values.toSorted((a, b) => a - b);
   const midpoint = Math.floor(sorted.length / 2);
-  return sorted.length % 2 === 0
-    ? (sorted[midpoint - 1] + sorted[midpoint]) / 2
-    : sorted[midpoint];
+  return sorted.length % 2 === 0 ? (sorted[midpoint - 1] + sorted[midpoint]) / 2 : sorted[midpoint];
 }
 
 function scaleValue(metric: Metric, value: number) {
@@ -221,8 +212,8 @@ const SessionPoints = memo(function SessionPoints({
         key={`${session.harness ?? "unknown"}:${session.id}`}
         point={{
           session,
-          x: area.x + session.estimatedActiveMinutes / maxActive * area.width,
-          y: area.y + area.height - session.plotValue / maxY * area.height,
+          x: area.x + (session.estimatedActiveMinutes / maxActive) * area.width,
+          y: area.y + area.height - (session.plotValue / maxY) * area.height,
         }}
         onOpen={onOpen}
         hover={hover}
@@ -232,14 +223,9 @@ const SessionPoints = memo(function SessionPoints({
   if (!area) return null;
   const tooltipWidth = Math.min(300, area.width);
   const tooltipX = active
-    ? Math.max(
-      area.x,
-      Math.min(active.x + 12, area.x + area.width - tooltipWidth),
-    )
+    ? Math.max(area.x, Math.min(active.x + 12, area.x + area.width - tooltipWidth))
     : 0;
-  const tooltipY = active
-    ? Math.max(0, Math.min(active.y + 12, area.y + area.height - 260))
-    : 0;
+  const tooltipY = active ? Math.max(0, Math.min(active.y + 12, area.y + area.height - 260)) : 0;
   return (
     <g>
       {dots}
@@ -253,19 +239,8 @@ const SessionPoints = memo(function SessionPoints({
             stroke="#aeb8b4"
             strokeDasharray="2 4"
           />
-          <circle
-            cx={active.x}
-            cy={active.y}
-            r={5}
-            fill="none"
-            stroke="#235f59"
-          />
-          <foreignObject
-            x={tooltipX}
-            y={tooltipY}
-            width={tooltipWidth}
-            height={260}
-          >
+          <circle cx={active.x} cy={active.y} r={5} fill="none" stroke="#235f59" />
+          <foreignObject x={tooltipX} y={tooltipY} width={tooltipWidth} height={260}>
             <SessionTooltip session={active.session} />
           </foreignObject>
         </g>
@@ -285,19 +260,13 @@ export const SessionDiagnostics = memo(function SessionDiagnostics({
   const [metric, setMetric] = useState<Metric>("spend");
   const sessions = data.sessions;
   const { medianActive, medianY, points } = useMemo(() => {
-    const medianActive = median(
-      sessions.map((session) => session.estimatedActiveMinutes),
-    );
-    const medianY = median(
-      sessions.map((session) => metricValue(metric, session)),
-    );
+    const medianActive = median(sessions.map((session) => session.estimatedActiveMinutes));
+    const medianY = median(sessions.map((session) => metricValue(metric, session)));
     const highestValueKeys = new Set(
-      sessions.toSorted((a, b) =>
-        metricValue(metric, b) - metricValue(metric, a)
-      )
-        .slice(0, 3).map((session) =>
-          `${session.harness ?? "unknown"}:${session.id}`
-        ),
+      sessions
+        .toSorted((a, b) => metricValue(metric, b) - metricValue(metric, a))
+        .slice(0, 3)
+        .map((session) => `${session.harness ?? "unknown"}:${session.id}`),
     );
     const points: ChartPoint[] = sessions.map((session) => {
       const key = `${session.harness ?? "unknown"}:${session.id}`;
@@ -319,26 +288,26 @@ export const SessionDiagnostics = memo(function SessionDiagnostics({
   }, [sessions, metric]);
   const metricLabel = metric === "spend" ? "Spend" : "Processed input";
 
-  const openSession = useCallback((session: ChartPoint) => {
-    if (!session.harness) return;
-    saveOverviewReturnScroll();
-    navigate({
-      to: "/sessions/$harness/$sessionId",
-      params: { harness: session.harness, sessionId: session.id },
-      search: {
-        misses: undefined,
-        paths: "relative",
-        color: "time",
-        model: "recorded",
-        thinking: "recorded",
-      },
-    });
-  }, [navigate]);
-
-  const maxActive = Math.max(
-    5,
-    ...points.map((point) => point.estimatedActiveMinutes),
+  const openSession = useCallback(
+    (session: ChartPoint) => {
+      if (!session.harness) return;
+      saveOverviewReturnScroll();
+      navigate({
+        to: "/sessions/$harness/$sessionId",
+        params: { harness: session.harness, sessionId: session.id },
+        search: {
+          misses: undefined,
+          paths: "relative",
+          color: "time",
+          model: "recorded",
+          thinking: "recorded",
+        },
+      });
+    },
+    [navigate],
   );
+
+  const maxActive = Math.max(5, ...points.map((point) => point.estimatedActiveMinutes));
   const maxY = Math.max(1, ...points.map((point) => point.plotValue));
 
   return (
@@ -348,9 +317,7 @@ export const SessionDiagnostics = memo(function SessionDiagnostics({
     >
       <header>
         <h2 id="session-diagnostics-title">
-          {metric === "spend"
-            ? "Session cost vs. active time"
-            : "Processed input vs. active time"}
+          {metric === "spend" ? "Session cost vs. active time" : "Processed input vs. active time"}
         </h2>
         <div className="session-diagnostics-toggle" aria-label="Chart metric">
           <button
@@ -377,113 +344,106 @@ export const SessionDiagnostics = memo(function SessionDiagnostics({
         role="group"
         aria-label={`${metricLabel} by estimated active time for ${sessions.length} sessions`}
       >
-        {sessions.length === 0
-          ? (
-            <div className="session-diagnostics-message">
-              No sessions in this range.
-            </div>
-          )
-          : (
-            <ResponsiveContainer width="100%" height="100%">
-              <ScatterChart
-                margin={{ top: 30, right: 22, bottom: 28, left: 12 }}
+        {sessions.length === 0 ? (
+          <div className="session-diagnostics-message">No sessions in this range.</div>
+        ) : (
+          <ResponsiveContainer width="100%" height="100%">
+            <ScatterChart margin={{ top: 30, right: 22, bottom: 28, left: 12 }}>
+              <CartesianGrid stroke="#dfdbd1" strokeDasharray="3 5" />
+              <XAxis
+                type="number"
+                dataKey="estimatedActiveMinutes"
+                name="Estimated active time"
+                domain={[0, maxActive]}
+                allowDataOverflow
+                tickFormatter={duration}
+                tickLine={false}
+                axisLine={false}
+                minTickGap={24}
+                tick={{
+                  fill: "#697572",
+                  fontFamily: chartMono,
+                  fontSize: dashboardChartLabelSize,
+                }}
               >
-                <CartesianGrid stroke="#dfdbd1" strokeDasharray="3 5" />
-                <XAxis
-                  type="number"
-                  dataKey="estimatedActiveMinutes"
-                  name="Estimated active time"
-                  domain={[0, maxActive]}
-                  allowDataOverflow
-                  tickFormatter={duration}
-                  tickLine={false}
-                  axisLine={false}
-                  minTickGap={24}
-                  tick={{
+                <Label
+                  value="Estimated active time"
+                  position="insideBottom"
+                  offset={-16}
+                  style={{
                     fill: "#697572",
                     fontFamily: chartMono,
                     fontSize: dashboardChartLabelSize,
                   }}
-                >
-                  <Label
-                    value="Estimated active time"
-                    position="insideBottom"
-                    offset={-16}
-                    style={{
-                      fill: "#697572",
-                      fontFamily: chartMono,
-                      fontSize: dashboardChartLabelSize,
-                    }}
-                  />
-                </XAxis>
-                <YAxis
-                  type="number"
-                  dataKey="plotValue"
-                  name={metricLabel}
-                  domain={[0, maxY]}
-                  allowDataOverflow
-                  tickFormatter={(value: number) =>
-                    formatMetric(metric, unscaleValue(metric, value))}
-                  tickLine={false}
-                  axisLine={false}
-                  width={58}
-                  tick={{
+                />
+              </XAxis>
+              <YAxis
+                type="number"
+                dataKey="plotValue"
+                name={metricLabel}
+                domain={[0, maxY]}
+                allowDataOverflow
+                tickFormatter={(value: number) => formatMetric(metric, unscaleValue(metric, value))}
+                tickLine={false}
+                axisLine={false}
+                width={58}
+                tick={{
+                  fill: "#697572",
+                  fontFamily: chartMono,
+                  fontSize: dashboardChartLabelSize,
+                }}
+              >
+                <Label
+                  value={`${metricLabel} · log scale`}
+                  angle={-90}
+                  position="insideLeft"
+                  offset={4}
+                  style={{
                     fill: "#697572",
                     fontFamily: chartMono,
                     fontSize: dashboardChartLabelSize,
                   }}
-                >
-                  <Label
-                    value={`${metricLabel} · log scale`}
-                    angle={-90}
-                    position="insideLeft"
-                    offset={4}
-                    style={{
-                      fill: "#697572",
-                      fontFamily: chartMono,
-                      fontSize: dashboardChartLabelSize,
-                    }}
-                  />
-                </YAxis>
-                <ReferenceLine
-                  x={medianActive}
-                  stroke="#7d8b86"
-                  strokeOpacity={0.9}
-                  strokeDasharray="4 4"
-                  label={{
-                    value: `Median active · ${duration(medianActive)}`,
-                    position: "insideTopLeft",
-                    fill: "#697572",
-                    fontFamily: chartMono,
-                    fontSize: 9,
-                  }}
                 />
-                <ReferenceLine
-                  y={scaleValue(metric, medianY)}
-                  stroke="#7d8b86"
-                  strokeOpacity={0.9}
-                  strokeDasharray="4 4"
-                  label={{
-                    value: `Median ${
-                      metric === "spend" ? "spend" : "input"
-                    } · ${formatMetric(metric, medianY)}`,
-                    position: "insideTopRight",
-                    fill: "#697572",
-                    fontFamily: chartMono,
-                    fontSize: 9,
-                  }}
-                />
-                <SessionPoints
-                  key={metric}
-                  points={points}
-                  maxActive={maxActive}
-                  maxY={maxY}
-                  onOpen={openSession}
-                  onHighlightDates={onHighlightDates}
-                />
-              </ScatterChart>
-            </ResponsiveContainer>
-          )}
+              </YAxis>
+              <ReferenceLine
+                x={medianActive}
+                stroke="#7d8b86"
+                strokeOpacity={0.9}
+                strokeDasharray="4 4"
+                label={{
+                  value: `Median active · ${duration(medianActive)}`,
+                  position: "insideTopLeft",
+                  fill: "#697572",
+                  fontFamily: chartMono,
+                  fontSize: 9,
+                }}
+              />
+              <ReferenceLine
+                y={scaleValue(metric, medianY)}
+                stroke="#7d8b86"
+                strokeOpacity={0.9}
+                strokeDasharray="4 4"
+                label={{
+                  value: `Median ${
+                    metric === "spend" ? "spend" : "input"
+                  } · ${formatMetric(metric, medianY)}`,
+                  position: "insideTopRight",
+                  fill: "#697572",
+                  fontFamily: chartMono,
+                  fontSize: 9,
+                }}
+              />
+              <SessionPoints
+                key={metric}
+                points={points}
+                maxActive={maxActive}
+                maxY={maxY}
+                onOpen={openSession}
+                onHighlightDates={onHighlightDates}
+              />
+            </ScatterChart>
+          </ResponsiveContainer>
+        )}
       </div>
     </section>
   );

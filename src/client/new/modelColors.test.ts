@@ -18,7 +18,8 @@ test("reference pricing makes Astra darker than Sol and Sol darker than Luna", (
   if (
     !(lightness("gpt-6-astra") < lightness("gpt-6-sol")) ||
     !(lightness("gpt-6-sol") < lightness("gpt-6-luna"))
-  ) throw new Error("OpenAI shades must follow reference prices");
+  )
+    throw new Error("OpenAI shades must follow reference prices");
 });
 
 test("Astra and Sol have a stronger lightness separation", () => {
@@ -26,17 +27,13 @@ test("Astra and Sol have a stronger lightness separation", () => {
     throw new Error("Astra and Sol need distinct lightness levels");
   }
   if (Math.abs(lightness("gpt-5.5-pro") - 0.55) > 1e-10) {
-    throw new Error(
-      "Prices at or above the peak must clamp to the darkest shade",
-    );
+    throw new Error("Prices at or above the peak must clamp to the darkest shade");
   }
 });
 
 test("reference pricing compares Anthropic families with visible separation", () => {
   if (lightness("claude-opus-5-5") - lightness("claude-fable-5-2") < 0.08) {
-    throw new Error(
-      "Fable and Opus must have a clearly visible lightness separation",
-    );
+    throw new Error("Fable and Opus must have a clearly visible lightness separation");
   }
 });
 
@@ -59,17 +56,10 @@ test("older generations within the same tier step lighter", () => {
 });
 
 test("budget models at different price points remain distinct", () => {
-  const budgetModels = [
-    "gpt-6.1-terra",
-    "gpt-5.4-mini",
-    "gpt-5.4-nano",
-    "gpt-6-luna",
-  ];
+  const budgetModels = ["gpt-6.1-terra", "gpt-5.4-mini", "gpt-5.4-nano", "gpt-6-luna"];
   const uniqueColors = new Set(budgetModels.map(color));
   if (uniqueColors.size !== budgetModels.length) {
-    throw new Error(
-      "Budget OpenAI models must not collapse to identical shades",
-    );
+    throw new Error("Budget OpenAI models must not collapse to identical shades");
   }
 });
 
@@ -126,8 +116,6 @@ test("colors are independent of selection, order, and tier metadata", () => {
   const model = { model: "gpt-6-astra", ...modelMetadata("gpt-6-astra") };
   const changedTier = { ...model, tier: "nano", tierRank: 3, generation: "1" };
   if (modelColor(model) !== modelColor(changedTier)) {
-    throw new Error(
-      "Only provider and reference pricing should determine color",
-    );
+    throw new Error("Only provider and reference pricing should determine color");
   }
 });

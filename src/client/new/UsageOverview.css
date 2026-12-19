@@ -12,7 +12,7 @@
   color: var(--dashboard-ink);
   font-size: var(--dashboard-type-section-title);
   line-height: normal;
-  letter-spacing: -.035em;
+  letter-spacing: -0.035em;
 }
 
 .usage-metric-grid {
@@ -45,7 +45,7 @@
   min-height: 2.4em;
   color: var(--dashboard-signal);
   font: 650 var(--dashboard-type-label)/1.2 var(--mono);
-  letter-spacing: .09em;
+  letter-spacing: 0.09em;
   text-transform: uppercase;
 }
 
@@ -53,7 +53,7 @@
   color: var(--dashboard-ink);
   font-family: var(--mono);
   font-variant-numeric: tabular-nums;
-  letter-spacing: -.055em;
+  letter-spacing: -0.055em;
   white-space: nowrap;
 }
 

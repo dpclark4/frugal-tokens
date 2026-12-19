@@ -45,10 +45,7 @@ test("imports Codex sessions for SQLite reads", async () => {
   const sessions = `${directory}/sessions`;
   const rolloutDirectory = `${sessions}/2026/07/11`;
   mkdirSync(rolloutDirectory, { recursive: true });
-  writeFileSync(
-    `${rolloutDirectory}/rollout-session.jsonl`,
-    transcript,
-  );
+  writeFileSync(`${rolloutDirectory}/rollout-session.jsonl`, transcript);
 
   const db = openArchiveDatabase(`${directory}/archive.sqlite`);
   migrateTestDatabase(db);
@@ -58,50 +55,37 @@ test("imports Codex sessions for SQLite reads", async () => {
   try {
     const result = await syncCodexSessions(sessions, repository, conversations);
     strictEqual(result.imported, 1);
-    strictEqual(
-      db.prepare("SELECT COUNT(*) AS count FROM conversations").get()!.count,
-      1,
-    );
-    strictEqual(
-      db.prepare("SELECT COUNT(*) AS count FROM conversation_branches").get()!
-        .count,
-      1,
-    );
+    strictEqual(db.prepare("SELECT COUNT(*) AS count FROM conversations").get()!.count, 1);
+    strictEqual(db.prepare("SELECT COUNT(*) AS count FROM conversation_branches").get()!.count, 1);
 
     const id = "2026/07/11/rollout-session";
-    strictEqual(
-      new SessionBrowserRepository(db).listSessions(1, 10, "codex").items[0].id,
-      id,
-    );
+    strictEqual(new SessionBrowserRepository(db).listSessions(1, 10, "codex").items[0].id, id);
     const detail = reads.getSession("codex", id)!;
     strictEqual(detail.title, "Import Codex");
     strictEqual(detail.workingDirectory, "/Users/test/project");
     strictEqual(reads.listUsageCalls(undefined, "codex").length, 3);
     strictEqual(
-      db.prepare(`
+      db
+        .prepare(`
         SELECT content_preview FROM conversation_entries
         WHERE producer_model_call_id IS NOT NULL AND content_kind = 'text'
         ORDER BY id LIMIT 1
-      `).get()!.content_preview,
+      `)
+        .get()!.content_preview,
       "Imported",
     );
-    const tool = db.prepare(`
+    const tool = db
+      .prepare(`
       SELECT input_preview, output_preview FROM conversation_tool_events
-    `).get()!;
+    `)
+      .get()!;
     strictEqual(tool.input_preview, "ls");
     strictEqual(tool.output_preview, "ok");
-    const compactionEvent = detail.turns[1].calls[0]
-      .contextEventsBefore![0];
+    const compactionEvent = detail.turns[1].calls[0].contextEventsBefore![0];
     strictEqual(compactionEvent.type, "compaction");
     strictEqual(compactionEvent.sourceOrder, 15);
-    strictEqual(
-      compactionEvent.occurredAt,
-      Date.parse("2026-07-11T14:00:07.001Z"),
-    );
-    strictEqual(
-      compactionEvent.compaction?.resultKind,
-      "encrypted-checkpoint",
-    );
+    strictEqual(compactionEvent.occurredAt, Date.parse("2026-07-11T14:00:07.001Z"));
+    strictEqual(compactionEvent.compaction?.resultKind, "encrypted-checkpoint");
     strictEqual(compactionEvent.compaction?.checkpointCompleteness, "partial");
     deepStrictEqual(
       compactionEvent.compaction?.checkpointItems.map((item) => ({
@@ -122,20 +106,17 @@ test("imports Codex sessions for SQLite reads", async () => {
         },
       ],
     );
-    deepStrictEqual(
-      compactionEvent.compaction?.nativeMetadata?.captureIssues,
-      ["replacement-item-not-object"],
-    );
+    deepStrictEqual(compactionEvent.compaction?.nativeMetadata?.captureIssues, [
+      "replacement-item-not-object",
+    ]);
+    strictEqual(db.prepare("SELECT COUNT(*) AS count FROM conversation_turns").get()!.count, 4);
     strictEqual(
-      db.prepare("SELECT COUNT(*) AS count FROM conversation_turns").get()!
-        .count,
-      4,
-    );
-    strictEqual(
-      db.prepare(`
+      db
+        .prepare(`
         SELECT source_call_id FROM conversation_model_calls
         WHERE source_call_id LIKE 'context-operation:%'
-      `).get()!.source_call_id,
+      `)
+        .get()!.source_call_id,
       "context-operation:compaction-turn:call:1",
     );
     strictEqual(detail.turns.length, 3);
@@ -146,21 +127,20 @@ test("imports Codex sessions for SQLite reads", async () => {
     strictEqual(detail.turns[2].calls[0].id, "4-1");
     deepStrictEqual(detail.turns[2].calls[0].contextEventsBefore, []);
     strictEqual(detail.turns[0].reasoningSetting?.settingValue, "medium");
-    strictEqual(
-      detail.turns[0].calls[0].reasoningSetting?.sourceFieldPath,
-      "payload.effort",
-    );
+    strictEqual(detail.turns[0].calls[0].reasoningSetting?.sourceFieldPath, "payload.effort");
     strictEqual(detail.turns[1].reasoningSetting?.settingValue, "low");
     strictEqual(
       detail.turns[1].calls[0].reasoningSetting?.sourceFieldPath,
       "payload.thread_settings.collaboration_mode.settings.reasoning_effort",
     );
     strictEqual(
-      db.prepare(`
+      db
+        .prepare(`
         SELECT COUNT(*) AS count FROM conversation_model_calls
         WHERE reasoning_setting_value IS NOT NULL
           AND source_call_id NOT LIKE 'context-operation:%'
-      `).get()!.count,
+      `)
+        .get()!.count,
       3,
     );
 
@@ -175,39 +155,32 @@ test("imports Codex sessions for SQLite reads", async () => {
     strictEqual(context.latest?.size, 100);
 
     const analyzed = analyzeSessionCache(priced);
+    strictEqual(analyzed.turns[1].calls[0].cacheAssessment?.status, "partial-hit");
+    strictEqual(analyzed.turns[1].calls[0].cacheAssessment?.cause, "compaction");
     strictEqual(
-      analyzed.turns[1].calls[0].cacheAssessment?.status,
-      "partial-hit",
-    );
-    strictEqual(
-      analyzed.turns[1].calls[0].cacheAssessment?.cause,
-      "compaction",
-    );
-    strictEqual(
-      db.prepare(`
+      db
+        .prepare(`
         SELECT cause FROM conversation_cache_misses
         WHERE conversation_id = (
           SELECT id FROM conversations WHERE external_id = ?
         )
-      `).get(id)!.cause,
+      `)
+        .get(id)!.cause,
       "compaction",
     );
     strictEqual(
-      db.prepare(`
+      db
+        .prepare(`
         SELECT COUNT(*) AS count FROM conversation_entries
         WHERE content_preview LIKE '%sensitive-summary%'
-      `).get()!.count,
+      `)
+        .get()!.count,
       0,
     );
-    const unchanged = await syncCodexSessions(
-      sessions,
-      repository,
-      conversations,
-    );
+    const unchanged = await syncCodexSessions(sessions, repository, conversations);
     strictEqual(unchanged.skipped, 1);
     strictEqual(
-      db.prepare("SELECT COUNT(*) AS count FROM conversation_model_calls")
-        .get()!.count,
+      db.prepare("SELECT COUNT(*) AS count FROM conversation_model_calls").get()!.count,
       4,
     );
   } finally {

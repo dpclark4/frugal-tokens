@@ -27,22 +27,28 @@ type Usage = {
 
 const codexOutputEventSchema = z.object({
   type: z.string(),
-  item: z.object({
-    type: z.string(),
-    text: z.string().optional(),
-  }).optional(),
-  usage: z.object({
-    input_tokens: z.number().optional(),
-    cached_input_tokens: z.number().optional(),
-    output_tokens: z.number().optional(),
-  }).optional(),
+  item: z
+    .object({
+      type: z.string(),
+      text: z.string().optional(),
+    })
+    .optional(),
+  usage: z
+    .object({
+      input_tokens: z.number().optional(),
+      cached_input_tokens: z.number().optional(),
+      output_tokens: z.number().optional(),
+    })
+    .optional(),
 });
 
 function setting(db: DatabaseSync, key: string) {
   // SAFETY: The static SQL projection and migrated schema define this row contract.
-  return (db.prepare("SELECT value FROM app_settings WHERE key = ?").get(key) as
-    | { value: string }
-    | undefined)?.value;
+  return (
+    db.prepare("SELECT value FROM app_settings WHERE key = ?").get(key) as
+      | { value: string }
+      | undefined
+  )?.value;
 }
 
 function setSetting(db: DatabaseSync, key: string, value: string) {
@@ -56,10 +62,7 @@ export function titleGenerationEnabled(db: DatabaseSync) {
   return setting(db, enabledKey) === "true";
 }
 
-export function setTitleGenerationEnabled(
-  db: DatabaseSync,
-  enabled: boolean,
-) {
+export function setTitleGenerationEnabled(db: DatabaseSync, enabled: boolean) {
   const wasEnabled = titleGenerationEnabled(db);
   setSetting(db, enabledKey, String(enabled));
   if (enabled && !wasEnabled && setting(db, enabledAtKey) === undefined) {
@@ -74,7 +77,8 @@ export function titleGenerationCandidates(
   const enabledAt = Number(setting(db, enabledAtKey) ?? Date.now());
   const comparison = period === "backfill" ? "<" : ">=";
   // SAFETY: The static SQL projection and migrated schema define this row contract.
-  return db.prepare(`
+  return db
+    .prepare(`
     SELECT ss.id, so.harness, c.title AS imported_title,
       (
         SELECT entry.content_preview
@@ -111,13 +115,15 @@ export function titleGenerationCandidates(
           AND TRIM(COALESCE(entry.content_preview, '')) <> ''
       )
     ORDER BY c.updated_at DESC, ss.id DESC
-  `).all(enabledAt) as Candidate[];
+  `)
+    .all(enabledAt) as Candidate[];
 }
 
 function completedBackfillCount(db: DatabaseSync) {
   const enabledAt = Number(setting(db, enabledAtKey) ?? Date.now());
   // SAFETY: The static SQL projection and migrated schema define this row contract.
-  const row = db.prepare(`
+  const row = db
+    .prepare(`
     SELECT COUNT(*) AS count
     FROM source_sessions ss
     JOIN sources so ON so.id = ss.source_id
@@ -128,17 +134,13 @@ function completedBackfillCount(db: DatabaseSync) {
         SELECT 1 FROM conversation_branches branch
         WHERE branch.source_session_id = ss.id
       )
-  `).get(enabledAt) as { count: number };
+  `)
+    .get(enabledAt) as { count: number };
   return row.count;
 }
 
-export function titleGenerationEligible(
-  candidate: Pick<Candidate, "imported_title" | "input">,
-) {
-  return importedTitleNeedsGeneration(
-    candidate.imported_title,
-    candidate.input,
-  );
+export function titleGenerationEligible(candidate: Pick<Candidate, "imported_title" | "input">) {
+  return importedTitleNeedsGeneration(candidate.imported_title, candidate.input);
 }
 
 function parseCodexOutput(stdout: string) {
@@ -156,9 +158,11 @@ function parseCodexOutput(stdout: string) {
     }
     const item = event.item;
     if (
-      event.type === "item.completed" && item?.type === "agent_message" &&
+      event.type === "item.completed" &&
+      item?.type === "agent_message" &&
       item.text !== undefined
-    ) title = item.text;
+    )
+      title = item.text;
     if (event.type === "turn.completed") {
       const tokens = event.usage;
       if (tokens?.input_tokens !== undefined) {
@@ -176,15 +180,16 @@ function parseCodexOutput(stdout: string) {
 }
 
 function normalizedTitle(value: string | undefined) {
-  const title = value?.replace(/\s+/g, " ").trim()
+  const title = value
+    ?.replace(/\s+/g, " ")
+    .trim()
     .replace(/^["“”']+|["“”']+$/g, "");
   if (!title) throw new Error("Codex returned an empty title");
   return title.slice(0, 160);
 }
 
 async function generateTitle(input: string) {
-  const prompt =
-    `Summarize the user's main request as a concise, natural title. Distinguish the request from background or pasted context, prioritizing the user's explicit question or instruction. Do not invent actions or outcomes. Preserve useful names. Return only the title.\n\n<user_input>\n${input}\n</user_input>`;
+  const prompt = `Summarize the user's main request as a concise, natural title. Distinguish the request from background or pasted context, prioritizing the user's explicit question or instruction. Do not invent actions or outcomes. Preserve useful names. Return only the title.\n\n<user_input>\n${input}\n</user_input>`;
   const { code, stdout, stderr } = await runTitleProcess("codex", [
     "exec",
     "--model",
@@ -204,10 +209,10 @@ async function generateTitle(input: string) {
   ]);
   const parsed = parseCodexOutput(stdout);
   if (code !== 0) {
-    throw Object.assign(
-      new Error(stderr || `Codex exited with status ${code}`),
-      { exitCode: code, usage: parsed.usage },
-    );
+    throw Object.assign(new Error(stderr || `Codex exited with status ${code}`), {
+      exitCode: code,
+      usage: parsed.usage,
+    });
   }
   return {
     title: normalizedTitle(parsed.title),
@@ -222,19 +227,19 @@ async function generateCandidateTitle(db: DatabaseSync, candidate: Candidate) {
   const startedAt = Date.now();
   const runID = Number(
     // SAFETY: The static SQL projection and migrated schema define this row contract.
-    (db.prepare(`
+    (
+      db
+        .prepare(`
       INSERT INTO title_generation_runs (
         source_session_id, started_at, status, model, reasoning_effort,
         input_characters
       ) VALUES (?, ?, 'running', ?, ?, ?)
       RETURNING id
-    `).get(
-      candidate.id,
-      startedAt,
-      model,
-      reasoningEffort,
-      candidate.input.length,
-    ) as { id: number }).id,
+    `)
+        .get(candidate.id, startedAt, model, reasoningEffort, candidate.input.length) as {
+        id: number;
+      }
+    ).id,
   );
 
   console.info(
@@ -242,9 +247,9 @@ async function generateCandidateTitle(db: DatabaseSync, candidate: Candidate) {
   );
   const heartbeat = setInterval(() => {
     console.info(
-      `[generate titles] sourceSession=${candidate.id} status=running runtime=${
-        formatTiming(Date.now() - startedAt)
-      }`,
+      `[generate titles] sourceSession=${candidate.id} status=running runtime=${formatTiming(
+        Date.now() - startedAt,
+      )}`,
     );
   }, 15_000);
   try {
@@ -275,9 +280,9 @@ async function generateCandidateTitle(db: DatabaseSync, candidate: Candidate) {
       throw error;
     }
     console.info(
-      `[generate titles] harness=${candidate.harness} sourceSession=${candidate.id} status=succeeded title=${
-        JSON.stringify(result.title)
-      } runtime=${formatTiming(Date.now() - startedAt)}`,
+      `[generate titles] harness=${candidate.harness} sourceSession=${candidate.id} status=succeeded title=${JSON.stringify(
+        result.title,
+      )} runtime=${formatTiming(Date.now() - startedAt)}`,
     );
     return true;
   } catch (error) {
@@ -298,9 +303,9 @@ async function generateCandidateTitle(db: DatabaseSync, candidate: Candidate) {
       runID,
     );
     console.error(
-      `[generate titles] harness=${candidate.harness} sourceSession=${candidate.id} status=failed runtime=${
-        formatTiming(Date.now() - startedAt)
-      } error=${detail.message}`,
+      `[generate titles] harness=${candidate.harness} sourceSession=${candidate.id} status=failed runtime=${formatTiming(
+        Date.now() - startedAt,
+      )} error=${detail.message}`,
     );
     return false;
   } finally {
@@ -310,17 +315,10 @@ async function generateCandidateTitle(db: DatabaseSync, candidate: Candidate) {
 
 export async function generateMissingSessionTitles(db: DatabaseSync) {
   if (!titleGenerationEnabled(db)) return;
-  const remainingBackfill = Math.max(
-    0,
-    backfillTarget - completedBackfillCount(db),
-  );
-  const backfill = titleGenerationCandidates(db, "backfill").filter(
-    titleGenerationEligible,
-  )
-    .slice(
-      0,
-      remainingBackfill,
-    );
+  const remainingBackfill = Math.max(0, backfillTarget - completedBackfillCount(db));
+  const backfill = titleGenerationCandidates(db, "backfill")
+    .filter(titleGenerationEligible)
+    .slice(0, remainingBackfill);
   const candidates = [
     ...backfill,
     ...titleGenerationCandidates(db, "new").filter(titleGenerationEligible),
@@ -330,9 +328,9 @@ export async function generateMissingSessionTitles(db: DatabaseSync) {
   for (let index = 0; index < candidates.length; index += generationBatchSize) {
     if (!titleGenerationEnabled(db)) break;
     const results = await Promise.all(
-      candidates.slice(index, index + generationBatchSize).map((candidate) =>
-        generateCandidateTitle(db, candidate)
-      ),
+      candidates
+        .slice(index, index + generationBatchSize)
+        .map((candidate) => generateCandidateTitle(db, candidate)),
     );
     if (results.includes(false)) {
       console.warn(

@@ -19,10 +19,7 @@ import {
   enrichSessionSummary,
   sessionDetailFromConversationImports,
 } from "./sessionSummaryEnrichment.ts";
-import {
-  firstImportedUserText,
-  importedTitleNeedsGeneration,
-} from "./sessionTitles.ts";
+import { firstImportedUserText, importedTitleNeedsGeneration } from "./sessionTitles.ts";
 
 function tokenValues(tokens: TokenUsage) {
   return [
@@ -39,21 +36,23 @@ function tokenValues(tokens: TokenUsage) {
 }
 
 function reasoningValues(setting?: ReasoningSettingImport) {
-  return setting === undefined ? [null, null, null, null, null, null] : [
-    setting.settingName,
-    setting.settingValue,
-    setting.sourceFieldPath ?? null,
-    setting.sourceOrder ?? null,
-    setting.observedAt ?? null,
-    setting.provenance,
-  ];
+  return setting === undefined
+    ? [null, null, null, null, null, null]
+    : [
+        setting.settingName,
+        setting.settingValue,
+        setting.sourceFieldPath ?? null,
+        setting.sourceOrder ?? null,
+        setting.observedAt ?? null,
+        setting.provenance,
+      ];
 }
 
 function computedConversationCost(value: LinearConversationImport) {
   const calls = value.session.turns.flatMap((turn) => turn.calls);
   if (calls.length === 0) return undefined;
   const costs = calls.map((call) =>
-    computeModelCallCost(call.tokens, call.model, call.startedAt, call.provider)
+    computeModelCallCost(call.tokens, call.model, call.startedAt, call.provider),
   );
   if (costs.some((cost) => cost === undefined)) return undefined;
   return costs.reduce<number>((sum, cost) => sum + cost!, 0);
@@ -104,9 +103,7 @@ function entrySignature(
   ]);
 }
 
-function turnEntrySources(
-  turn: ConversationTurnImport,
-): CanonicalEntrySource[] {
+function turnEntrySources(turn: ConversationTurnImport): CanonicalEntrySource[] {
   const sources: CanonicalEntrySource[] = [];
   for (const input of turn.inputs ?? []) {
     sources.push({
@@ -134,8 +131,7 @@ function turnEntrySources(
       const content: ConversationContentImport = {
         kind: "text",
         preview: tool.output?.preview ?? tool.outputPreview,
-        originalLength: tool.output?.originalLength ??
-          tool.outputPreview?.length,
+        originalLength: tool.output?.originalLength ?? tool.outputPreview?.length,
         truncated: tool.output?.truncated,
       };
       sources.push({
@@ -148,17 +144,18 @@ function turnEntrySources(
   return sources;
 }
 
-function sameEntrySources(
-  left: CanonicalEntrySource[],
-  right: CanonicalEntrySource[],
-) {
-  return left.length === right.length &&
+function sameEntrySources(left: CanonicalEntrySource[], right: CanonicalEntrySource[]) {
+  return (
+    left.length === right.length &&
     left.every((source, index) => {
       const candidate = right[index];
-      return candidate !== undefined &&
+      return (
+        candidate !== undefined &&
         source.sourceID === candidate.sourceID &&
-        source.signature === candidate.signature;
-    });
+        source.signature === candidate.signature
+      );
+    })
+  );
 }
 
 function persistedCallState(call: ConversationCallImport) {
@@ -188,11 +185,7 @@ function persistedCallState(call: ConversationCallImport) {
     call.reasoningSetting ?? null,
     (call.content ?? []).map((content) => [
       content.sourceID ?? null,
-      entrySignature(
-        "message",
-        content.kind === "reasoning" ? "reasoning" : "assistant",
-        content,
-      ),
+      entrySignature("message", content.kind === "reasoning" ? "reasoning" : "assistant", content),
     ]),
     call.activity.tools.map((tool) => [
       tool.sourceID ?? null,
@@ -218,18 +211,15 @@ function turnCallPrefix(turn: ConversationTurnImport, callCount: number) {
 
 // Whole new descendant calls only. Extra content or tool results on an
 // existing call stay conflicts; those need nested row updates.
-function isWholeCallExtension(
-  canonical: ConversationTurnImport,
-  observed: ConversationTurnImport,
-) {
+function isWholeCallExtension(canonical: ConversationTurnImport, observed: ConversationTurnImport) {
   if (observed.calls.length <= canonical.calls.length) return false;
   if (
     !canonical.calls.every((call, index) => {
       const candidate = observed.calls[index];
-      return candidate !== undefined &&
-        persistedCallState(call) === persistedCallState(candidate);
+      return candidate !== undefined && persistedCallState(call) === persistedCallState(candidate);
     })
-  ) return false;
+  )
+    return false;
   return sameEntrySources(
     turnEntrySources(canonical),
     turnEntrySources(turnCallPrefix(observed, canonical.calls.length)),
@@ -291,10 +281,7 @@ function analyticsRollupValues(rollup: SessionRollup) {
 
 /** Transactional writer for canonical conversation materialization. */
 export class ConversationWriteRepository {
-  #statements = new Map<
-    string,
-    ReturnType<DatabaseSync["prepare"]>
-  >();
+  #statements = new Map<string, ReturnType<DatabaseSync["prepare"]>>();
 
   constructor(private db: DatabaseSync) {}
 
@@ -306,16 +293,8 @@ export class ConversationWriteRepository {
     return statement;
   }
 
-  #preserveAuthoritativeImportedTitle(
-    sourceSessionID: number,
-    value: LinearConversationImport,
-  ) {
-    if (
-      importedTitleNeedsGeneration(
-        value.session.title,
-        firstImportedUserText(value),
-      )
-    ) return;
+  #preserveAuthoritativeImportedTitle(sourceSessionID: number, value: LinearConversationImport) {
+    if (importedTitleNeedsGeneration(value.session.title, firstImportedUserText(value))) return;
     this.#prepare(`
       UPDATE source_sessions SET generated_title = NULL WHERE id = ?
     `).run(sourceSessionID);
@@ -353,18 +332,11 @@ export class ConversationWriteRepository {
     }
     const externalIDs = new Set(values.map((value) => value.externalID));
     if (externalIDs.size !== values.length) {
-      throw new Error(
-        "A conversation projection must have unique external IDs",
-      );
+      throw new Error("A conversation projection must have unique external IDs");
     }
     for (const value of values) {
-      if (
-        value.parentExternalID !== undefined &&
-        !externalIDs.has(value.parentExternalID)
-      ) {
-        throw new Error(
-          `Unknown projected subagent parent: ${value.parentExternalID}`,
-        );
+      if (value.parentExternalID !== undefined && !externalIDs.has(value.parentExternalID)) {
+        throw new Error(`Unknown projected subagent parent: ${value.parentExternalID}`);
       }
     }
 
@@ -395,7 +367,8 @@ export class ConversationWriteRepository {
         this.#preserveAuthoritativeImportedTitle(sourceSessionID, value);
         const conversationID = Number(
           // SAFETY: The static SQL projection and migrated schema define this row contract.
-          (this.#prepare(`
+          (
+            this.#prepare(`
           INSERT INTO conversations (
             source_id, external_id, title, working_directory, updated_at,
             started_at, ended_at, providers_json, models_json, agent, public_id
@@ -423,7 +396,8 @@ export class ConversationWriteRepository {
               JSON.stringify(value.session.models),
               value.session.agent ?? null,
               value.publicID ?? value.externalID,
-            ) as { id: number }).id,
+            ) as { id: number }
+          ).id,
         );
         conversationIDs.set(value.externalID, conversationID);
       }
@@ -436,27 +410,24 @@ export class ConversationWriteRepository {
           child_conversation_id IN (${placeholders})
       `).run(...ids, ...ids);
       for (const conversationID of ids) {
-        this.#prepare(
-          "DELETE FROM conversation_branches WHERE conversation_id = ?",
-        ).run(conversationID);
-        this.#prepare(
-          "DELETE FROM conversation_entries WHERE conversation_id = ?",
-        ).run(conversationID);
-        this.#prepare(
-          "DELETE FROM conversation_model_calls WHERE conversation_id = ?",
-        ).run(conversationID);
-        this.#prepare(
-          "DELETE FROM conversation_turns WHERE conversation_id = ?",
-        ).run(conversationID);
-        this.#prepare(
-          "DELETE FROM conversation_rollups WHERE conversation_id = ?",
-        ).run(conversationID);
+        this.#prepare("DELETE FROM conversation_branches WHERE conversation_id = ?").run(
+          conversationID,
+        );
+        this.#prepare("DELETE FROM conversation_entries WHERE conversation_id = ?").run(
+          conversationID,
+        );
+        this.#prepare("DELETE FROM conversation_model_calls WHERE conversation_id = ?").run(
+          conversationID,
+        );
+        this.#prepare("DELETE FROM conversation_turns WHERE conversation_id = ?").run(
+          conversationID,
+        );
+        this.#prepare("DELETE FROM conversation_rollups WHERE conversation_id = ?").run(
+          conversationID,
+        );
       }
 
-      const launchTools = new Map<
-        string,
-        Array<{ modelCallID: number; toolEventID: number }>
-      >();
+      const launchTools = new Map<string, Array<{ modelCallID: number; toolEventID: number }>>();
       for (const value of values) {
         this.#insertLinearConversation(
           value,
@@ -468,9 +439,7 @@ export class ConversationWriteRepository {
 
       for (const value of values) {
         if (value.parentExternalID === undefined) continue;
-        const launches = launchTools.get(
-          `${value.parentExternalID}\0${value.externalID}`,
-        ) ?? [];
+        const launches = launchTools.get(`${value.parentExternalID}\0${value.externalID}`) ?? [];
         const childConversationID = conversationIDs.get(value.externalID)!;
         for (const launch of launches) {
           this.#prepare(`
@@ -492,9 +461,7 @@ export class ConversationWriteRepository {
           launch === undefined ? "source-ancestry" : "explicit-tool-link",
         );
       }
-      const byExternalID = new Map(
-        values.map((value) => [value.externalID, value]),
-      );
+      const byExternalID = new Map(values.map((value) => [value.externalID, value]));
       const harness = this.#sourceHarness(sourceID);
       const rootExternalID = (value: LinearConversationImport) => {
         let current = value;
@@ -508,9 +475,7 @@ export class ConversationWriteRepository {
         }
         return current.externalID;
       };
-      for (
-        const [rootID, tree] of Map.groupBy(values, rootExternalID).entries()
-      ) {
+      for (const [rootID, tree] of Map.groupBy(values, rootExternalID).entries()) {
         const conversationID = conversationIDs.get(rootID)!;
         const rollup = buildSessionRollup(tree);
         this.#updateAnalyticsRollup(conversationID, rollup);
@@ -532,31 +497,26 @@ export class ConversationWriteRepository {
       throw new Error("A source artifact family must not be empty");
     }
     if (
-      family.artifacts.some((artifact) =>
-        artifact.value.sourceID !== family.sourceID ||
-        artifact.value.externalID !== artifact.externalID
+      family.artifacts.some(
+        (artifact) =>
+          artifact.value.sourceID !== family.sourceID ||
+          artifact.value.externalID !== artifact.externalID,
       )
     ) {
       throw new Error("A source artifact family must belong to one source");
     }
-    const externalIDs = new Set(
-      family.artifacts.map((artifact) => artifact.externalID),
-    );
+    const externalIDs = new Set(family.artifacts.map((artifact) => artifact.externalID));
     if (externalIDs.size !== family.artifacts.length) {
       throw new Error("A source artifact family must have unique external IDs");
     }
     const byIdentity = new Map(
       family.artifacts.flatMap((artifact) =>
-        artifact.sourceIdentity === undefined
-          ? []
-          : [[artifact.sourceIdentity, artifact] as const]
+        artifact.sourceIdentity === undefined ? [] : [[artifact.sourceIdentity, artifact] as const],
       ),
     );
     if (
       byIdentity.size !==
-        family.artifacts.filter((artifact) =>
-          artifact.sourceIdentity !== undefined
-        ).length
+      family.artifacts.filter((artifact) => artifact.sourceIdentity !== undefined).length
     ) {
       throw new Error("A source artifact family has duplicate source identity");
     }
@@ -567,14 +527,13 @@ export class ConversationWriteRepository {
     const visit = (artifact: SourceArtifactFamilyMemberImport) => {
       if (visited.has(artifact.externalID)) return;
       if (visiting.has(artifact.externalID)) {
-        throw new Error(
-          `Malformed source artifact ancestry cycle: ${artifact.externalID}`,
-        );
+        throw new Error(`Malformed source artifact ancestry cycle: ${artifact.externalID}`);
       }
       visiting.add(artifact.externalID);
-      const parent = artifact.parentSourceIdentity === undefined
-        ? undefined
-        : byIdentity.get(artifact.parentSourceIdentity);
+      const parent =
+        artifact.parentSourceIdentity === undefined
+          ? undefined
+          : byIdentity.get(artifact.parentSourceIdentity);
       if (parent !== undefined) visit(parent);
       visiting.delete(artifact.externalID);
       visited.add(artifact.externalID);
@@ -582,34 +541,31 @@ export class ConversationWriteRepository {
     };
     for (const artifact of family.artifacts) visit(artifact);
 
-    const roots = ordered.filter((artifact) =>
-      artifact.parentSourceIdentity === undefined ||
-      !byIdentity.has(artifact.parentSourceIdentity)
+    const roots = ordered.filter(
+      (artifact) =>
+        artifact.parentSourceIdentity === undefined ||
+        !byIdentity.has(artifact.parentSourceIdentity),
     );
-    const root =
-      roots.sort((a, b) =>
+    const root = roots.sort(
+      (a, b) =>
         (a.value.session.startedAt ?? Number.MAX_SAFE_INTEGER) -
           (b.value.session.startedAt ?? Number.MAX_SAFE_INTEGER) ||
-        a.externalID.localeCompare(b.externalID)
-      )[0];
+        a.externalID.localeCompare(b.externalID),
+    )[0];
     if (root === undefined) {
       throw new Error("A source artifact family has no root");
     }
 
     const allCalls = ordered.flatMap((artifact) =>
-      artifact.value.session.turns.flatMap((turn) => turn.calls)
+      artifact.value.session.turns.flatMap((turn) => turn.calls),
     );
     const providers = [...new Set(allCalls.map((call) => call.provider))];
     const models = [...new Set(allCalls.map((call) => call.model))];
     const startedAt = ordered.flatMap((artifact) =>
-      artifact.value.session.startedAt === undefined
-        ? []
-        : [artifact.value.session.startedAt]
+      artifact.value.session.startedAt === undefined ? [] : [artifact.value.session.startedAt],
     );
     const endedAt = ordered.flatMap((artifact) =>
-      artifact.value.session.endedAt === undefined
-        ? []
-        : [artifact.value.session.endedAt]
+      artifact.value.session.endedAt === undefined ? [] : [artifact.value.session.endedAt],
     );
 
     this.db.exec("BEGIN IMMEDIATE");
@@ -620,40 +576,31 @@ export class ConversationWriteRepository {
         const row = this.#prepare(`
           SELECT id FROM source_sessions
           WHERE source_id = ? AND external_id = ?
-        `).get(family.sourceID, artifact.externalID) as
-          | { id: number }
-          | undefined;
+        `).get(family.sourceID, artifact.externalID) as { id: number } | undefined;
         if (row === undefined) {
           throw new Error(`Unknown source artifact: ${artifact.externalID}`);
         }
         const sourceSessionID = Number(row.id);
         sourceArtifactIDs.set(artifact.externalID, sourceSessionID);
-        this.#preserveAuthoritativeImportedTitle(
-          sourceSessionID,
-          artifact.value,
-        );
+        this.#preserveAuthoritativeImportedTitle(sourceSessionID, artifact.value);
       }
 
       const sourceArtifactIDValues = [...sourceArtifactIDs.values()];
-      const sourcePlaceholders = sourceArtifactIDValues.map(() => "?").join(
-        ", ",
-      );
+      const sourcePlaceholders = sourceArtifactIDValues.map(() => "?").join(", ");
       // SAFETY: The static SQL projection and migrated schema define this row contract.
-      const oldConversationIDs = (this.#prepare(`
+      const oldConversationIDs = (
+        this.#prepare(`
         SELECT DISTINCT conversation_id AS id FROM conversation_branches
         WHERE source_session_id IN (${sourcePlaceholders})
-      `).all(...sourceArtifactIDValues) as Array<{ id: number }>).map((row) =>
-        Number(row.id)
-      );
+      `).all(...sourceArtifactIDValues) as Array<{ id: number }>
+      ).map((row) => Number(row.id));
       // SAFETY: The static SQL projection and migrated schema define this row contract.
       const target = this.#prepare(`
         SELECT id FROM conversations WHERE source_id = ? AND external_id = ?
       `).get(family.sourceID, family.externalID) as { id: number } | undefined;
       if (target !== undefined) oldConversationIDs.push(Number(target.id));
       for (const conversationID of new Set(oldConversationIDs)) {
-        this.#prepare("DELETE FROM conversations WHERE id = ?").run(
-          conversationID,
-        );
+        this.#prepare("DELETE FROM conversations WHERE id = ?").run(conversationID);
       }
 
       const subagentConversationIDs = new Map<string, number>();
@@ -667,19 +614,15 @@ export class ConversationWriteRepository {
         const sourceArtifact = this.#prepare(`
           SELECT id FROM source_sessions
           WHERE source_id = ? AND external_id = ?
-        `).get(family.sourceID, subagent.externalID) as
-          | { id: number }
-          | undefined;
+        `).get(family.sourceID, subagent.externalID) as { id: number } | undefined;
         if (sourceArtifact === undefined) {
           throw new Error(`Unknown source artifact: ${subagent.externalID}`);
         }
-        subagentSourceArtifactIDs.set(
-          subagent.externalID,
-          Number(sourceArtifact.id),
-        );
+        subagentSourceArtifactIDs.set(subagent.externalID, Number(sourceArtifact.id));
         const subagentConversationID = Number(
           // SAFETY: The static SQL projection and migrated schema define this row contract.
-          (this.#prepare(`
+          (
+            this.#prepare(`
           INSERT INTO conversations (
             source_id, external_id, title, working_directory, updated_at,
             started_at, ended_at, providers_json, models_json, agent, public_id
@@ -707,27 +650,25 @@ export class ConversationWriteRepository {
               JSON.stringify(subagent.session.models),
               subagent.session.agent ?? null,
               subagent.publicID ?? subagent.externalID,
-            ) as { id: number }).id,
+            ) as { id: number }
+          ).id,
         );
-        subagentConversationIDs.set(
-          subagent.externalID,
+        subagentConversationIDs.set(subagent.externalID, subagentConversationID);
+        this.#prepare("DELETE FROM conversation_branches WHERE conversation_id = ?").run(
           subagentConversationID,
         );
-        this.#prepare(
-          "DELETE FROM conversation_branches WHERE conversation_id = ?",
-        ).run(subagentConversationID);
-        this.#prepare(
-          "DELETE FROM conversation_entries WHERE conversation_id = ?",
-        ).run(subagentConversationID);
-        this.#prepare(
-          "DELETE FROM conversation_model_calls WHERE conversation_id = ?",
-        ).run(subagentConversationID);
-        this.#prepare(
-          "DELETE FROM conversation_turns WHERE conversation_id = ?",
-        ).run(subagentConversationID);
-        this.#prepare(
-          "DELETE FROM conversation_rollups WHERE conversation_id = ?",
-        ).run(subagentConversationID);
+        this.#prepare("DELETE FROM conversation_entries WHERE conversation_id = ?").run(
+          subagentConversationID,
+        );
+        this.#prepare("DELETE FROM conversation_model_calls WHERE conversation_id = ?").run(
+          subagentConversationID,
+        );
+        this.#prepare("DELETE FROM conversation_turns WHERE conversation_id = ?").run(
+          subagentConversationID,
+        );
+        this.#prepare("DELETE FROM conversation_rollups WHERE conversation_id = ?").run(
+          subagentConversationID,
+        );
       }
       for (const subagent of family.subagents ?? []) {
         this.#insertLinearConversation(
@@ -741,18 +682,15 @@ export class ConversationWriteRepository {
         if (
           subagent.parentExternalID === undefined ||
           !subagentConversationIDs.has(subagent.parentExternalID)
-        ) continue;
-        const launches = subagentLaunchTools.get(
-          `${subagent.parentExternalID}\0${subagent.externalID}`,
-        ) ?? [];
+        )
+          continue;
+        const launches =
+          subagentLaunchTools.get(`${subagent.parentExternalID}\0${subagent.externalID}`) ?? [];
         for (const launch of launches) {
           this.#prepare(`
             UPDATE conversation_tool_events SET child_conversation_id = ?
             WHERE id = ?
-          `).run(
-            subagentConversationIDs.get(subagent.externalID)!,
-            launch.toolEventID,
-          );
+          `).run(subagentConversationIDs.get(subagent.externalID)!, launch.toolEventID);
         }
         const launch = launches[0];
         this.#prepare(`
@@ -771,7 +709,8 @@ export class ConversationWriteRepository {
 
       const conversationID = Number(
         // SAFETY: The static SQL projection and migrated schema define this row contract.
-        (this.#prepare(`
+        (
+          this.#prepare(`
         INSERT INTO conversations (
           source_id, external_id, title, working_directory, updated_at,
           started_at, ended_at, providers_json, models_json, agent, public_id
@@ -782,23 +721,23 @@ export class ConversationWriteRepository {
             family.externalID,
             root.value.session.title,
             root.value.workingDirectory ?? null,
-            Math.max(
-              ...ordered.map((artifact) => artifact.value.session.updatedAt),
-            ),
+            Math.max(...ordered.map((artifact) => artifact.value.session.updatedAt)),
             startedAt.length === 0 ? null : Math.min(...startedAt),
             endedAt.length === 0 ? null : Math.max(...endedAt),
             JSON.stringify(providers),
             JSON.stringify(models),
             root.value.session.agent ?? null,
             root.value.publicID ?? family.externalID,
-          ) as { id: number }).id,
+          ) as { id: number }
+        ).id,
       );
 
       const branchIDs = new Map<string, number>();
       for (const artifact of ordered) {
         const branchID = Number(
           // SAFETY: The static SQL projection and migrated schema define this row contract.
-          (this.#prepare(`
+          (
+            this.#prepare(`
           INSERT INTO conversation_branches (
             conversation_id, source_session_id, external_id,
             fork_point_provenance, updated_at
@@ -809,33 +748,33 @@ export class ConversationWriteRepository {
               sourceArtifactIDs.get(artifact.externalID)!,
               artifact.sourceIdentity ?? artifact.externalID,
               artifact.value.session.updatedAt,
-            ) as { id: number }).id,
+            ) as { id: number }
+          ).id,
         );
         branchIDs.set(artifact.externalID, branchID);
       }
 
       let turnOrdinal = 0;
       let callOrdinal = 0;
-      const canonicalTurns = new Map<string, {
-        id: number;
-        parentID: number | null;
-        owner: SourceArtifactFamilyMemberImport;
-        payload: ConversationTurnImport;
-        valueIndex: number;
-        entryIDs: number[];
-        entrySources: CanonicalEntrySource[];
-        callIDs: number[];
-        lastEntryID: number | null;
-      }>();
+      const canonicalTurns = new Map<
+        string,
+        {
+          id: number;
+          parentID: number | null;
+          owner: SourceArtifactFamilyMemberImport;
+          payload: ConversationTurnImport;
+          valueIndex: number;
+          entryIDs: number[];
+          entrySources: CanonicalEntrySource[];
+          callIDs: number[];
+          lastEntryID: number | null;
+        }
+      >();
       const canonicalCalls = new Map<string, number>();
-      const canonicalTurnValues: LinearConversationImport["session"]["turns"] =
-        [];
+      const canonicalTurnValues: LinearConversationImport["session"]["turns"] = [];
       const canonicalContexts = new Map<string, number>();
       const canonicalCallValues = new Map<number, (typeof allCalls)[number]>();
-      const launchTools = new Map<
-        string,
-        Array<{ modelCallID: number; toolEventID: number }>
-      >();
+      const launchTools = new Map<string, Array<{ modelCallID: number; toolEventID: number }>>();
       const artifactCallKeys = new Map<string, Set<string>>();
       const artifactEntryKeys = new Map<string, Set<string>>();
       const artifactPaths = new Map<string, number[]>();
@@ -880,7 +819,8 @@ export class ConversationWriteRepository {
       }) =>
         Number(
           // SAFETY: The static SQL projection and migrated schema define this row contract.
-          (this.#prepare(`
+          (
+            this.#prepare(`
         INSERT INTO conversation_entries (
           conversation_id, parent_entry_id, producer_model_call_id,
           producer_tool_event_id, output_ordinal, stable_source_id, kind, role,
@@ -889,26 +829,25 @@ export class ConversationWriteRepository {
         ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
         RETURNING id
       `).get(
-            conversationID,
-            options.parentEntryID,
-            options.producerModelCallID ?? null,
-            options.producerToolEventID ?? null,
-            options.outputOrdinal ?? null,
-            options.stableSourceID ?? null,
-            options.kind,
-            options.role ?? null,
-            options.occurredAt ?? null,
-            options.content?.preview ?? null,
-            options.content?.originalLength ?? null,
-            Number(options.content?.truncated ?? false),
-            options.content?.mimeType ?? null,
-            options.content?.contentHash ?? null,
-            options.nativeMetadata === undefined
-              ? null
-              : JSON.stringify(options.nativeMetadata),
-            options.turnID ?? null,
-            options.content?.kind ?? null,
-          ) as { id: number }).id,
+              conversationID,
+              options.parentEntryID,
+              options.producerModelCallID ?? null,
+              options.producerToolEventID ?? null,
+              options.outputOrdinal ?? null,
+              options.stableSourceID ?? null,
+              options.kind,
+              options.role ?? null,
+              options.occurredAt ?? null,
+              options.content?.preview ?? null,
+              options.content?.originalLength ?? null,
+              Number(options.content?.truncated ?? false),
+              options.content?.mimeType ?? null,
+              options.content?.contentHash ?? null,
+              options.nativeMetadata === undefined ? null : JSON.stringify(options.nativeMetadata),
+              options.turnID ?? null,
+              options.content?.kind ?? null,
+            ) as { id: number }
+          ).id,
         );
 
       const insertEntryOccurrence = (options: {
@@ -928,16 +867,16 @@ export class ConversationWriteRepository {
           identity_basis, evidence_json
         ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)
       `).run(
-            sourceArtifactIDs.get(options.artifact.externalID)!,
-            options.branchID,
-            options.entryID,
-            options.sourceEntryID ?? null,
-            options.sourceOrderStart ?? null,
-            options.sourceOrderEnd ?? null,
-            options.kind,
-            options.basis,
-            evidence(options.artifact),
-          );
+          sourceArtifactIDs.get(options.artifact.externalID)!,
+          options.branchID,
+          options.entryID,
+          options.sourceEntryID ?? null,
+          options.sourceOrderStart ?? null,
+          options.sourceOrderEnd ?? null,
+          options.kind,
+          options.basis,
+          evidence(options.artifact),
+        );
 
       const appendTurnCalls = (
         artifact: SourceArtifactFamilyMemberImport,
@@ -959,7 +898,8 @@ export class ConversationWriteRepository {
             callOrdinal++;
             callID = Number(
               // SAFETY: The static SQL projection and migrated schema define this row contract.
-              (this.#prepare(`
+              (
+                this.#prepare(`
                   INSERT INTO conversation_model_calls (
                     conversation_id, turn_id, source_call_id, ordinal,
                     call_within_turn, provider, model, started_at, completed_at,
@@ -974,29 +914,26 @@ export class ConversationWriteRepository {
                   ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
                   RETURNING id
                 `).get(
-                conversationID,
-                turnID,
-                call.sourceID ?? call.id,
-                callOrdinal,
-                call.callWithinTurn,
-                call.provider,
-                call.model,
-                call.startedAt,
-                call.completedAt ?? null,
-                call.reportedCost ?? null,
-                computeModelCallCost(
-                  call.tokens,
+                  conversationID,
+                  turnID,
+                  call.sourceID ?? call.id,
+                  callOrdinal,
+                  call.callWithinTurn,
+                  call.provider,
                   call.model,
                   call.startedAt,
-                  call.provider,
-                ) ?? null,
-                ...tokenValues(call.tokens),
-                call.activity.finishReason ?? null,
-                call.activity.images ?? null,
-                Number(call.activity.hasText),
-                Number(call.activity.hasReasoning),
-                ...reasoningValues(call.reasoningSetting),
-              ) as { id: number }).id,
+                  call.completedAt ?? null,
+                  call.reportedCost ?? null,
+                  computeModelCallCost(call.tokens, call.model, call.startedAt, call.provider) ??
+                    null,
+                  ...tokenValues(call.tokens),
+                  call.activity.finishReason ?? null,
+                  call.activity.images ?? null,
+                  Number(call.activity.hasText),
+                  Number(call.activity.hasReasoning),
+                  ...reasoningValues(call.reasoningSetting),
+                ) as { id: number }
+              ).id,
             );
             canonicalCalls.set(callKey, callID);
             canonicalCallValues.set(callID, call);
@@ -1021,7 +958,8 @@ export class ConversationWriteRepository {
           call.activity.tools.forEach((tool, index) => {
             const toolEventID = Number(
               // SAFETY: The static SQL projection and migrated schema define this row contract.
-              (this.#prepare(`
+              (
+                this.#prepare(`
                   INSERT INTO conversation_tool_events (
                     model_call_id, source_tool_id, ordinal, name, status,
                     started_at, completed_at, input_preview,
@@ -1030,29 +968,28 @@ export class ConversationWriteRepository {
                   ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
                   RETURNING id
                 `).get(
-                callID,
-                tool.sourceID ?? null,
-                index + 1,
-                tool.name,
-                tool.status,
-                tool.startedAt ?? null,
-                tool.completedAt ?? null,
-                tool.input?.preview ?? tool.inputPreview ?? null,
-                tool.input?.originalLength ?? null,
-                Number(tool.input?.truncated ?? false),
-                tool.output?.preview ?? tool.outputPreview ?? null,
-                tool.output?.originalLength ?? null,
-                Number(tool.output?.truncated ?? false),
-              ) as { id: number }).id,
+                  callID,
+                  tool.sourceID ?? null,
+                  index + 1,
+                  tool.name,
+                  tool.status,
+                  tool.startedAt ?? null,
+                  tool.completedAt ?? null,
+                  tool.input?.preview ?? tool.inputPreview ?? null,
+                  tool.input?.originalLength ?? null,
+                  Number(tool.input?.truncated ?? false),
+                  tool.output?.preview ?? tool.outputPreview ?? null,
+                  tool.output?.originalLength ?? null,
+                  Number(tool.output?.truncated ?? false),
+                ) as { id: number }
+              ).id,
             );
             if (tool.childExternalID !== undefined) {
               const launches = launchTools.get(tool.childExternalID) ?? [];
               launches.push({ modelCallID: callID, toolEventID });
               launchTools.set(tool.childExternalID, launches);
             }
-            if (
-              tool.output !== undefined || tool.outputPreview !== undefined
-            ) {
+            if (tool.output !== undefined || tool.outputPreview !== undefined) {
               const entryID = insertEntry({
                 parentEntryID: cursor.entryID,
                 turnID,
@@ -1063,8 +1000,7 @@ export class ConversationWriteRepository {
                 content: {
                   kind: "text",
                   preview: tool.output?.preview ?? tool.outputPreview,
-                  originalLength: tool.output?.originalLength ??
-                    tool.outputPreview?.length,
+                  originalLength: tool.output?.originalLength ?? tool.outputPreview?.length,
                   truncated: tool.output?.truncated,
                 },
                 producerToolEventID: toolEventID,
@@ -1079,23 +1015,26 @@ export class ConversationWriteRepository {
 
       for (const artifact of ordered) {
         const branchID = branchIDs.get(artifact.externalID)!;
-        const parentArtifact = artifact.parentSourceIdentity === undefined
-          ? undefined
-          : byIdentity.get(artifact.parentSourceIdentity);
+        const parentArtifact =
+          artifact.parentSourceIdentity === undefined
+            ? undefined
+            : byIdentity.get(artifact.parentSourceIdentity);
         let previousTurnID: number | null = null;
         let previousEntryID: number | null = null;
         const pathEntryIDs: number[] = [];
         const pathCallIDs: number[] = [];
-        const parentCallPath = parentArtifact === undefined
-          ? undefined
-          : artifactCallPaths.get(parentArtifact.externalID);
+        const parentCallPath =
+          parentArtifact === undefined
+            ? undefined
+            : artifactCallPaths.get(parentArtifact.externalID);
         let implicitParentCallPrefix: number[] = [];
         const callKeys = new Set<string>();
         const entryKeys = new Set<string>();
         let previousTurnKey: string | undefined;
         const unresolvedTurnAppearances = new Map<string, number>();
-        const contexts = [...(artifact.value.session.contextEvents ?? [])]
-          .sort((a, b) => a.sourceOrder - b.sourceOrder);
+        const contexts = [...(artifact.value.session.contextEvents ?? [])].sort(
+          (a, b) => a.sourceOrder - b.sourceOrder,
+        );
         const contextAppearances = new Map<string, number>();
         let contextIndex = 0;
 
@@ -1111,9 +1050,10 @@ export class ConversationWriteRepository {
               appearance = (contextAppearances.get(stableID) ?? 0) + 1;
               contextAppearances.set(stableID, appearance);
             }
-            const key = stableID === undefined
-              ? `${artifact.externalID}:context:${event.sourceOrder}`
-              : `stable:${stableID}:appearance:${appearance}`;
+            const key =
+              stableID === undefined
+                ? `${artifact.externalID}:context:${event.sourceOrder}`
+                : `stable:${stableID}:appearance:${appearance}`;
             let entryID = canonicalContexts.get(key);
             if (entryID === undefined) {
               entryID = insertEntry({
@@ -1125,9 +1065,7 @@ export class ConversationWriteRepository {
               });
               canonicalContexts.set(key, entryID);
             }
-            const basis: IdentityBasis = stableID === undefined
-              ? "unresolved"
-              : "stable-id";
+            const basis: IdentityBasis = stableID === undefined ? "unresolved" : "stable-id";
             insertEntryOccurrence({
               artifact,
               branchID,
@@ -1144,36 +1082,28 @@ export class ConversationWriteRepository {
           }
         };
 
-        for (
-          const [turnIndex, turn] of artifact.value.session.turns.entries()
-        ) {
-          insertContextsBefore(
-            turn.sourceOrderStart ?? Number.MAX_SAFE_INTEGER,
-          );
+        for (const [turnIndex, turn] of artifact.value.session.turns.entries()) {
+          insertContextsBefore(turn.sourceOrderStart ?? Number.MAX_SAFE_INTEGER);
           const turnBasis: IdentityBasis = turn.identityBasis ?? "unresolved";
-          const unresolvedTurnKey = previousTurnKey === undefined ||
-              turn.inputs === undefined || turn.inputs.length === 0
-            ? undefined
-            : `${previousTurnKey}:unresolved:${
-              turn.inputs.map((input) =>
-                entrySignature("message", "user", input)
-              ).join("|")
-            }`;
-          const unresolvedAppearance = unresolvedTurnKey === undefined
-            ? undefined
-            : (unresolvedTurnAppearances.get(unresolvedTurnKey) ?? 0) + 1;
+          const unresolvedTurnKey =
+            previousTurnKey === undefined || turn.inputs === undefined || turn.inputs.length === 0
+              ? undefined
+              : `${previousTurnKey}:unresolved:${turn.inputs
+                  .map((input) => entrySignature("message", "user", input))
+                  .join("|")}`;
+          const unresolvedAppearance =
+            unresolvedTurnKey === undefined
+              ? undefined
+              : (unresolvedTurnAppearances.get(unresolvedTurnKey) ?? 0) + 1;
           if (unresolvedAppearance !== undefined) {
-            unresolvedTurnAppearances.set(
-              unresolvedTurnKey!,
-              unresolvedAppearance,
-            );
+            unresolvedTurnAppearances.set(unresolvedTurnKey!, unresolvedAppearance);
           }
           const turnKey =
             confirmedIdentity(turnBasis) && turn.sourceID !== undefined
               ? `${turnBasis}:${turn.sourceID}`
               : unresolvedTurnKey === undefined
-              ? `${artifact.externalID}:turn:${turnIndex + 1}`
-              : `${unresolvedTurnKey}:${unresolvedAppearance}`;
+                ? `${artifact.externalID}:turn:${turnIndex + 1}`
+                : `${unresolvedTurnKey}:${unresolvedAppearance}`;
           let canonicalTurn = canonicalTurns.get(turnKey);
           const currentEntrySources = turnEntrySources(turn);
           let entryMatches: Array<{
@@ -1186,7 +1116,8 @@ export class ConversationWriteRepository {
             canonicalTurnValues.push({ ...turn, number: turnOrdinal });
             const turnID: number = Number(
               // SAFETY: The static SQL projection and migrated schema define this row contract.
-              (this.#prepare(`
+              (
+                this.#prepare(`
               INSERT INTO conversation_turns (
                 conversation_id, parent_turn_id, source_turn_id, ordinal,
                 started_at, reasoning_setting_name, reasoning_setting_value,
@@ -1201,7 +1132,8 @@ export class ConversationWriteRepository {
                   turnOrdinal,
                   turn.startedAt,
                   ...reasoningValues(turn.reasoningSetting),
-                ) as { id: number }).id,
+                ) as { id: number }
+              ).id,
             );
             const entryIDs: number[] = [];
             for (const input of turn.inputs ?? []) {
@@ -1221,15 +1153,7 @@ export class ConversationWriteRepository {
             const cursor: EntryCursor = {
               entryID: previousEntryID,
             };
-            appendTurnCalls(
-              artifact,
-              turnKey,
-              turnID,
-              turn.calls,
-              entryIDs,
-              callIDs,
-              cursor,
-            );
+            appendTurnCalls(artifact, turnKey, turnID, turn.calls, entryIDs, callIDs, cursor);
             previousEntryID = cursor.entryID;
             canonicalTurn = {
               id: turnID,
@@ -1243,33 +1167,20 @@ export class ConversationWriteRepository {
               lastEntryID: previousEntryID,
             };
             canonicalTurns.set(turnKey, canonicalTurn);
-            entryMatches = currentEntrySources.map((
-              source,
-              canonicalIndex,
-            ) => ({
+            entryMatches = currentEntrySources.map((source, canonicalIndex) => ({
               canonicalIndex,
               source,
             }));
           } else {
             const currentCanonicalTurn = canonicalTurn;
             if (currentCanonicalTurn.parentID !== previousTurnID) {
-              throw new Error(
-                `Conflicting canonical turn lineage: ${
-                  turn.sourceID ?? turnKey
-                }`,
-              );
+              throw new Error(`Conflicting canonical turn lineage: ${turn.sourceID ?? turnKey}`);
             }
             if (
               isWholeCallExtension(currentCanonicalTurn.payload, turn) &&
-              isSourceDescendant(
-                artifact,
-                currentCanonicalTurn.owner,
-                byIdentity,
-              )
+              isSourceDescendant(artifact, currentCanonicalTurn.owner, byIdentity)
             ) {
-              const extraCalls = turn.calls.slice(
-                currentCanonicalTurn.payload.calls.length,
-              );
+              const extraCalls = turn.calls.slice(currentCanonicalTurn.payload.calls.length);
               const cursor: EntryCursor = {
                 entryID: currentCanonicalTurn.lastEntryID,
               };
@@ -1285,19 +1196,13 @@ export class ConversationWriteRepository {
               currentCanonicalTurn.lastEntryID = cursor.entryID;
               currentCanonicalTurn.payload = {
                 ...currentCanonicalTurn.payload,
-                calls: [
-                  ...currentCanonicalTurn.payload.calls,
-                  ...extraCalls,
-                ],
+                calls: [...currentCanonicalTurn.payload.calls, ...extraCalls],
               };
               currentCanonicalTurn.owner = artifact;
-              currentCanonicalTurn.entrySources = turnEntrySources(
-                currentCanonicalTurn.payload,
-              );
+              currentCanonicalTurn.entrySources = turnEntrySources(currentCanonicalTurn.payload);
               canonicalTurnValues[currentCanonicalTurn.valueIndex] = {
                 ...currentCanonicalTurn.payload,
-                number:
-                  canonicalTurnValues[currentCanonicalTurn.valueIndex].number,
+                number: canonicalTurnValues[currentCanonicalTurn.valueIndex].number,
               };
             }
             const unmatchedCanonicalEntries = new Set(
@@ -1307,52 +1212,43 @@ export class ConversationWriteRepository {
               if (source.sourceID !== undefined) {
                 const byID = currentCanonicalTurn.entrySources.findIndex(
                   (candidate, index) =>
-                    unmatchedCanonicalEntries.has(index) &&
-                    candidate.sourceID === source.sourceID,
+                    unmatchedCanonicalEntries.has(index) && candidate.sourceID === source.sourceID,
                 );
                 if (byID !== -1) {
                   const matched = currentCanonicalTurn.entrySources[byID];
                   if (matched.signature !== source.signature) {
                     throw new Error(
-                      `Conflicting canonical entry shape: ${
-                        turn.sourceID ?? turnKey
-                      }`,
+                      `Conflicting canonical entry shape: ${turn.sourceID ?? turnKey}`,
                     );
                   }
                   unmatchedCanonicalEntries.delete(byID);
                   return { canonicalIndex: byID, source };
                 }
               }
-              const fallbackIndex = currentCanonicalTurn.entrySources
-                .findIndex(
-                  (candidate, index) =>
-                    unmatchedCanonicalEntries.has(index) &&
-                    source.signature === candidate.signature,
-                );
+              const fallbackIndex = currentCanonicalTurn.entrySources.findIndex(
+                (candidate, index) =>
+                  unmatchedCanonicalEntries.has(index) && source.signature === candidate.signature,
+              );
               if (fallbackIndex === -1) {
-                throw new Error(
-                  `Conflicting canonical entry shape: ${
-                    turn.sourceID ?? turnKey
-                  }`,
-                );
+                throw new Error(`Conflicting canonical entry shape: ${turn.sourceID ?? turnKey}`);
               }
               unmatchedCanonicalEntries.delete(fallbackIndex);
               return { canonicalIndex: fallbackIndex, source };
             });
-            previousEntryID = entryMatches.at(-1) === undefined
-              ? currentCanonicalTurn.lastEntryID
-              : currentCanonicalTurn
-                .entryIDs[entryMatches.at(-1)!.canonicalIndex];
+            previousEntryID =
+              entryMatches.at(-1) === undefined
+                ? currentCanonicalTurn.lastEntryID
+                : currentCanonicalTurn.entryIDs[entryMatches.at(-1)!.canonicalIndex];
           }
 
           for (const { canonicalIndex, source } of entryMatches) {
             const entryID = canonicalTurn.entryIDs[canonicalIndex];
-            const entryKey = source.sourceID === undefined
-              ? `${turnKey}:entry:${canonicalIndex + 1}`
-              : `stable:${source.sourceID}`;
-            const entryBasis: IdentityBasis = source.sourceID === undefined
-              ? turnBasis
-              : "stable-id";
+            const entryKey =
+              source.sourceID === undefined
+                ? `${turnKey}:entry:${canonicalIndex + 1}`
+                : `stable:${source.sourceID}`;
+            const entryBasis: IdentityBasis =
+              source.sourceID === undefined ? turnBasis : "stable-id";
             insertEntryOccurrence({
               artifact,
               branchID,
@@ -1360,12 +1256,7 @@ export class ConversationWriteRepository {
               sourceEntryID: source.sourceID,
               sourceOrderStart: source.sourceOrder ?? turn.sourceOrderStart,
               sourceOrderEnd: source.sourceOrder ?? turn.sourceOrderEnd,
-              kind: occurrenceKind(
-                artifact,
-                entryKey,
-                artifactEntryKeys,
-                entryBasis,
-              ),
+              kind: occurrenceKind(artifact, entryKey, artifactEntryKeys, entryBasis),
               basis: entryBasis,
             });
             pathEntryIDs.push(entryID);
@@ -1379,16 +1270,9 @@ export class ConversationWriteRepository {
                 : `${artifact.externalID}:${turnKey}:call:${call.callWithinTurn}`;
             const callID = canonicalTurn.callIDs[index];
             if (callID === undefined) {
-              throw new Error(
-                `Conflicting canonical call shape: ${turn.sourceID ?? turnKey}`,
-              );
+              throw new Error(`Conflicting canonical call shape: ${turn.sourceID ?? turnKey}`);
             }
-            const callKind = occurrenceKind(
-              artifact,
-              callKey,
-              artifactCallKeys,
-              callBasis,
-            );
+            const callKind = occurrenceKind(artifact, callKey, artifactCallKeys, callBasis);
             this.#prepare(`
               INSERT INTO artifact_model_call_occurrences (
                 source_session_id, branch_id, model_call_id, source_turn_id,
@@ -1408,23 +1292,17 @@ export class ConversationWriteRepository {
               evidence(artifact),
             );
             if (callKind === "executed") {
-              let predecessor = pathCallIDs.findLast((id) =>
-                !canonicalCallValues.get(id)!.id.startsWith(
-                  "context-operation:",
-                )
+              let predecessor = pathCallIDs.findLast(
+                (id) => !canonicalCallValues.get(id)!.id.startsWith("context-operation:"),
               );
               if (predecessor === undefined && parentCallPath !== undefined) {
-                const predecessorIndex = parentCallPath.findLastIndex((id) =>
-                  canonicalCallValues.get(id)!.startedAt <= call.startedAt &&
-                  !canonicalCallValues.get(id)!.id.startsWith(
-                    "context-operation:",
-                  )
+                const predecessorIndex = parentCallPath.findLastIndex(
+                  (id) =>
+                    canonicalCallValues.get(id)!.startedAt <= call.startedAt &&
+                    !canonicalCallValues.get(id)!.id.startsWith("context-operation:"),
                 );
                 if (predecessorIndex >= 0) {
-                  implicitParentCallPrefix = parentCallPath.slice(
-                    0,
-                    predecessorIndex + 1,
-                  );
+                  implicitParentCallPrefix = parentCallPath.slice(0, predecessorIndex + 1);
                   predecessor = parentCallPath[predecessorIndex];
                 }
               }
@@ -1438,25 +1316,16 @@ export class ConversationWriteRepository {
         }
         insertContextsBefore(Number.MAX_SAFE_INTEGER);
 
-        const parentPath = parentArtifact === undefined
-          ? undefined
-          : artifactPaths.get(parentArtifact.externalID);
+        const parentPath =
+          parentArtifact === undefined ? undefined : artifactPaths.get(parentArtifact.externalID);
         let forkPointEntryID: number | null = null;
-        let forkPointProvenance: "inferred-confirmed" | "unresolved" =
-          "unresolved";
+        let forkPointProvenance: "inferred-confirmed" | "unresolved" = "unresolved";
         if (parentPath !== undefined) {
-          const shared = pathEntryIDs.findIndex((entryID, index) =>
-            parentPath[index] !== entryID
-          );
-          const sharedLength = shared === -1
-            ? Math.min(pathEntryIDs.length, parentPath.length)
-            : shared;
-          forkPointEntryID = sharedLength === 0
-            ? null
-            : pathEntryIDs[sharedLength - 1];
-          forkPointProvenance = sharedLength === 0
-            ? "unresolved"
-            : "inferred-confirmed";
+          const shared = pathEntryIDs.findIndex((entryID, index) => parentPath[index] !== entryID);
+          const sharedLength =
+            shared === -1 ? Math.min(pathEntryIDs.length, parentPath.length) : shared;
+          forkPointEntryID = sharedLength === 0 ? null : pathEntryIDs[sharedLength - 1];
+          forkPointProvenance = sharedLength === 0 ? "unresolved" : "inferred-confirmed";
         }
         this.#prepare(`
           UPDATE conversation_branches SET forked_from_branch_id = ?,
@@ -1464,9 +1333,7 @@ export class ConversationWriteRepository {
             fork_point_provenance = ?
           WHERE id = ?
         `).run(
-          parentArtifact === undefined
-            ? null
-            : branchIDs.get(parentArtifact.externalID)!,
+          parentArtifact === undefined ? null : branchIDs.get(parentArtifact.externalID)!,
           forkPointEntryID,
           previousEntryID,
           forkPointProvenance,
@@ -1475,10 +1342,7 @@ export class ConversationWriteRepository {
         artifactCallKeys.set(artifact.externalID, callKeys);
         artifactEntryKeys.set(artifact.externalID, entryKeys);
         artifactPaths.set(artifact.externalID, pathEntryIDs);
-        artifactCallPaths.set(
-          artifact.externalID,
-          [...implicitParentCallPrefix, ...pathCallIDs],
-        );
+        artifactCallPaths.set(artifact.externalID, [...implicitParentCallPrefix, ...pathCallIDs]);
       }
 
       for (const [childExternalID, launches] of launchTools) {
@@ -1500,12 +1364,7 @@ export class ConversationWriteRepository {
             parent_conversation_id, child_conversation_id, model_call_id,
             tool_event_id, provenance
           ) VALUES (?, ?, ?, ?, 'explicit-tool-link')
-        `).run(
-          conversationID,
-          child.id,
-          launch.modelCallID,
-          launch.toolEventID,
-        );
+        `).run(conversationID, child.id, launch.modelCallID, launch.toolEventID);
       }
 
       const familyArtifactExternalIDs = new Set(
@@ -1519,10 +1378,7 @@ export class ConversationWriteRepository {
           INSERT OR IGNORE INTO conversation_subagent_launches (
             parent_conversation_id, child_conversation_id, provenance
           ) VALUES (?, ?, 'source-ancestry')
-        `).run(
-          conversationID,
-          subagentConversationIDs.get(subagent.externalID)!,
-        );
+        `).run(conversationID, subagentConversationIDs.get(subagent.externalID)!);
       }
 
       const uniqueCalls = [...canonicalCallValues.values()];
@@ -1537,26 +1393,21 @@ export class ConversationWriteRepository {
       for (const call of uniqueCalls) addTokenUsage(totalTokens, call.tokens);
       const reportedCosts = uniqueCalls.map((call) => call.reportedCost);
       const computedCosts = uniqueCalls.map((call) =>
-        computeModelCallCost(
-          call.tokens,
-          call.model,
-          call.startedAt,
-          call.provider,
-        )
+        computeModelCallCost(call.tokens, call.model, call.startedAt, call.provider),
       );
-      const reportedCost = reportedCosts.length > 0 &&
-          reportedCosts.every((cost) => cost !== undefined)
-        ? reportedCosts.reduce<number>((sum, cost) => sum + cost!, 0)
-        : undefined;
-      const computedCost = computedCosts.length > 0 &&
-          computedCosts.every((cost) => cost !== undefined)
-        ? computedCosts.reduce<number>((sum, cost) => sum + cost!, 0)
-        : undefined;
+      const reportedCost =
+        reportedCosts.length > 0 && reportedCosts.every((cost) => cost !== undefined)
+          ? reportedCosts.reduce<number>((sum, cost) => sum + cost!, 0)
+          : undefined;
+      const computedCost =
+        computedCosts.length > 0 && computedCosts.every((cost) => cost !== undefined)
+          ? computedCosts.reduce<number>((sum, cost) => sum + cost!, 0)
+          : undefined;
       const canonicalContextEvents = [
         ...new Map(
-          ordered.flatMap((artifact) =>
-            artifact.value.session.contextEvents ?? []
-          ).map((event) => [JSON.stringify(event), event]),
+          ordered
+            .flatMap((artifact) => artifact.value.session.contextEvents ?? [])
+            .map((event) => [JSON.stringify(event), event]),
         ).values(),
       ].toSorted((a, b) => a.sourceOrder - b.sourceOrder);
       const canonicalSession: LinearConversationImport = {
@@ -1567,12 +1418,8 @@ export class ConversationWriteRepository {
         session: {
           title: root.value.session.title,
           agent: root.value.session.agent,
-          updatedAt: Math.max(
-            ...ordered.map((item) => item.value.session.updatedAt),
-          ),
-          startedAt: startedAt.length === 0
-            ? undefined
-            : Math.min(...startedAt),
+          updatedAt: Math.max(...ordered.map((item) => item.value.session.updatedAt)),
+          startedAt: startedAt.length === 0 ? undefined : Math.min(...startedAt),
           endedAt: endedAt.length === 0 ? undefined : Math.max(...endedAt),
           providers,
           models,
@@ -1589,7 +1436,7 @@ export class ConversationWriteRepository {
         ...(family.subagents ?? []).map((subagent) =>
           familyArtifactExternalIDs.has(subagent.parentExternalID ?? "")
             ? { ...subagent, parentExternalID: canonicalSession.externalID }
-            : subagent
+            : subagent,
         ),
       ];
       const analyticsRollup = buildSessionRollup(familyTree);
@@ -1641,29 +1488,27 @@ export class ConversationWriteRepository {
     value: LinearConversationImport,
     conversationID: number,
     sourceArtifactID: number,
-    launchTools: Map<
-      string,
-      Array<{ modelCallID: number; toolEventID: number }>
-    >,
+    launchTools: Map<string, Array<{ modelCallID: number; toolEventID: number }>>,
   ) {
-    const analyticsRollup = buildSessionRollup([{
-      ...value,
-      parentExternalID: undefined,
-    }]);
+    const analyticsRollup = buildSessionRollup([
+      {
+        ...value,
+        parentExternalID: undefined,
+      },
+    ]);
     const branchID = Number(
       // SAFETY: The static SQL projection and migrated schema define this row contract.
-      (this.#prepare(`
+      (
+        this.#prepare(`
       INSERT INTO conversation_branches (
         conversation_id, source_session_id, external_id,
         fork_point_provenance, updated_at
       ) VALUES (?, ?, ?, 'unresolved', ?)
       RETURNING id
-    `).get(
-          conversationID,
-          sourceArtifactID,
-          value.externalID,
-          value.session.updatedAt,
-        ) as { id: number }).id,
+    `).get(conversationID, sourceArtifactID, value.externalID, value.session.updatedAt) as {
+          id: number;
+        }
+      ).id,
     );
     let previousTurnID: number | null = null;
     let previousEntryID: number | null = null;
@@ -1687,7 +1532,8 @@ export class ConversationWriteRepository {
     }) => {
       const entryID = Number(
         // SAFETY: The static SQL projection and migrated schema define this row contract.
-        (this.#prepare(`
+        (
+          this.#prepare(`
         INSERT INTO conversation_entries (
           conversation_id, parent_entry_id, producer_model_call_id,
           producer_tool_event_id, output_ordinal, stable_source_id, kind, role,
@@ -1710,12 +1556,11 @@ export class ConversationWriteRepository {
             Number(options.content?.truncated ?? false),
             options.content?.mimeType ?? null,
             options.content?.contentHash ?? null,
-            options.nativeMetadata === undefined
-              ? null
-              : JSON.stringify(options.nativeMetadata),
+            options.nativeMetadata === undefined ? null : JSON.stringify(options.nativeMetadata),
             options.turnID ?? null,
             options.content?.kind ?? null,
-          ) as { id: number }).id,
+          ) as { id: number }
+        ).id,
       );
       previousEntryID = entryID;
       this.#prepare(`
@@ -1737,7 +1582,8 @@ export class ConversationWriteRepository {
     for (const turn of value.session.turns) {
       const turnID: number = Number(
         // SAFETY: The static SQL projection and migrated schema define this row contract.
-        (this.#prepare(`
+        (
+          this.#prepare(`
         INSERT INTO conversation_turns (
           conversation_id, parent_turn_id, source_turn_id, ordinal, started_at,
           reasoning_setting_name, reasoning_setting_value,
@@ -1752,7 +1598,8 @@ export class ConversationWriteRepository {
             turn.number,
             turn.startedAt,
             ...reasoningValues(turn.reasoningSetting),
-          ) as { id: number }).id,
+          ) as { id: number }
+        ).id,
       );
       previousTurnID = turnID;
       turnIDs.set(turn.number, turnID);
@@ -1765,14 +1612,15 @@ export class ConversationWriteRepository {
           role: "user",
           occurredAt: turn.startedAt,
           content: input,
-        })
+        }),
       );
 
       for (const call of turn.calls) {
         callOrdinal++;
         const callID = Number(
           // SAFETY: The static SQL projection and migrated schema define this row contract.
-          (this.#prepare(`
+          (
+            this.#prepare(`
           INSERT INTO conversation_model_calls (
             conversation_id, turn_id, source_call_id, ordinal,
             call_within_turn, provider, model, started_at, completed_at,
@@ -1797,19 +1645,15 @@ export class ConversationWriteRepository {
               call.startedAt,
               call.completedAt ?? null,
               call.reportedCost ?? null,
-              computeModelCallCost(
-                call.tokens,
-                call.model,
-                call.startedAt,
-                call.provider,
-              ) ?? null,
+              computeModelCallCost(call.tokens, call.model, call.startedAt, call.provider) ?? null,
               ...tokenValues(call.tokens),
               call.activity.finishReason ?? null,
               call.activity.images ?? null,
               Number(call.activity.hasText),
               Number(call.activity.hasReasoning),
               ...reasoningValues(call.reasoningSetting),
-            ) as { id: number }).id,
+            ) as { id: number }
+          ).id,
         );
         callIDs.set(`${turn.number}:${call.callWithinTurn}`, callID);
         this.#prepare(`
@@ -1817,34 +1661,26 @@ export class ConversationWriteRepository {
             source_session_id, branch_id, model_call_id, source_turn_id,
             source_call_id, occurrence_kind, identity_basis
           ) VALUES (?, ?, ?, ?, ?, 'executed', 'unresolved')
-        `).run(
-          sourceArtifactID,
-          branchID,
-          callID,
-          `turn:${turn.number}`,
-          call.id,
-        );
+        `).run(sourceArtifactID, branchID, callID, `turn:${turn.number}`, call.id);
 
         (call.content ?? []).forEach((content, index) =>
           insertEntry({
             turnID,
-            stableSourceID:
-              `turn:${turn.number}:call:${call.callWithinTurn}:output:${
-                index + 1
-              }`,
+            stableSourceID: `turn:${turn.number}:call:${call.callWithinTurn}:output:${index + 1}`,
             kind: "message",
             role: content.kind === "reasoning" ? "reasoning" : "assistant",
             occurredAt: call.completedAt ?? call.startedAt,
             content,
             producerModelCallID: callID,
             outputOrdinal: index + 1,
-          })
+          }),
         );
 
         call.activity.tools.forEach((tool, index) => {
           const toolEventID = Number(
             // SAFETY: The static SQL projection and migrated schema define this row contract.
-            (this.#prepare(`
+            (
+              this.#prepare(`
             INSERT INTO conversation_tool_events (
               model_call_id, source_tool_id, ordinal, name, status,
               started_at, completed_at, input_preview, input_original_length,
@@ -1866,23 +1702,22 @@ export class ConversationWriteRepository {
                 tool.output?.preview ?? tool.outputPreview ?? null,
                 tool.output?.originalLength ?? null,
                 Number(tool.output?.truncated ?? false),
-              ) as { id: number }).id,
+              ) as { id: number }
+            ).id,
           );
           if (tool.output !== undefined || tool.outputPreview !== undefined) {
             insertEntry({
               turnID,
-              stableSourceID:
-                `turn:${turn.number}:call:${call.callWithinTurn}:tool:${
-                  index + 1
-                }:output`,
+              stableSourceID: `turn:${turn.number}:call:${call.callWithinTurn}:tool:${
+                index + 1
+              }:output`,
               kind: "tool-result",
               role: "tool",
               occurredAt: tool.completedAt,
               content: {
                 kind: "text",
                 preview: tool.output?.preview ?? tool.outputPreview,
-                originalLength: tool.output?.originalLength ??
-                  tool.outputPreview?.length,
+                originalLength: tool.output?.originalLength ?? tool.outputPreview?.length,
                 truncated: tool.output?.truncated,
               },
               producerToolEventID: toolEventID,
@@ -1949,17 +1784,15 @@ export class ConversationWriteRepository {
 
   #insertCacheMisses(
     conversationID: number,
-    session: Pick<
-      LinearConversationImport["session"],
-      "turns" | "contextEvents"
-    >,
+    session: Pick<LinearConversationImport["session"], "turns" | "contextEvents">,
     knownCallIDs?: Map<string, number>,
     knownTurnIDs?: Map<number, number>,
     knownPredecessors?: Map<number, number | undefined>,
   ) {
     // SAFETY: The static SQL branch projects the call and turn columns below.
-    const callRows = knownCallIDs === undefined
-      ? this.#prepare(`
+    const callRows =
+      knownCallIDs === undefined
+        ? (this.#prepare(`
         SELECT call.id, call.call_within_turn, turn.id AS turn_id,
           turn.ordinal AS turn_ordinal
         FROM conversation_model_calls call
@@ -1967,29 +1800,21 @@ export class ConversationWriteRepository {
         WHERE call.conversation_id = ?
         ORDER BY turn.ordinal, call.call_within_turn, call.ordinal
       `).all(conversationID) as Array<{
-        id: number;
-        call_within_turn: number;
-        turn_id: number;
-        turn_ordinal: number;
-      }>
-      : [];
-    const callIDs = knownCallIDs ?? new Map(callRows.map((row) => [
-      `${row.turn_ordinal}:${row.call_within_turn}`,
-      row.id,
-    ]));
-    const turnIDs = knownTurnIDs ?? new Map(callRows.map((row) => [
-      row.turn_ordinal,
-      row.turn_id,
-    ]));
-    const callKeysByID = new Map(
-      [...callIDs].map(([key, id]) => [id, key]),
-    );
+            id: number;
+            call_within_turn: number;
+            turn_id: number;
+            turn_ordinal: number;
+          }>)
+        : [];
+    const callIDs =
+      knownCallIDs ??
+      new Map(callRows.map((row) => [`${row.turn_ordinal}:${row.call_within_turn}`, row.id]));
+    const turnIDs = knownTurnIDs ?? new Map(callRows.map((row) => [row.turn_ordinal, row.turn_id]));
+    const callKeysByID = new Map([...callIDs].map(([key, id]) => [id, key]));
     const compactionCallKeys = new Set(
-      (session.contextEvents ?? []).filter((event) =>
-        event.type === "compaction" && event.affectedCall !== undefined
-      ).map((event) =>
-        `${event.affectedCall!.turn}:${event.affectedCall!.call}`
-      ),
+      (session.contextEvents ?? [])
+        .filter((event) => event.type === "compaction" && event.affectedCall !== undefined)
+        .map((event) => `${event.affectedCall!.turn}:${event.affectedCall!.call}`),
     );
     const cacheCalls: CacheAnalysisCall[] = session.turns.flatMap((turn) =>
       turn.calls.map((call) => {
@@ -2000,20 +1825,16 @@ export class ConversationWriteRepository {
           startedAt: call.startedAt,
           tokens: call.tokens,
           reasoningSetting: call.reasoningSetting ?? turn.reasoningSetting,
-          followsCompaction: compactionCallKeys.has(
-            `${turn.number}:${call.callWithinTurn}`,
-          ),
+          followsCompaction: compactionCallKeys.has(`${turn.number}:${call.callWithinTurn}`),
         };
         if (knownPredecessors !== undefined) {
           analyzed.previousCallID = callKeysByID.get(
-            knownPredecessors.get(
-              callIDs.get(`${turn.number}:${call.callWithinTurn}`)!,
-            )!,
+            knownPredecessors.get(callIDs.get(`${turn.number}:${call.callWithinTurn}`)!)!,
           );
           analyzed.predecessorResolved = true;
         }
         return analyzed;
-      })
+      }),
     );
     const callsByID = new Map(cacheCalls.map((call) => [call.id, call]));
     const insert = this.#prepare(`
@@ -2033,8 +1854,10 @@ export class ConversationWriteRepository {
       const turnID = turnIDs.get(currentTurn);
       const call = callsByID.get(miss.callID);
       if (
-        modelCallID === undefined || previousModelCallID === undefined ||
-        turnID === undefined || call === undefined
+        modelCallID === undefined ||
+        previousModelCallID === undefined ||
+        turnID === undefined ||
+        call === undefined
       ) {
         throw new Error(`Unknown conversation cache miss call: ${miss.callID}`);
       }
@@ -2069,14 +1892,16 @@ export class ConversationWriteRepository {
   ) {
     const enriched = enrichSessionSummary(detail);
     const summary = sessionListItemSchema.parse(
-      rollup.thinkingClassifiedCalls === 0 ? enriched : {
-        ...enriched,
-        thinking: {
-          latest: rollup.thinkingLatest,
-          values: rollup.thinkingValues,
-          classifiedCalls: rollup.thinkingClassifiedCalls,
-        },
-      },
+      rollup.thinkingClassifiedCalls === 0
+        ? enriched
+        : {
+            ...enriched,
+            thinking: {
+              latest: rollup.thinkingLatest,
+              values: rollup.thinkingValues,
+              classifiedCalls: rollup.thinkingClassifiedCalls,
+            },
+          },
     );
     this.#prepare(`
       UPDATE conversation_rollups SET summary_json = ?
@@ -2086,9 +1911,9 @@ export class ConversationWriteRepository {
 
   #sourceHarness(sourceID: number) {
     // SAFETY: The static SQL projection and migrated schema define this row contract.
-    const row = this.#prepare(
-      "SELECT harness FROM sources WHERE id = ?",
-    ).get(sourceID) as { harness: SessionSummary["harness"] } | undefined;
+    const row = this.#prepare("SELECT harness FROM sources WHERE id = ?").get(sourceID) as
+      | { harness: SessionSummary["harness"] }
+      | undefined;
     if (row === undefined) throw new Error(`Unknown source: ${sourceID}`);
     return row.harness;
   }

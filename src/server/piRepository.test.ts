@@ -25,11 +25,13 @@ test("imports mixed PI content formats without counting system messages", () => 
         role: "system",
         content: "",
         sections: { preamble: "You are a coding assistant." },
-        toolsAdded: [{
-          name: "read",
-          description: "Read files",
-          parameters: {},
-        }],
+        toolsAdded: [
+          {
+            name: "read",
+            description: "Read files",
+            parameters: {},
+          },
+        ],
       },
     },
     { type: "message", message: { role: "user", content: "Inspect sessions" } },
@@ -73,37 +75,45 @@ test("imports mixed PI content formats without counting system messages", () => 
     },
   ];
   const text = entries.map((entry) => JSON.stringify(entry)).join("\n");
-  const actual = normalizePiSession({
-    id: "mixed",
-    path: "/mixed.jsonl",
-    artifactPath: "mixed.jsonl",
-    updatedAt: 0,
-    size: text.length,
-  }, text);
+  const actual = normalizePiSession(
+    {
+      id: "mixed",
+      path: "/mixed.jsonl",
+      artifactPath: "mixed.jsonl",
+      updatedAt: 0,
+      size: text.length,
+    },
+    text,
+  );
 
   strictEqual(actual.summary.title, "Inspect sessions");
   strictEqual(actual.summary.userTurns, 2);
   strictEqual(actual.summary.modelCalls, 2);
   strictEqual(actual.summary.tokens.processed, 35);
   strictEqual(actual.summary.reportedCost, 0.03);
-  deepStrictEqual(actual.turns.map((turn) => turn.inputs), [
-    [{
-      kind: "text",
-      preview: "Inspect sessions",
-      originalLength: 16,
-      truncated: false,
-    }],
-    [{
-      kind: "text",
-      preview: "Inspect again",
-      originalLength: 13,
-      truncated: false,
-    }],
-  ]);
   deepStrictEqual(
-    actual.turns.flatMap((turn) =>
-      turn.calls.map((call) => call.activity.tools)
-    ),
+    actual.turns.map((turn) => turn.inputs),
+    [
+      [
+        {
+          kind: "text",
+          preview: "Inspect sessions",
+          originalLength: 16,
+          truncated: false,
+        },
+      ],
+      [
+        {
+          kind: "text",
+          preview: "Inspect again",
+          originalLength: 13,
+          truncated: false,
+        },
+      ],
+    ],
+  );
+  deepStrictEqual(
+    actual.turns.flatMap((turn) => turn.calls.map((call) => call.activity.tools)),
     [[], []],
   );
 });
@@ -170,81 +180,87 @@ test("normalizes PI JSONL sessions with tool activity and reported cost", () => 
       processed: 4760,
     },
     parentID: undefined,
-    turns: [{
-      number: 1,
-      startedAt: Date.parse("2026-07-11T13:36:55.000Z"),
-      inputs: [{
-        kind: "text",
-        preview: "Inspect sessions",
-        originalLength: 16,
-        truncated: false,
-      }],
-      calls: [
-        {
-          id: "assistant-1",
-          callWithinTurn: 1,
-          preview: "I'll inspect them.",
-          provider: "anthropic",
-          model: "claude-opus-4-8",
-          startedAt: Date.parse("2026-07-11T13:36:59.000Z"),
-          completedAt: Date.parse("2026-07-11T13:36:59.000Z"),
-          reportedCost: 0.01852875,
-          tokens: {
-            uncachedInput: 2,
-            cacheRead: 0,
-            cacheWrite: 2231,
-            cacheWrite5m: 2131,
-            cacheWrite1h: 100,
-            freshPrompt: 2233,
-            output: 183,
-            reasoning: 0,
-            processed: 2516,
+    turns: [
+      {
+        number: 1,
+        startedAt: Date.parse("2026-07-11T13:36:55.000Z"),
+        inputs: [
+          {
+            kind: "text",
+            preview: "Inspect sessions",
+            originalLength: 16,
+            truncated: false,
           },
-          activity: {
-            finishReason: "toolUse",
-            hasText: true,
-            hasReasoning: false,
-            tools: [{
-              name: "bash",
-              status: "completed",
-              startedAt: Date.parse("2026-07-11T13:36:59.000Z"),
-              completedAt: Date.parse("2026-07-11T13:37:00.000Z"),
-              inputPreview: '{"command":"ls"}',
-              outputPreview: "ok",
-            }],
+        ],
+        calls: [
+          {
+            id: "assistant-1",
+            callWithinTurn: 1,
+            preview: "I'll inspect them.",
+            provider: "anthropic",
+            model: "claude-opus-4-8",
+            startedAt: Date.parse("2026-07-11T13:36:59.000Z"),
+            completedAt: Date.parse("2026-07-11T13:36:59.000Z"),
+            reportedCost: 0.01852875,
+            tokens: {
+              uncachedInput: 2,
+              cacheRead: 0,
+              cacheWrite: 2231,
+              cacheWrite5m: 2131,
+              cacheWrite1h: 100,
+              freshPrompt: 2233,
+              output: 183,
+              reasoning: 0,
+              processed: 2516,
+            },
+            activity: {
+              finishReason: "toolUse",
+              hasText: true,
+              hasReasoning: false,
+              tools: [
+                {
+                  name: "bash",
+                  status: "completed",
+                  startedAt: Date.parse("2026-07-11T13:36:59.000Z"),
+                  completedAt: Date.parse("2026-07-11T13:37:00.000Z"),
+                  inputPreview: '{"command":"ls"}',
+                  outputPreview: "ok",
+                },
+              ],
+            },
+            contextEventsBefore: [],
           },
-          contextEventsBefore: [],
-        },
-        {
-          id: "assistant-2",
-          callWithinTurn: 2,
-          preview: "Done.",
-          provider: "anthropic",
-          model: "claude-opus-4-8",
-          startedAt: Date.parse("2026-07-11T13:37:05.000Z"),
-          completedAt: Date.parse("2026-07-11T13:37:05.000Z"),
-          reportedCost: 0.004,
-          tokens: {
-            uncachedInput: 3,
-            cacheRead: 2231,
-            cacheWrite: undefined,
-            cacheWrite5m: undefined,
-            cacheWrite1h: undefined,
-            freshPrompt: 3,
-            output: 6,
-            reasoning: 4,
-            processed: 2244,
+          {
+            id: "assistant-2",
+            callWithinTurn: 2,
+            preview: "Done.",
+            provider: "anthropic",
+            model: "claude-opus-4-8",
+            startedAt: Date.parse("2026-07-11T13:37:05.000Z"),
+            completedAt: Date.parse("2026-07-11T13:37:05.000Z"),
+            reportedCost: 0.004,
+            tokens: {
+              uncachedInput: 3,
+              cacheRead: 2231,
+              cacheWrite: undefined,
+              cacheWrite5m: undefined,
+              cacheWrite1h: undefined,
+              freshPrompt: 3,
+              output: 6,
+              reasoning: 4,
+              processed: 2244,
+            },
+            activity: {
+              finishReason: "stop",
+              hasText: true,
+              hasReasoning: true,
+              tools: [],
+            },
+            contextEventsBefore: [],
           },
-          activity: {
-            finishReason: "stop",
-            hasText: true,
-            hasReasoning: true,
-            tools: [],
-          },
-          contextEventsBefore: [],
-        },
-      ],
-    }],
+        ],
+      },
+    ],
     contextEvents: [],
     subagents: [],
   };

@@ -3,11 +3,7 @@ import { deepStrictEqual, strictEqual } from "node:assert/strict";
 import type { TokenUsage } from "./sessionSchemas.ts";
 import { contextRange, contextSize } from "./contextMetrics.ts";
 
-function tokens(
-  uncachedInput: number,
-  cacheRead = 0,
-  cacheWrite?: number,
-): TokenUsage {
+function tokens(uncachedInput: number, cacheRead = 0, cacheWrite?: number): TokenUsage {
   return {
     uncachedInput,
     cacheRead,
@@ -36,12 +32,11 @@ test("context range ignores opaque zero-context usage records", () => {
     },
     { first: "real", latest: "real", peak: "real" },
   );
-  deepStrictEqual(
-    contextRange([
-      { id: "opaque", startedAt: 20, tokens: tokens(0) },
-    ]),
-    { first: undefined, latest: undefined, peak: undefined },
-  );
+  deepStrictEqual(contextRange([{ id: "opaque", startedAt: 20, tokens: tokens(0) }]), {
+    first: undefined,
+    latest: undefined,
+    peak: undefined,
+  });
 });
 
 test("context range finds chronological endpoints and peak request", () => {

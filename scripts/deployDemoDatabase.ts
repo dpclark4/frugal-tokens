@@ -10,11 +10,13 @@ import { sqlitePath } from "../src/server/database.ts";
 
 const environment = "production";
 const volumeListing = z.object({
-  files: z.array(z.object({
-    path: z.string(),
-    type: z.string(),
-    modifiedAt: z.string().datetime({ offset: true }).nullable(),
-  })),
+  files: z.array(
+    z.object({
+      path: z.string(),
+      type: z.string(),
+      modifiedAt: z.string().datetime({ offset: true }).nullable(),
+    }),
+  ),
 });
 const snapshotPath =
   /^\/demo-archive-[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}\.sqlite$/;
@@ -22,35 +24,36 @@ const snapshotPath =
 type VolumeListing = z.infer<typeof volumeListing>;
 
 function obsoleteDatabaseFiles({ files }: VolumeListing): string[] {
-  const paths = new Set(
-    files.filter((file) => file.type === "file").map((file) => file.path),
-  );
-  const published = files.filter((file) =>
-    file.type === "file" && file.path.endsWith(".published") &&
-    snapshotPath.test(file.path.slice(0, -".published".length)) &&
-    paths.has(file.path.slice(0, -".published".length))
-  ).map((file) => {
-    if (file.modifiedAt === null) {
-      throw new Error("Missing snapshot publication time");
-    }
-    return {
-      path: file.path.slice(0, -".published".length),
-      time: Date.parse(file.modifiedAt),
-    };
-  }).sort((a, b) => b.time - a.time || a.path.localeCompare(b.path));
+  const paths = new Set(files.filter((file) => file.type === "file").map((file) => file.path));
+  const published = files
+    .filter(
+      (file) =>
+        file.type === "file" &&
+        file.path.endsWith(".published") &&
+        snapshotPath.test(file.path.slice(0, -".published".length)) &&
+        paths.has(file.path.slice(0, -".published".length)),
+    )
+    .map((file) => {
+      if (file.modifiedAt === null) {
+        throw new Error("Missing snapshot publication time");
+      }
+      return {
+        path: file.path.slice(0, -".published".length),
+        time: Date.parse(file.modifiedAt),
+      };
+    })
+    .sort((a, b) => b.time - a.time || a.path.localeCompare(b.path));
 
   // Older snapshots have no success markers; keep them until two verified
   // rollback versions exist. Failed uploads never count toward retention.
   if (published.length < 2) return [];
   const retained = new Set(published.slice(0, 2).map((file) => file.path));
-  return [...paths].filter((path) =>
-    snapshotPath.test(path) && !retained.has(path)
-  )
+  return [...paths]
+    .filter((path) => snapshotPath.test(path) && !retained.has(path))
     .flatMap((path) =>
-      ["-wal", "-shm", "-journal", ".published", ""].map((suffix) =>
-        `${path}${suffix}`
-      )
-        .filter((candidate) => paths.has(candidate))
+      ["-wal", "-shm", "-journal", ".published", ""]
+        .map((suffix) => `${path}${suffix}`)
+        .filter((candidate) => paths.has(candidate)),
     );
 }
 
@@ -60,11 +63,7 @@ function required(name: string) {
   return value;
 }
 
-async function run(
-  command: string,
-  args: string[],
-  environmentVariables?: NodeJS.ProcessEnv,
-) {
+async function run(command: string, args: string[], environmentVariables?: NodeJS.ProcessEnv) {
   const child = spawn(command, args, {
     env: { ...process.env, ...environmentVariables },
     stdio: ["ignore", "inherit", "inherit"],
@@ -86,29 +85,21 @@ const remoteDatabase = `/demo-archive-${crypto.randomUUID()}.sqlite`;
 const remoteDatabaseURL = `sqlite:/data${remoteDatabase}`;
 
 try {
-  await run(process.execPath, [
-    "--import",
-    "tsx",
-    "scripts/createDemoDatabase.ts",
-    "--output",
-    snapshot,
-  ], {
-    FRUGAL_TOKENS_DATABASE_URL: `sqlite:${sqlitePath(sourceDatabase)}`,
-  });
+  await run(
+    process.execPath,
+    ["--import", "tsx", "scripts/createDemoDatabase.ts", "--output", snapshot],
+    {
+      FRUGAL_TOKENS_DATABASE_URL: `sqlite:${sqlitePath(sourceDatabase)}`,
+    },
+  );
 
   // Plan cleanup before uploading; delete only after deployment succeeds.
-  const { stdout } = await promisify(execFile)("railway", [
-    "volume",
-    "files",
-    "--volume",
-    volume,
-    "list",
-    "/",
-    "--json",
-  ], { maxBuffer: 10 * 1024 * 1024 });
-  const obsoleteFiles = obsoleteDatabaseFiles(
-    volumeListing.parse(JSON.parse(stdout)),
+  const { stdout } = await promisify(execFile)(
+    "railway",
+    ["volume", "files", "--volume", volume, "list", "/", "--json"],
+    { maxBuffer: 10 * 1024 * 1024 },
   );
+  const obsoleteFiles = obsoleteDatabaseFiles(volumeListing.parse(JSON.parse(stdout)));
 
   await run("railway", [
     "volume",

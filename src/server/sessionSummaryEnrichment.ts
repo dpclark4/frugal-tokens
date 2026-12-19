@@ -8,11 +8,7 @@ import type {
 } from "../shared/sessionSchemas.ts";
 import { contextRange } from "../shared/contextMetrics.ts";
 import { rollupCosts } from "../shared/costMetrics.ts";
-import {
-  analyzeSessionCache,
-  sessionCacheIssues,
-  summarizeSessionCache,
-} from "./cacheAnalysis.ts";
+import { analyzeSessionCache, sessionCacheIssues, summarizeSessionCache } from "./cacheAnalysis.ts";
 import { priceSessionDetail } from "./pricing.ts";
 import { displayModelName } from "../shared/modelNames.ts";
 import type {
@@ -82,8 +78,7 @@ export function sessionDetailFromConversationImports(
             }
             if (tool.childExternalID !== undefined) {
               hydrated.childSessionID =
-                byID.get(tool.childExternalID)?.publicID ??
-                  tool.childExternalID;
+                byID.get(tool.childExternalID)?.publicID ?? tool.childExternalID;
             }
             if (tool.inputPreview !== undefined) {
               hydrated.inputPreview = tool.inputPreview;
@@ -108,9 +103,9 @@ export function sessionDetailFromConversationImports(
           startedAt: call.startedAt,
           tokens: call.tokens,
           activity,
-          contextEventsBefore: (attached.get(
-            `${turn.number}:${call.callWithinTurn}`,
-          ) ?? []).map(contextEvent),
+          contextEventsBefore: (attached.get(`${turn.number}:${call.callWithinTurn}`) ?? []).map(
+            contextEvent,
+          ),
         };
         const text = call.content?.find((content) => content.kind === "text");
         if (text?.preview !== undefined) hydrated.preview = text.preview;
@@ -147,8 +142,7 @@ export function sessionDetailFromConversationImports(
       modelCalls: turns.reduce((total, turn) => total + turn.calls.length, 0),
       tokens: value.session.tokens,
       turns,
-      contextEvents: events.filter((event) => event.affectedCall === undefined)
-        .map(contextEvent),
+      contextEvents: events.filter((event) => event.affectedCall === undefined).map(contextEvent),
       subagents: (children.get(value.externalID) ?? []).map(hydrate),
     };
     if (value.artifactPath !== undefined) {
@@ -167,8 +161,7 @@ export function sessionDetailFromConversationImports(
       hydrated.reportedCost = value.session.reportedCost;
     }
     if (value.parentExternalID !== undefined) {
-      hydrated.parentID = byID.get(value.parentExternalID)?.publicID ??
-        value.parentExternalID;
+      hydrated.parentID = byID.get(value.parentExternalID)?.publicID ?? value.parentExternalID;
     }
     if (value.session.agent !== undefined) {
       hydrated.agent = value.session.agent;
@@ -183,28 +176,18 @@ export function sessionDetailFromConversationImports(
 }
 
 function sumOptional(values: (number | undefined)[]) {
-  const present = values.filter((value): value is number =>
-    value !== undefined
-  );
-  return present.length === 0
-    ? undefined
-    : present.reduce((total, value) => total + value, 0);
+  const present = values.filter((value): value is number => value !== undefined);
+  return present.length === 0 ? undefined : present.reduce((total, value) => total + value, 0);
 }
 
 function sumTokens(values: TokenUsage[]): TokenUsage {
   return {
-    uncachedInput: values.reduce(
-      (total, tokens) => total + tokens.uncachedInput,
-      0,
-    ),
+    uncachedInput: values.reduce((total, tokens) => total + tokens.uncachedInput, 0),
     cacheRead: values.reduce((total, tokens) => total + tokens.cacheRead, 0),
     cacheWrite: sumOptional(values.map((tokens) => tokens.cacheWrite)),
     cacheWrite5m: sumOptional(values.map((tokens) => tokens.cacheWrite5m)),
     cacheWrite1h: sumOptional(values.map((tokens) => tokens.cacheWrite1h)),
-    freshPrompt: values.reduce(
-      (total, tokens) => total + tokens.freshPrompt,
-      0,
-    ),
+    freshPrompt: values.reduce((total, tokens) => total + tokens.freshPrompt, 0),
     output: values.reduce((total, tokens) => total + tokens.output, 0),
     reasoning: values.reduce((total, tokens) => total + tokens.reasoning, 0),
     processed: values.reduce((total, tokens) => total + tokens.processed, 0),
@@ -212,41 +195,33 @@ function sumTokens(values: TokenUsage[]): TokenUsage {
 }
 
 function sessionTree(session: SessionDetail): SessionDetail[] {
-  return [
-    session,
-    ...session.subagents.flatMap(sessionTree),
-  ];
+  return [session, ...session.subagents.flatMap(sessionTree)];
 }
 
 function imageInputCount(session: Pick<SessionDetail, "turns">) {
   return session.turns.reduce(
     (total, turn) =>
-      total + turn.calls.reduce(
-        (callTotal, call) => callTotal + (call.activity.images ?? 0),
-        0,
-      ),
+      total + turn.calls.reduce((callTotal, call) => callTotal + (call.activity.images ?? 0), 0),
     0,
   );
 }
 
 function compactionCount(session: SessionDetail): number {
-  return (session.contextEvents ?? []).filter((event) =>
-    event.type === "compaction"
-  ).length +
+  return (
+    (session.contextEvents ?? []).filter((event) => event.type === "compaction").length +
     session.turns.reduce(
       (total, turn) =>
-        total + turn.calls.reduce(
+        total +
+        turn.calls.reduce(
           (callTotal, call) =>
-            callTotal + (call.contextEventsBefore ?? []).filter((event) =>
-              event.type === "compaction"
-            ).length,
+            callTotal +
+            (call.contextEventsBefore ?? []).filter((event) => event.type === "compaction").length,
           0,
         ),
       0,
-    ) + session.subagents.reduce(
-      (total, subagent) => total + compactionCount(subagent),
-      0,
-    );
+    ) +
+    session.subagents.reduce((total, subagent) => total + compactionCount(subagent), 0)
+  );
 }
 
 /** Produces the fully enriched list representation from one hydrated tree. */
@@ -264,7 +239,7 @@ export function enrichSessionSummary(detail: SessionDetail): SessionSummary {
         tokens: call.tokens,
         turn: turn.number,
         call: call.callWithinTurn,
-      }))
+      })),
     ),
   );
   const lastModel = detail.models.at(-1);
@@ -273,9 +248,7 @@ export function enrichSessionSummary(detail: SessionDetail): SessionSummary {
     userTurns: priced.userTurns,
     modelCalls: priced.modelCalls,
     computedCost: priced.computedCost,
-    displayModel: lastModel === undefined
-      ? undefined
-      : displayModelName(lastModel),
+    displayModel: lastModel === undefined ? undefined : displayModelName(lastModel),
     cacheSummary: summarizeSessionCache(analyzed),
     cacheIssues: sessionCacheIssues(analyzed),
     compactionCount: compactionCount(analyzed),
@@ -284,26 +257,14 @@ export function enrichSessionSummary(detail: SessionDetail): SessionSummary {
     contextPeakTurn: context.peak?.call.turn,
     contextPeakCall: context.peak?.call.call,
     subagentCount: descendants.length,
-    subagentModelCalls: descendants.reduce(
-      (total, item) => total + item.modelCalls,
-      0,
-    ),
-    inclusiveUserTurns: sessions.reduce(
-      (total, item) => total + item.userTurns,
-      0,
-    ),
-    inclusiveModelCalls: sessions.reduce(
-      (total, item) => total + item.modelCalls,
-      0,
-    ),
+    subagentModelCalls: descendants.reduce((total, item) => total + item.modelCalls, 0),
+    inclusiveUserTurns: sessions.reduce((total, item) => total + item.userTurns, 0),
+    inclusiveModelCalls: sessions.reduce((total, item) => total + item.modelCalls, 0),
     inclusiveReportedCost: reportedCosts.every((cost) => cost !== undefined)
       ? reportedCosts.reduce((total, cost) => total + cost!, 0)
       : undefined,
     inclusiveComputedCost: computed.cost,
-    inclusiveImageInputs: sessions.reduce(
-      (total, item) => total + imageInputCount(item),
-      0,
-    ),
+    inclusiveImageInputs: sessions.reduce((total, item) => total + imageInputCount(item), 0),
     inclusiveTokens: sumTokens(sessions.map((item) => item.tokens)),
   };
 }

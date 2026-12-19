@@ -47,7 +47,7 @@
 }
 
 .session-options-toolbar button:disabled {
-  opacity: .45;
+  opacity: 0.45;
   cursor: default;
 }
 
@@ -116,7 +116,7 @@
   border: 1px solid var(--dashboard-rule);
   border-radius: 7px;
   background: var(--dashboard-panel);
-  box-shadow: 0 12px 32px rgba(32, 53, 48, .15);
+  box-shadow: 0 12px 32px rgba(32, 53, 48, 0.15);
   color: var(--dashboard-ink);
   font: var(--dashboard-type-label)/1.4 var(--mono);
 }
@@ -177,7 +177,7 @@
 }
 
 .session-options-models label[aria-disabled="true"] {
-  opacity: .55;
+  opacity: 0.55;
   cursor: not-allowed;
   background: none;
 }
@@ -212,7 +212,7 @@
 }
 
 .session-options-models label[data-selected="true"] {
-  background: rgba(32, 53, 48, .035);
+  background: rgba(32, 53, 48, 0.035);
 }
 
 .session-options-model-name {

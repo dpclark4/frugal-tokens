@@ -26,11 +26,7 @@ function inheritedCustomProperties(element: HTMLElement) {
 }
 
 export async function copyElementScreenshot(element: HTMLElement) {
-  if (
-    !globalThis.isSecureContext ||
-    !navigator.clipboard?.write ||
-    !globalThis.ClipboardItem
-  ) {
+  if (!globalThis.isSecureContext || !navigator.clipboard?.write || !globalThis.ClipboardItem) {
     throw new Error("Image clipboard access is unavailable");
   }
 
@@ -38,9 +34,7 @@ export async function copyElementScreenshot(element: HTMLElement) {
   // Keep the page's current layout width; scrollWidth can include an
   // overflowing chart or table and make the cloned page unexpectedly wider.
   const width = Math.ceil(bounds.width);
-  const excluded = element.querySelector<HTMLElement>(
-    "[data-screenshot-exclude]",
-  );
+  const excluded = element.querySelector<HTMLElement>("[data-screenshot-exclude]");
   const height = excluded
     ? Math.ceil(excluded.getBoundingClientRect().top - bounds.top)
     : Math.ceil(Math.max(element.scrollHeight, bounds.height));
@@ -48,10 +42,11 @@ export async function copyElementScreenshot(element: HTMLElement) {
     backgroundColor: pageBackground,
     cacheBust: true,
     filter: (node) =>
-      !(node instanceof Element && (
-        node.hasAttribute("data-screenshot-control") ||
-        node.hasAttribute("data-screenshot-exclude")
-      )),
+      !(
+        node instanceof Element &&
+        (node.hasAttribute("data-screenshot-control") ||
+          node.hasAttribute("data-screenshot-exclude"))
+      ),
     height,
     pixelRatio: 2,
     // SAFETY: html-to-image accepts partial CSS declarations plus inherited custom properties.
@@ -65,7 +60,5 @@ export async function copyElementScreenshot(element: HTMLElement) {
     return result;
   });
 
-  await navigator.clipboard.write([
-    new ClipboardItem({ "image/png": blob }),
-  ]);
+  await navigator.clipboard.write([new ClipboardItem({ "image/png": blob })]);
 }

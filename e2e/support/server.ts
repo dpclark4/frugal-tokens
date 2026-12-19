@@ -39,11 +39,7 @@ export async function startServer() {
     }
     const root = fileURLToPath(new URL("../../", import.meta.url));
     const listening = Promise.withResolvers<string>();
-    const server = spawn(process.execPath, [
-      "--import",
-      "tsx",
-      "e2e/support/main.ts",
-    ], {
+    const server = spawn(process.execPath, ["--import", "tsx", "e2e/support/main.ts"], {
       cwd: root,
       env: {
         HOME: directory,
@@ -71,10 +67,7 @@ export async function startServer() {
     server.stderr.setEncoding("utf8").on("data", (chunk: string) => {
       errors += chunk;
     });
-    timer = setTimeout(
-      () => listening.reject(new Error("Server startup timed out")),
-      30_000,
-    );
+    timer = setTimeout(() => listening.reject(new Error("Server startup timed out")), 30_000);
     const url = await listening.promise;
     clearTimeout(timer);
     // This awaits startup's in-flight import, or runs a completed second sync.

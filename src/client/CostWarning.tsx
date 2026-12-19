@@ -21,13 +21,7 @@ export function costsMismatch(reported?: number, computed?: number) {
   return Math.abs(reported - computed) > COST_EPSILON;
 }
 
-export function CostWarning({
-  reported,
-  computed,
-}: {
-  reported?: number;
-  computed?: number;
-}) {
+export function CostWarning({ reported, computed }: { reported?: number; computed?: number }) {
   const tooltipID = useId();
   const triggerRef = useRef<HTMLSpanElement>(null);
   const tooltipRef = useRef<HTMLSpanElement>(null);
@@ -47,28 +41,18 @@ export function CostWarning({
       const gap = 9;
       const left = Math.max(
         margin,
-        Math.min(
-          anchor.right + 6 - width,
-          globalThis.innerWidth - width - margin,
-        ),
+        Math.min(anchor.right + 6 - width, globalThis.innerWidth - width - margin),
       );
       const above = anchor.top >= height + gap + margin;
       const top = above ? anchor.top - height - gap : anchor.bottom + gap;
       tooltip.style.left = `${left}px`;
-      tooltip.style.top = `${
-        Math.max(
-          margin,
-          Math.min(top, globalThis.innerHeight - height - margin),
-        )
-      }px`;
+      tooltip.style.top = `${Math.max(
+        margin,
+        Math.min(top, globalThis.innerHeight - height - margin),
+      )}px`;
       tooltip.style.setProperty(
         "--cost-warning-arrow-left",
-        `${
-          Math.max(
-            8,
-            Math.min(anchor.left + anchor.width / 2 - left - 4, width - 16),
-          )
-        }px`,
+        `${Math.max(8, Math.min(anchor.left + anchor.width / 2 - left - 4, width - 16))}px`,
       );
       tooltip.dataset.placement = above ? "above" : "below";
     };
@@ -107,37 +91,27 @@ export function CostWarning({
       aria-label={label}
       aria-describedby={open ? tooltipID : undefined}
     >
-      <CircleAlert
-        className="cost-warning-icon"
-        size={14}
-        strokeWidth={2.25}
-        aria-hidden="true"
-      />
-      {open && createPortal(
-        <span
-          ref={tooltipRef}
-          className="tooltip-surface cost-warning-tooltip"
-          id={tooltipID}
-          role="tooltip"
-        >
-          <span className="cost-warning-heading">
-            {missingComputed
-              ? "Calculated pricing unavailable"
-              : "Pricing differs"}
-          </span>
-          {missingComputed
-            ? (
+      <CircleAlert className="cost-warning-icon" size={14} strokeWidth={2.25} aria-hidden="true" />
+      {open &&
+        createPortal(
+          <span
+            ref={tooltipRef}
+            className="tooltip-surface cost-warning-tooltip"
+            id={tooltipID}
+            role="tooltip"
+          >
+            <span className="cost-warning-heading">
+              {missingComputed ? "Calculated pricing unavailable" : "Pricing differs"}
+            </span>
+            {missingComputed ? (
               <>
-                <span className="cost-warning-reason">
-                  No matching rate card
-                </span>
+                <span className="cost-warning-reason">No matching rate card</span>
                 <span className="cost-warning-row">
                   <span>Reported</span>
                   <b>{preciseMoney.format(reported)}</b>
                 </span>
               </>
-            )
-            : (
+            ) : (
               <span className="cost-warning-rows">
                 <span className="cost-warning-row">
                   <span>Calculated</span>
@@ -151,16 +125,15 @@ export function CostWarning({
                   <span>Difference</span>
                   <b>
                     {difference! >= 0 ? "+" : "−"}
-                    {preciseMoney.format(
-                      Math.abs(difference!),
-                    )} · {percent.format(Math.abs(difference! / reported!))}
+                    {preciseMoney.format(Math.abs(difference!))} ·{" "}
+                    {percent.format(Math.abs(difference! / reported!))}
                   </b>
                 </span>
               </span>
             )}
-        </span>,
-        document.body,
-      )}
+          </span>,
+          document.body,
+        )}
     </span>
   );
 }

@@ -1,7 +1,4 @@
-import type {
-  OverviewResponse,
-  SessionDetail,
-} from "../shared/sessionSchemas.ts";
+import type { OverviewResponse, SessionDetail } from "../shared/sessionSchemas.ts";
 import { contextSize } from "../shared/contextMetrics.ts";
 import type { SessionOverviewRollup } from "./sessionRollups.ts";
 import { canonicalModelId } from "../shared/modelNames.ts";
@@ -23,9 +20,7 @@ export type StoredOverviewRollup = {
   overview: SessionOverviewRollup;
 };
 
-type Distribution = NonNullable<
-  OverviewResponse["sessionProfile"]["turns"]
->;
+type Distribution = NonNullable<OverviewResponse["sessionProfile"]["turns"]>;
 
 type ModelBucket = {
   model: string;
@@ -53,8 +48,7 @@ function percentile(values: number[], quantile: number) {
   const index = (values.length - 1) * quantile;
   const lower = Math.floor(index);
   const remainder = index - lower;
-  return values[lower] + (values[lower + 1] - values[lower]) * remainder ||
-    values[lower];
+  return values[lower] + (values[lower + 1] - values[lower]) * remainder || values[lower];
 }
 
 function distribution(values: number[]): Distribution | undefined {
@@ -68,10 +62,7 @@ function distribution(values: number[]): Distribution | undefined {
 }
 
 function sessionTree(session: SessionDetail): SessionDetail[] {
-  return [
-    session,
-    ...session.subagents.flatMap((subagent) => sessionTree(subagent)),
-  ];
+  return [session, ...session.subagents.flatMap((subagent) => sessionTree(subagent))];
 }
 
 function turnExecutionEnd(turn: SessionDetail["turns"][number]) {
@@ -79,11 +70,7 @@ function turnExecutionEnd(turn: SessionDetail["turns"][number]) {
   for (const call of turn.calls) {
     end = Math.max(end, call.completedAt ?? call.startedAt);
     for (const tool of call.activity.tools) {
-      end = Math.max(
-        end,
-        tool.completedAt ?? tool.startedAt ?? call.completedAt ??
-          call.startedAt,
-      );
+      end = Math.max(end, tool.completedAt ?? tool.startedAt ?? call.completedAt ?? call.startedAt);
     }
   }
   return end;
@@ -110,10 +97,7 @@ function localDayBounds(date: string): Interval {
   };
 }
 
-function dailyRotationPeaks(
-  activeDates: Set<string>,
-  intervalsBySession: Map<string, Interval[]>,
-) {
+function dailyRotationPeaks(activeDates: Set<string>, intervalsBySession: Map<string, Interval[]>) {
   const merged = [...intervalsBySession.values()].flatMap(mergeIntervals);
   return [...activeDates].map((date) => {
     const day = localDayBounds(date);
@@ -145,9 +129,7 @@ function modelResult(
     input: bucket.input,
     spend: bucket.spend,
     spendShare: totalSpend === 0 ? 0 : bucket.spend / totalSpend,
-    efficiency: bucket.input === 0
-      ? undefined
-      : bucket.cacheRead / bucket.input,
+    efficiency: bucket.input === 0 ? undefined : bucket.cacheRead / bucket.input,
     hasUnpricedCost: bucket.hasUnpricedCost,
     isOther,
   };
@@ -195,28 +177,24 @@ export function aggregateOverviewRollups(
 
   for (const root of roots) {
     const rootKey = String(root.rootSessionID);
-    const executionIntervals = root.overview.executionIntervals.map(
-      (interval) => ({
-        start: interval.startedAt,
-        end: interval.executionEndAt,
-      }),
-    );
+    const executionIntervals = root.overview.executionIntervals.map((interval) => ({
+      start: interval.startedAt,
+      end: interval.executionEndAt,
+    }));
     if (executionIntervals.length > 0) {
-      const sessionStart = Math.min(
-        ...executionIntervals.map((interval) => interval.start),
-      );
-      const sessionEnd = Math.max(
-        ...executionIntervals.map((interval) => interval.end),
-      );
-      const intervals = executionIntervals.map((interval) => ({
-        start: Math.max(sessionStart, interval.start - rotationBuffer),
-        end: Math.min(sessionEnd, interval.end + rotationBuffer),
-      })).filter((interval) => interval.end > start && interval.start <= end);
+      const sessionStart = Math.min(...executionIntervals.map((interval) => interval.start));
+      const sessionEnd = Math.max(...executionIntervals.map((interval) => interval.end));
+      const intervals = executionIntervals
+        .map((interval) => ({
+          start: Math.max(sessionStart, interval.start - rotationBuffer),
+          end: Math.min(sessionEnd, interval.end + rotationBuffer),
+        }))
+        .filter((interval) => interval.end > start && interval.start <= end);
       if (intervals.length > 0) rotationIntervals.set(rootKey, intervals);
     }
 
-    const days = root.overview.days.filter((day) =>
-      day.firstTurnAt >= start && day.firstTurnAt <= end
+    const days = root.overview.days.filter(
+      (day) => day.firstTurnAt >= start && day.firstTurnAt <= end,
     );
     if (days.length === 0) continue;
     sessions++;
@@ -286,16 +264,11 @@ export function aggregateOverviewRollups(
     if (days.length > 1) multiDaySessions++;
   }
 
-  const totalSpend = [...models.values()].reduce(
-    (sum, model) => sum + model.spend,
-    0,
+  const totalSpend = [...models.values()].reduce((sum, model) => sum + model.spend, 0);
+  const rankedModels = [...models.values()].sort(
+    (a, b) => b.spend - a.spend || b.input - a.input || a.model.localeCompare(b.model),
   );
-  const rankedModels = [...models.values()].sort((a, b) =>
-    b.spend - a.spend || b.input - a.input || a.model.localeCompare(b.model)
-  );
-  const topModels = rankedModels.slice(0, 4).map((model) =>
-    modelResult(model, totalSpend)
-  );
+  const topModels = rankedModels.slice(0, 4).map((model) => modelResult(model, totalSpend));
   if (rankedModels.length > 4) {
     const other = rankedModels.slice(4).reduce<ModelBucket>(
       (result, model) => {
@@ -319,12 +292,8 @@ export function aggregateOverviewRollups(
   }
 
   const dailySessionValues = [...dailySessions.values()].map((day) => day.size);
-  const dailyTurnValues = [...activeDates].map((date) =>
-    dailyTurns.get(date) ?? 0
-  );
-  const dailySpendValues = [...activeDates].map((date) =>
-    dailySpend.get(date) ?? 0
-  );
+  const dailyTurnValues = [...activeDates].map((date) => dailyTurns.get(date) ?? 0);
+  const dailySpendValues = [...activeDates].map((date) => dailySpend.get(date) ?? 0);
   const rotationPeaks = dailyRotationPeaks(activeDates, rotationIntervals);
 
   return {
@@ -335,9 +304,7 @@ export function aggregateOverviewRollups(
     activeWeekdays: activeWeekdays.size,
     elapsedWeekdays,
     weekendDays: weekendDates.size,
-    weekdayActivityRate: elapsedWeekdays === 0
-      ? 0
-      : activeWeekdays.size / elapsedWeekdays,
+    weekdayActivityRate: elapsedWeekdays === 0 ? 0 : activeWeekdays.size / elapsedWeekdays,
     subagentCoverage,
     activity: {
       sessions: distribution(dailySessionValues),
@@ -354,9 +321,7 @@ export function aggregateOverviewRollups(
       elapsed: distribution(profileElapsed),
       spend: distribution(profileSpend),
       efficiency: distribution(profileEfficiency),
-      overallEfficiency: overallInput === 0
-        ? undefined
-        : overallCacheRead / overallInput,
+      overallEfficiency: overallInput === 0 ? undefined : overallCacheRead / overallInput,
       hasUnpricedCost,
     },
     multiDaySessions,
@@ -413,21 +378,17 @@ export function aggregateOverview(
       end: turnExecutionEnd(turn),
     }));
     if (executionIntervals.length > 0) {
-      const sessionStart = Math.min(
-        ...executionIntervals.map((interval) => interval.start),
-      );
-      const sessionEnd = Math.max(
-        ...executionIntervals.map((interval) => interval.end),
-      );
-      const intervals = executionIntervals.map((interval) => ({
-        start: Math.max(sessionStart, interval.start - rotationBuffer),
-        end: Math.min(sessionEnd, interval.end + rotationBuffer),
-      })).filter((interval) => interval.end > start && interval.start <= end);
+      const sessionStart = Math.min(...executionIntervals.map((interval) => interval.start));
+      const sessionEnd = Math.max(...executionIntervals.map((interval) => interval.end));
+      const intervals = executionIntervals
+        .map((interval) => ({
+          start: Math.max(sessionStart, interval.start - rotationBuffer),
+          end: Math.min(sessionEnd, interval.end + rotationBuffer),
+        }))
+        .filter((interval) => interval.end > start && interval.start <= end);
       if (intervals.length > 0) rotationIntervals.set(rootKey, intervals);
     }
-    const turns = allTurns.filter((turn) =>
-      turn.startedAt >= start && turn.startedAt <= end
-    );
+    const turns = allTurns.filter((turn) => turn.startedAt >= start && turn.startedAt <= end);
     if (turns.length === 0) continue;
     sessions++;
 
@@ -501,16 +462,11 @@ export function aggregateOverview(
     if (sessionDates.size > 1) multiDaySessions++;
   }
 
-  const totalSpend = [...models.values()].reduce(
-    (sum, model) => sum + model.spend,
-    0,
+  const totalSpend = [...models.values()].reduce((sum, model) => sum + model.spend, 0);
+  const rankedModels = [...models.values()].sort(
+    (a, b) => b.spend - a.spend || b.input - a.input || a.model.localeCompare(b.model),
   );
-  const rankedModels = [...models.values()].sort((a, b) =>
-    b.spend - a.spend || b.input - a.input || a.model.localeCompare(b.model)
-  );
-  const topModels = rankedModels.slice(0, 4).map((model) =>
-    modelResult(model, totalSpend)
-  );
+  const topModels = rankedModels.slice(0, 4).map((model) => modelResult(model, totalSpend));
   if (rankedModels.length > 4) {
     const other = rankedModels.slice(4).reduce<ModelBucket>(
       (result, model) => {
@@ -534,12 +490,8 @@ export function aggregateOverview(
   }
 
   const dailySessionValues = [...dailySessions.values()].map((day) => day.size);
-  const dailyTurnValues = [...activeDates].map((date) =>
-    dailyTurns.get(date) ?? 0
-  );
-  const dailySpendValues = [...activeDates].map((date) =>
-    dailySpend.get(date) ?? 0
-  );
+  const dailyTurnValues = [...activeDates].map((date) => dailyTurns.get(date) ?? 0);
+  const dailySpendValues = [...activeDates].map((date) => dailySpend.get(date) ?? 0);
   const rotationPeaks = dailyRotationPeaks(activeDates, rotationIntervals);
 
   return {
@@ -550,9 +502,7 @@ export function aggregateOverview(
     activeWeekdays: activeWeekdays.size,
     elapsedWeekdays,
     weekendDays: weekendDates.size,
-    weekdayActivityRate: elapsedWeekdays === 0
-      ? 0
-      : activeWeekdays.size / elapsedWeekdays,
+    weekdayActivityRate: elapsedWeekdays === 0 ? 0 : activeWeekdays.size / elapsedWeekdays,
     subagentCoverage,
     activity: {
       sessions: distribution(dailySessionValues),
@@ -569,9 +519,7 @@ export function aggregateOverview(
       elapsed: distribution(profileElapsed),
       spend: distribution(profileSpend),
       efficiency: distribution(profileEfficiency),
-      overallEfficiency: overallInput === 0
-        ? undefined
-        : overallCacheRead / overallInput,
+      overallEfficiency: overallInput === 0 ? undefined : overallCacheRead / overallInput,
       hasUnpricedCost,
     },
     multiDaySessions,

@@ -41,8 +41,7 @@ function session(
     modelCalls: turns.length,
     tokens: tokens(
       usage.reduce(
-        (sum, value) =>
-          sum + value.uncachedInput + value.cacheRead + (value.cacheWrite ?? 0),
+        (sum, value) => sum + value.uncachedInput + value.cacheRead + (value.cacheWrite ?? 0),
         0,
       ),
       usage.reduce((sum, value) => sum + value.cacheRead, 0),
@@ -50,18 +49,20 @@ function session(
     turns: turns.map((turn, index) => ({
       number: index + 1,
       startedAt: turn.startedAt,
-      calls: [{
-        id: `${id}-${index + 1}`,
-        callWithinTurn: 1,
-        provider: "test",
-        model: turn.model ?? "model",
-        startedAt: turn.startedAt,
-        completedAt: turn.startedAt + 60_000,
-        computedCost: turn.cost,
-        reportedCost: turn.reportedCost,
-        tokens: tokens(turn.input, turn.cacheRead),
-        activity: { hasText: true, hasReasoning: false, tools: [] },
-      }],
+      calls: [
+        {
+          id: `${id}-${index + 1}`,
+          callWithinTurn: 1,
+          provider: "test",
+          model: turn.model ?? "model",
+          startedAt: turn.startedAt,
+          completedAt: turn.startedAt + 60_000,
+          computedCost: turn.cost,
+          reportedCost: turn.reportedCost,
+          tokens: tokens(turn.input, turn.cacheRead),
+          activity: { hasText: true, hasReasoning: false, tools: [] },
+        },
+      ],
     })),
     subagents,
   };
@@ -70,25 +71,35 @@ function session(
 test("aggregates active dates and inclusive subagent work", () => {
   const friday = new Date(2026, 6, 10, 9).getTime();
   const saturday = new Date(2026, 6, 11, 9).getTime();
-  const child = session("child", [{
-    startedAt: saturday,
-    input: 900,
-    cacheRead: 0,
-    cost: 9,
-  }]);
+  const child = session("child", [
+    {
+      startedAt: saturday,
+      input: 900,
+      cacheRead: 0,
+      cost: 9,
+    },
+  ]);
   const roots = [
-    session("multi-day", [{
-      startedAt: friday,
-      input: 100,
-      cacheRead: 50,
-      cost: 1,
-    }], [child]),
-    session("friday-only", [{
-      startedAt: friday + 60_000,
-      input: 100,
-      cacheRead: 100,
-      cost: 2,
-    }]),
+    session(
+      "multi-day",
+      [
+        {
+          startedAt: friday,
+          input: 100,
+          cacheRead: 50,
+          cost: 1,
+        },
+      ],
+      [child],
+    ),
+    session("friday-only", [
+      {
+        startedAt: friday + 60_000,
+        input: 100,
+        cacheRead: 100,
+        cost: 2,
+      },
+    ]),
   ];
 
   const result = aggregateOverview(
@@ -126,18 +137,22 @@ test("keeps overall efficiency token-weighted", () => {
   const startedAt = new Date(2026, 6, 10, 9).getTime();
   const result = aggregateOverview(
     [
-      session("large", [{
-        startedAt,
-        input: 900,
-        cacheRead: 0,
-        cost: 9,
-      }]),
-      session("small", [{
-        startedAt: startedAt + 60_000,
-        input: 100,
-        cacheRead: 100,
-        cost: 1,
-      }]),
+      session("large", [
+        {
+          startedAt,
+          input: 900,
+          cacheRead: 0,
+          cost: 9,
+        },
+      ]),
+      session("small", [
+        {
+          startedAt: startedAt + 60_000,
+          input: 100,
+          cacheRead: 100,
+          cost: 1,
+        },
+      ]),
     ],
     new Date(2026, 6, 10).getTime(),
     startedAt + 3_600_000,
@@ -153,12 +168,14 @@ test("falls back to reported cost when a computed price is unavailable", () => {
   const startedAt = new Date(2026, 6, 10, 9).getTime();
   const result = aggregateOverview(
     [
-      session("reported", [{
-        startedAt,
-        input: 100,
-        cacheRead: 0,
-        reportedCost: 5,
-      }]),
+      session("reported", [
+        {
+          startedAt,
+          input: 100,
+          cacheRead: 0,
+          reportedCost: 5,
+        },
+      ]),
     ],
     new Date(2026, 6, 10).getTime(),
     startedAt + 3_600_000,
@@ -175,17 +192,21 @@ test("keeps known spend when some calls are unpriced", () => {
   const startedAt = new Date(2026, 6, 10, 9).getTime();
   const result = aggregateOverview(
     [
-      session("priced", [{
-        startedAt,
-        input: 100,
-        cacheRead: 0,
-        cost: 5,
-      }]),
-      session("unpriced", [{
-        startedAt: startedAt + 60_000,
-        input: 100,
-        cacheRead: 0,
-      }]),
+      session("priced", [
+        {
+          startedAt,
+          input: 100,
+          cacheRead: 0,
+          cost: 5,
+        },
+      ]),
+      session("unpriced", [
+        {
+          startedAt: startedAt + 60_000,
+          input: 100,
+          cacheRead: 0,
+        },
+      ]),
     ],
     new Date(2026, 6, 10).getTime(),
     startedAt + 3_600_000,
@@ -200,26 +221,36 @@ test("keeps known spend when some calls are unpriced", () => {
 test("counts overlapping root sessions in rotation without double-counting subagents", () => {
   const day = new Date(2026, 6, 10).getTime();
   const rootStart = day + 9 * 3_600_000;
-  const child = session("child", [{
-    startedAt: rootStart + 10 * 60_000,
-    input: 100,
-    cacheRead: 0,
-    cost: 1,
-  }]);
+  const child = session("child", [
+    {
+      startedAt: rootStart + 10 * 60_000,
+      input: 100,
+      cacheRead: 0,
+      cost: 1,
+    },
+  ]);
   const result = aggregateOverview(
     [
-      session("root", [{
-        startedAt: rootStart,
-        input: 100,
-        cacheRead: 0,
-        cost: 1,
-      }], [child]),
-      session("other-root", [{
-        startedAt: rootStart + 5 * 60_000,
-        input: 100,
-        cacheRead: 0,
-        cost: 1,
-      }]),
+      session(
+        "root",
+        [
+          {
+            startedAt: rootStart,
+            input: 100,
+            cacheRead: 0,
+            cost: 1,
+          },
+        ],
+        [child],
+      ),
+      session("other-root", [
+        {
+          startedAt: rootStart + 5 * 60_000,
+          input: 100,
+          cacheRead: 0,
+          cost: 1,
+        },
+      ]),
     ],
     day,
     day + 86_400_000 - 1,
@@ -241,44 +272,45 @@ test("uses buffered turn windows instead of a continuous session lifetime", () =
     [
       session(
         "long",
-        [
-          6 * 60,
-          10 * 60,
-          10 * 60 + 1,
-          10 * 60 + 2,
-          10 * 60 + 10,
-          21 * 60,
-        ].map((offset) => ({
+        [6 * 60, 10 * 60, 10 * 60 + 1, 10 * 60 + 2, 10 * 60 + 10, 21 * 60].map((offset) => ({
           startedAt: day + offset * minute,
           input: 100,
           cacheRead: 0,
           cost: 1,
         })),
       ),
-      session("morning-gap-a", [{
-        startedAt: day + 7 * 60 * minute,
-        input: 100,
-        cacheRead: 0,
-        cost: 1,
-      }]),
-      session("morning-gap-b", [{
-        startedAt: day + 7 * 60 * minute,
-        input: 100,
-        cacheRead: 0,
-        cost: 1,
-      }]),
-      session("after-final-a", [{
-        startedAt: day + (21 * 60 + 20) * minute,
-        input: 100,
-        cacheRead: 0,
-        cost: 1,
-      }]),
-      session("after-final-b", [{
-        startedAt: day + (21 * 60 + 20) * minute,
-        input: 100,
-        cacheRead: 0,
-        cost: 1,
-      }]),
+      session("morning-gap-a", [
+        {
+          startedAt: day + 7 * 60 * minute,
+          input: 100,
+          cacheRead: 0,
+          cost: 1,
+        },
+      ]),
+      session("morning-gap-b", [
+        {
+          startedAt: day + 7 * 60 * minute,
+          input: 100,
+          cacheRead: 0,
+          cost: 1,
+        },
+      ]),
+      session("after-final-a", [
+        {
+          startedAt: day + (21 * 60 + 20) * minute,
+          input: 100,
+          cacheRead: 0,
+          cost: 1,
+        },
+      ]),
+      session("after-final-b", [
+        {
+          startedAt: day + (21 * 60 + 20) * minute,
+          input: 100,
+          cacheRead: 0,
+          cost: 1,
+        },
+      ]),
     ],
     day,
     day + 86_400_000 - 1,
@@ -307,12 +339,14 @@ test("counts a one-turn session within another session's active window", () => {
           cost: 1,
         },
       ]),
-      session("quick", [{
-        startedAt: day + (7 * 60 + 30) * minute,
-        input: 100,
-        cacheRead: 0,
-        cost: 1,
-      }]),
+      session("quick", [
+        {
+          startedAt: day + (7 * 60 + 30) * minute,
+          input: 100,
+          cacheRead: 0,
+          cost: 1,
+        },
+      ]),
     ],
     day,
     day + 86_400_000 - 1,
@@ -341,12 +375,14 @@ test("buffers turns on both sides within a session's observed bounds", () => {
           cost: 1,
         },
       ]),
-      session("before-second-turn", [{
-        startedAt: day + (9 * 60 + 45) * minute,
-        input: 100,
-        cacheRead: 0,
-        cost: 1,
-      }]),
+      session("before-second-turn", [
+        {
+          startedAt: day + (9 * 60 + 45) * minute,
+          input: 100,
+          cacheRead: 0,
+          cost: 1,
+        },
+      ]),
     ],
     day,
     day + 86_400_000 - 1,
@@ -359,12 +395,14 @@ test("buffers turns on both sides within a session's observed bounds", () => {
 test("bounds rotation windows to observed activity while retaining tool execution", () => {
   const day = new Date(2026, 6, 10).getTime();
   const startedAt = day + 9 * 3_600_000;
-  const executing = session("executing", [{
-    startedAt,
-    input: 100,
-    cacheRead: 0,
-    cost: 1,
-  }]);
+  const executing = session("executing", [
+    {
+      startedAt,
+      input: 100,
+      cacheRead: 0,
+      cost: 1,
+    },
+  ]);
   executing.turns[0].calls[0].activity.tools.push({
     name: "long-running",
     status: "completed",
@@ -374,18 +412,22 @@ test("bounds rotation windows to observed activity while retaining tool executio
   const result = aggregateOverview(
     [
       executing,
-      session("overlapping", [{
-        startedAt: startedAt + 45 * 60_000,
-        input: 100,
-        cacheRead: 0,
-        cost: 1,
-      }]),
-      session("after-expiry", [{
-        startedAt: startedAt + 92 * 60_000,
-        input: 100,
-        cacheRead: 0,
-        cost: 1,
-      }]),
+      session("overlapping", [
+        {
+          startedAt: startedAt + 45 * 60_000,
+          input: 100,
+          cacheRead: 0,
+          cost: 1,
+        },
+      ]),
+      session("after-expiry", [
+        {
+          startedAt: startedAt + 92 * 60_000,
+          input: 100,
+          cacheRead: 0,
+          cost: 1,
+        },
+      ]),
     ],
     day,
     day + 86_400_000 - 1,
@@ -399,12 +441,14 @@ test("does not create an active day from a cross-midnight activity window", () =
   const day = new Date(2026, 6, 10).getTime();
   const result = aggregateOverview(
     [
-      session("late", [{
-        startedAt: day + 23 * 3_600_000 + 50 * 60_000,
-        input: 100,
-        cacheRead: 0,
-        cost: 1,
-      }]),
+      session("late", [
+        {
+          startedAt: day + 23 * 3_600_000 + 50 * 60_000,
+          input: 100,
+          cacheRead: 0,
+          cost: 1,
+        },
+      ]),
     ],
     day,
     day + 36 * 3_600_000,

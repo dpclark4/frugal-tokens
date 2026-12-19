@@ -39,37 +39,45 @@ function linearImport(sourceID: number): LinearConversationImport {
       userTurns: 1,
       modelCalls: 1,
       tokens,
-      turns: [{
-        number: 1,
-        startedAt: 1,
-        inputs: [{
-          kind: "text",
-          preview: "Prompt",
-          originalLength: 6,
-          truncated: false,
-        }],
-        calls: [{
-          id: "call-1",
-          callWithinTurn: 1,
-          provider: "openai",
-          model: "gpt-5.6-sol",
-          startedAt: 2,
-          completedAt: 3,
-          reportedCost: 99,
-          tokens,
-          activity: {
-            hasText: true,
-            hasReasoning: true,
-            tools: [],
-          },
-          content: [{
-            kind: "text",
-            preview: "Answer",
-            originalLength: 6,
-            truncated: false,
-          }],
-        }],
-      }],
+      turns: [
+        {
+          number: 1,
+          startedAt: 1,
+          inputs: [
+            {
+              kind: "text",
+              preview: "Prompt",
+              originalLength: 6,
+              truncated: false,
+            },
+          ],
+          calls: [
+            {
+              id: "call-1",
+              callWithinTurn: 1,
+              provider: "openai",
+              model: "gpt-5.6-sol",
+              startedAt: 2,
+              completedAt: 3,
+              reportedCost: 99,
+              tokens,
+              activity: {
+                hasText: true,
+                hasReasoning: true,
+                tools: [],
+              },
+              content: [
+                {
+                  kind: "text",
+                  preview: "Answer",
+                  originalLength: 6,
+                  truncated: false,
+                },
+              ],
+            },
+          ],
+        },
+      ],
     },
   };
 }
@@ -81,12 +89,7 @@ test("an authoritative imported title replaces a generated title", () => {
   const conversations = new ConversationWriteRepository(db);
   const reads = new ConversationRepository(db);
   try {
-    const sourceID = sources.ensureSource(
-      "pi",
-      "directory",
-      "Pi",
-      "/sessions",
-    );
+    const sourceID = sources.ensureSource("pi", "directory", "Pi", "/sessions");
     const value = linearImport(sourceID);
     value.session.title = "Prompt";
     sources.recordUnchangedArtifact(
@@ -108,10 +111,12 @@ test("an authoritative imported title replaces a generated title", () => {
     conversations.replaceLinearConversation(value);
     strictEqual(reads.getSession("pi", "linear")?.title, "User supplied name");
     strictEqual(
-      db.prepare(`
+      db
+        .prepare(`
         SELECT generated_title FROM source_sessions
         WHERE source_id = ? AND external_id = ?
-      `).get(sourceID, value.externalID)?.generated_title,
+      `)
+        .get(sourceID, value.externalID)?.generated_title,
       null,
     );
   } finally {
@@ -126,12 +131,7 @@ test("linear conversation replacement is idempotent and transactional", () => {
   const conversations = new ConversationWriteRepository(db);
   const reads = new ConversationRepository(db);
   try {
-    const sourceID = sources.ensureSource(
-      "codex",
-      "directory",
-      "Codex",
-      "/sessions",
-    );
+    const sourceID = sources.ensureSource("codex", "directory", "Codex", "/sessions");
     const value = linearImport(sourceID);
     sources.recordUnchangedArtifact(
       sourceID,
@@ -140,40 +140,27 @@ test("linear conversation replacement is idempotent and transactional", () => {
       value.observedAt,
     );
     conversations.replaceLinearConversation(value);
-    const conversationID = db.prepare(
-      "SELECT id FROM conversations WHERE external_id = 'linear'",
-    ).get()!.id;
+    const conversationID = db
+      .prepare("SELECT id FROM conversations WHERE external_id = 'linear'")
+      .get()!.id;
 
     conversations.replaceLinearConversation(value);
+    strictEqual(db.prepare("SELECT COUNT(*) AS count FROM conversations").get()!.count, 1);
+    strictEqual(db.prepare("SELECT COUNT(*) AS count FROM conversation_branches").get()!.count, 1);
     strictEqual(
-      db.prepare("SELECT COUNT(*) AS count FROM conversations").get()!.count,
+      db.prepare("SELECT COUNT(*) AS count FROM conversation_model_calls").get()!.count,
       1,
     );
     strictEqual(
-      db.prepare("SELECT COUNT(*) AS count FROM conversation_branches").get()!
-        .count,
-      1,
-    );
-    strictEqual(
-      db.prepare("SELECT COUNT(*) AS count FROM conversation_model_calls")
-        .get()!.count,
-      1,
-    );
-    strictEqual(
-      db.prepare("SELECT computed_cost FROM conversation_model_calls").get()!
-        .computed_cost,
+      db.prepare("SELECT computed_cost FROM conversation_model_calls").get()!.computed_cost,
       computeModelCallCost(tokens, "gpt-5.6-sol", 2),
     );
     strictEqual(
-      db.prepare(
-        "SELECT COUNT(*) AS count FROM artifact_model_call_occurrences",
-      )
-        .get()!.count,
+      db.prepare("SELECT COUNT(*) AS count FROM artifact_model_call_occurrences").get()!.count,
       1,
     );
     strictEqual(
-      db.prepare("SELECT id FROM conversations WHERE external_id = 'linear'")
-        .get()!.id,
+      db.prepare("SELECT id FROM conversations WHERE external_id = 'linear'").get()!.id,
       conversationID,
     );
 
@@ -182,18 +169,13 @@ test("linear conversation replacement is idempotent and transactional", () => {
     invalid.session.userTurns = 2;
     invalid.session.modelCalls = 2;
     invalid.session.turns.push(structuredClone(invalid.session.turns[0]));
-    throws(
-      () => conversations.replaceLinearConversation(invalid),
-      /constraint|UNIQUE/i,
-    );
+    throws(() => conversations.replaceLinearConversation(invalid), /constraint|UNIQUE/i);
     strictEqual(
-      db.prepare("SELECT title FROM conversations WHERE external_id = 'linear'")
-        .get()!.title,
+      db.prepare("SELECT title FROM conversations WHERE external_id = 'linear'").get()!.title,
       "Last good",
     );
     strictEqual(
-      db.prepare("SELECT COUNT(*) AS count FROM conversation_model_calls")
-        .get()!.count,
+      db.prepare("SELECT COUNT(*) AS count FROM conversation_model_calls").get()!.count,
       1,
     );
     strictEqual(reads.getSession("codex", "linear")?.title, "Last good");
@@ -221,20 +203,20 @@ test("linear conversation replacement is idempotent and transactional", () => {
     conversations.replaceLinearConversation(reusedSourceIDs);
     conversations.replaceLinearConversation(reusedSourceIDs);
     strictEqual(
-      db.prepare("SELECT COUNT(*) AS count FROM conversation_model_calls")
-        .get()!.count,
+      db.prepare("SELECT COUNT(*) AS count FROM conversation_model_calls").get()!.count,
       2,
     );
     strictEqual(
-      db.prepare("SELECT COUNT(*) AS count FROM conversation_tool_events")
-        .get()!.count,
+      db.prepare("SELECT COUNT(*) AS count FROM conversation_tool_events").get()!.count,
       2,
     );
     strictEqual(
-      db.prepare(`
+      db
+        .prepare(`
         SELECT COUNT(*) AS count FROM conversation_entries
         WHERE stable_source_id IS NOT NULL
-      `).get()!.count,
+      `)
+        .get()!.count,
       6,
     );
   } finally {

@@ -38,29 +38,24 @@ function anthropicScenarioTokens(
   if (!hasInputContext(call.tokens) || currentContext === 0) return call.tokens;
 
   const ttl = cacheTtl === "1h" ? CACHE_TTL_1H_MS : CACHE_TTL_5M_MS;
-  const gap = previous === undefined
-    ? undefined
-    : call.startedAt - previous.startedAt;
-  const cacheAlive = previous !== undefined && gap !== undefined && gap >= 0 &&
-    gap < ttl;
-  const previousReusable = previous === undefined
-    ? 0
-    : previous.tokens.cacheRead + (previous.tokens.cacheWrite ?? 0);
+  const gap = previous === undefined ? undefined : call.startedAt - previous.startedAt;
+  const cacheAlive = previous !== undefined && gap !== undefined && gap >= 0 && gap < ttl;
+  const previousReusable =
+    previous === undefined ? 0 : previous.tokens.cacheRead + (previous.tokens.cacheWrite ?? 0);
   const expectedReusable = Math.min(previousReusable, currentContext);
-  let cacheRead = previous === undefined
-    ? Math.min(call.tokens.cacheRead, currentContext)
-    : 0;
+  let cacheRead = previous === undefined ? Math.min(call.tokens.cacheRead, currentContext) : 0;
   if (cacheAlive) {
     const assessment = call.cacheAssessment;
-    const preserveObservedMiss = assessment?.cause !== "ttl" &&
+    const preserveObservedMiss =
+      assessment?.cause !== "ttl" &&
       assessment?.reason !== "model-change" &&
-      (assessment?.status === "partial-hit" ||
-        assessment?.status === "full-miss");
+      (assessment?.status === "partial-hit" || assessment?.status === "full-miss");
     cacheRead = preserveObservedMiss
       ? Math.min(call.tokens.cacheRead, expectedReusable)
       : expectedReusable;
   }
-  const recordedAnthropic = call.provider.toLowerCase().includes("anthropic") ||
+  const recordedAnthropic =
+    call.provider.toLowerCase().includes("anthropic") ||
     canonicalModelId(call.model).startsWith("claude-");
   const uncachedInput = recordedAnthropic
     ? Math.min(call.tokens.uncachedInput, currentContext - cacheRead)
@@ -80,9 +75,12 @@ function genericScenarioTokens(call: ModelCall, model: string): TokenUsage {
   const rates = modelRateCard(model, call.startedAt, contextSize(call.tokens));
   const cacheWrite = call.tokens.cacheWrite ?? 0;
   if (
-    cacheWrite === 0 || rates?.cacheWrite !== undefined ||
-    rates?.cacheWrite5m !== undefined || rates?.cacheWrite1h !== undefined
-  ) return call.tokens;
+    cacheWrite === 0 ||
+    rates?.cacheWrite !== undefined ||
+    rates?.cacheWrite5m !== undefined ||
+    rates?.cacheWrite1h !== undefined
+  )
+    return call.tokens;
   return {
     ...call.tokens,
     uncachedInput: call.tokens.uncachedInput + cacheWrite,
@@ -92,26 +90,23 @@ function genericScenarioTokens(call: ModelCall, model: string): TokenUsage {
   };
 }
 
-function callsForScenario(
-  session: SessionDetail,
-  model: string,
-  cacheTtl: ScenarioCacheTtl,
-) {
+function callsForScenario(session: SessionDetail, model: string, cacheTtl: ScenarioCacheTtl) {
   const calls = session.turns.flatMap((turn) => turn.calls);
   const scenarioCallsByID = new Map<string, ModelCall>();
   let sequentialPrevious: ModelCall | undefined;
   const anthropic = canonicalModelId(model).startsWith("claude-");
   const selectedWriteKey = cacheTtl === "1h" ? "cacheWrite1h" : "cacheWrite5m";
   const otherWriteKey = cacheTtl === "1h" ? "cacheWrite5m" : "cacheWrite1h";
-  const preserveRecordedAnthropicBilling = anthropic && calls.length > 0 &&
-    calls.every((call) =>
-      canonicalModelId(call.model) === canonicalModelId(model)
-    ) &&
+  const preserveRecordedAnthropicBilling =
+    anthropic &&
+    calls.length > 0 &&
+    calls.every((call) => canonicalModelId(call.model) === canonicalModelId(model)) &&
     calls.some((call) => (call.tokens[selectedWriteKey] ?? 0) > 0) &&
-    calls.every((call) =>
-      (call.tokens.cacheWrite ?? 0) === 0 ||
-      ((call.tokens[selectedWriteKey] ?? 0) === call.tokens.cacheWrite &&
-        (call.tokens[otherWriteKey] ?? 0) === 0)
+    calls.every(
+      (call) =>
+        (call.tokens.cacheWrite ?? 0) === 0 ||
+        ((call.tokens[selectedWriteKey] ?? 0) === call.tokens.cacheWrite &&
+          (call.tokens[otherWriteKey] ?? 0) === 0),
     );
   return calls.map((call) => {
     const previous = call.predecessorResolved
@@ -122,8 +117,8 @@ function callsForScenario(
     const tokens = preserveRecordedAnthropicBilling
       ? call.tokens
       : anthropic
-      ? anthropicScenarioTokens(call, previous, cacheTtl)
-      : genericScenarioTokens(call, model);
+        ? anthropicScenarioTokens(call, previous, cacheTtl)
+        : genericScenarioTokens(call, model);
     const scenarioCall = { ...call, model, tokens };
     scenarioCallsByID.set(call.id, scenarioCall);
     if (hasInputContext(call.tokens)) sequentialPrevious = scenarioCall;
@@ -156,8 +151,7 @@ export function estimateSessionCostScenario(
   }
   const result: CostScenarioResponse = {
     model,
-    cost: breakdown.input + breakdown.cacheRead + breakdown.cacheWrite +
-      breakdown.output,
+    cost: breakdown.input + breakdown.cacheRead + breakdown.cacheWrite + breakdown.output,
     hasUnpricedCost,
     breakdown,
   };

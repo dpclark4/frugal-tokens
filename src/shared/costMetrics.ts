@@ -7,9 +7,7 @@ export type CostRollup = {
 export function rollupCosts(costs: (number | undefined)[]): CostRollup {
   const known = costs.filter((cost): cost is number => cost !== undefined);
   return {
-    cost: known.length === 0
-      ? undefined
-      : known.reduce((total, cost) => total + cost, 0),
+    cost: known.length === 0 ? undefined : known.reduce((total, cost) => total + cost, 0),
     hasUnpricedCost: known.length !== costs.length,
   };
 }

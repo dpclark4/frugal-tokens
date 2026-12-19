@@ -108,14 +108,10 @@ test("prices missed tokens at the observed weighted non-read rate", () => {
   );
   if (!result) throw new Error("Expected a priced estimate");
 
-  const actualNonReadCost = (2 * billing.input + 20 * billing.cacheWrite!) /
-    1_000_000;
-  closeTo(result.actualMissedCost, actualNonReadCost * 20 / 22);
-  closeTo(result.expectedReadCost, 20 * billing.cacheRead / 1_000_000);
-  closeTo(
-    result.estimatedExtraCost,
-    result.actualMissedCost - result.expectedReadCost,
-  );
+  const actualNonReadCost = (2 * billing.input + 20 * billing.cacheWrite!) / 1_000_000;
+  closeTo(result.actualMissedCost, (actualNonReadCost * 20) / 22);
+  closeTo(result.expectedReadCost, (20 * billing.cacheRead) / 1_000_000);
+  closeTo(result.estimatedExtraCost, result.actualMissedCost - result.expectedReadCost);
 });
 
 test("preserves write duration data for shared pricing validation", () => {
@@ -144,20 +140,13 @@ test("preserves write duration data for shared pricing validation", () => {
 
 test("prices OpenCode Opus misses consistently with total-call input cost", () => {
   const timestamp = Date.parse("2026-02-08T18:00:00Z");
-  for (
-    const [previousReusable, uncachedInput, cacheRead, cacheWrite] of [
-      [148_517, 3, 13_465, 109_861],
-      [153_145, 3, 0, 158_541],
-      [168_250, 3, 0, 149_716],
-    ]
-  ) {
+  for (const [previousReusable, uncachedInput, cacheRead, cacheWrite] of [
+    [148_517, 3, 13_465, 109_861],
+    [153_145, 3, 0, 158_541],
+    [168_250, 3, 0, 149_716],
+  ]) {
     const usage = tokens({ uncachedInput, cacheRead, cacheWrite });
-    const total = computeModelCallCostBreakdown(
-      usage,
-      "claude-opus-4-6",
-      timestamp,
-      "anthropic",
-    );
+    const total = computeModelCallCostBreakdown(usage, "claude-opus-4-6", timestamp, "anthropic");
     const miss = estimateModelCacheMissCost(
       tokens({ cacheRead: previousReusable }),
       usage,
@@ -166,41 +155,32 @@ test("prices OpenCode Opus misses consistently with total-call input cost", () =
       "anthropic",
     );
     if (!total || !miss) throw new Error("Expected total and miss pricing");
-    closeTo(total.cacheWrite, cacheWrite * 6.25 / 1_000_000);
+    closeTo(total.cacheWrite, (cacheWrite * 6.25) / 1_000_000);
     closeTo(
       miss.actualMissedCost,
-      (total.input + total.cacheWrite) * miss.missedTokens /
-        (uncachedInput + cacheWrite),
+      ((total.input + total.cacheWrite) * miss.missedTokens) / (uncachedInput + cacheWrite),
     );
   }
 });
 
 test("does not price observed categories with missing rates", () => {
-  const estimate = estimateCacheMissTokens(
-    tokens({ cacheRead: 100 }),
-    tokens({ cacheWrite: 100 }),
-  );
+  const estimate = estimateCacheMissTokens(tokens({ cacheRead: 100 }), tokens({ cacheWrite: 100 }));
 
-  strictEqual(
-    computeCacheMissCost({ input: 3, cacheRead: 0.3 }, estimate),
-    undefined,
-  );
+  strictEqual(computeCacheMissCost({ input: 3, cacheRead: 0.3 }, estimate), undefined);
 });
 
 test("falls back to generic rates for duration-specific writes", () => {
-  for (
-    const rates of [
-      { input: 3, cacheRead: 0.3, cacheWrite: 4 },
-      { input: 3, cacheRead: 0.3, cacheWrite: 4, cacheWrite5m: 9 },
-    ]
-  ) {
+  for (const rates of [
+    { input: 3, cacheRead: 0.3, cacheWrite: 4 },
+    { input: 3, cacheRead: 0.3, cacheWrite: 4, cacheWrite5m: 9 },
+  ]) {
     const result = estimateCacheMissCost(
       rates,
       tokens({ cacheRead: 100 }),
       tokens({ cacheWrite: 100, cacheWrite5m: 25, cacheWrite1h: 75 }),
     );
     if (!result) throw new Error("Expected a priced estimate");
-    closeTo(result.actualMissedCost, 100 * 4 / 1_000_000);
+    closeTo(result.actualMissedCost, (100 * 4) / 1_000_000);
   }
 });
 
@@ -232,14 +212,12 @@ test("keeps duration-specific writes unpriced without applicable rates", () => {
 });
 
 test("prices Sol full and partial misses with reported 5-minute writes", () => {
-  for (
-    const [previousReusable, uncachedInput, cacheRead, cacheWrite] of [
-      [83950, 3, 0, 86037],
-      [86037, 154, 85886, 6503],
-      [112193, 544, 111803, 2947],
-      [139451, 544, 138910, 2977],
-    ]
-  ) {
+  for (const [previousReusable, uncachedInput, cacheRead, cacheWrite] of [
+    [83950, 3, 0, 86037],
+    [86037, 154, 85886, 6503],
+    [112193, 544, 111803, 2947],
+    [139451, 544, 138910, 2977],
+  ]) {
     const result = estimateModelCacheMissCost(
       tokens({ cacheRead: previousReusable }),
       tokens({
@@ -257,8 +235,7 @@ test("prices Sol full and partial misses with reported 5-minute writes", () => {
     const nonReadCost = (uncachedInput * 5 + cacheWrite * 6.25) / 1_000_000;
     closeTo(
       result.actualMissedCost,
-      nonReadCost * (previousReusable - cacheRead) /
-        (uncachedInput + cacheWrite),
+      (nonReadCost * (previousReusable - cacheRead)) / (uncachedInput + cacheWrite),
     );
   }
 });
@@ -275,12 +252,9 @@ test("Haiku cache-miss estimates switch only above 100k current context", () => 
 
     const inputRate = size > 100_000 ? 0.5 : 0.1;
     const readRate = size > 100_000 ? 0.05 : 0.01;
-    closeTo(result.actualMissedCost, 99_000 * inputRate / 1_000_000);
-    closeTo(result.expectedReadCost, 99_000 * readRate / 1_000_000);
-    closeTo(
-      result.estimatedExtraCost,
-      99_000 * (inputRate - readRate) / 1_000_000,
-    );
+    closeTo(result.actualMissedCost, (99_000 * inputRate) / 1_000_000);
+    closeTo(result.expectedReadCost, (99_000 * readRate) / 1_000_000);
+    closeTo(result.estimatedExtraCost, (99_000 * (inputRate - readRate)) / 1_000_000);
   }
 });
 
@@ -293,9 +267,9 @@ test("uses short-context GPT rates below 272k", () => {
   );
   if (!result) throw new Error("Expected a priced estimate");
 
-  closeTo(result.actualMissedCost, 229_000 * 5 / 1_000_000);
-  closeTo(result.expectedReadCost, 229_000 * 0.5 / 1_000_000);
-  closeTo(result.estimatedExtraCost, 229_000 * 4.5 / 1_000_000);
+  closeTo(result.actualMissedCost, (229_000 * 5) / 1_000_000);
+  closeTo(result.expectedReadCost, (229_000 * 0.5) / 1_000_000);
+  closeTo(result.estimatedExtraCost, (229_000 * 4.5) / 1_000_000);
 });
 
 test("uses long-context GPT rates above 272k", () => {
@@ -307,9 +281,9 @@ test("uses long-context GPT rates above 272k", () => {
   );
   if (!result) throw new Error("Expected a priced estimate");
 
-  closeTo(result.actualMissedCost, 289_000 * 10 / 1_000_000);
-  closeTo(result.expectedReadCost, 289_000 * 1 / 1_000_000);
-  closeTo(result.estimatedExtraCost, 289_000 * 9 / 1_000_000);
+  closeTo(result.actualMissedCost, (289_000 * 10) / 1_000_000);
+  closeTo(result.expectedReadCost, (289_000 * 1) / 1_000_000);
+  closeTo(result.estimatedExtraCost, (289_000 * 9) / 1_000_000);
 });
 
 test("switches cache-miss pricing at exactly 272k current context", () => {
@@ -329,6 +303,6 @@ test("switches cache-miss pricing at exactly 272k current context", () => {
   );
   if (!below || !atBoundary) throw new Error("Expected priced estimates");
 
-  closeTo(below.estimatedExtraCost, 271_000 * 4.5 / 1_000_000);
-  closeTo(atBoundary.estimatedExtraCost, 271_000 * 9 / 1_000_000);
+  closeTo(below.estimatedExtraCost, (271_000 * 4.5) / 1_000_000);
+  closeTo(atBoundary.estimatedExtraCost, (271_000 * 9) / 1_000_000);
 });

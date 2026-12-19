@@ -7,9 +7,7 @@ function runningCommit() {
   const override = process.env.FRUGAL_TOKENS_UPDATE_BASE_COMMIT;
   if (override) {
     if (!/^[a-f0-9]{40}$/.test(override)) {
-      throw new Error(
-        "FRUGAL_TOKENS_UPDATE_BASE_COMMIT must be a full commit SHA",
-      );
+      throw new Error("FRUGAL_TOKENS_UPDATE_BASE_COMMIT must be a full commit SHA");
     }
     console.warn("[update-check] Using debug base commit:", override);
     return override;

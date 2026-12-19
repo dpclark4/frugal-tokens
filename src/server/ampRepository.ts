@@ -24,99 +24,132 @@ import type { ProjectionCheckpoint } from "./sourceArtifactRepository.ts";
 
 const contentPreviewLimit = 2_048;
 
-const ampContentBlockSchema = z.object({
-  type: z.string(),
-  text: z.string().optional(),
-  hidden: z.boolean().optional(),
-  thinking: z.string().optional(),
-  summary: z.union([
-    z.string(),
-    z.object({
-      type: z.string().nullish(),
-      summary: z.string().nullish(),
-    }).passthrough(),
-  ]).nullish(),
-  startTime: z.union([z.number(), z.string()]).nullish(),
-  finalTime: z.union([z.number(), z.string()]).nullish(),
-  source: z.object({
-    type: z.string().optional(),
-    media_type: z.string().optional(),
-    mimeType: z.string().optional(),
-    url: z.string().optional(),
-  }).passthrough().nullish(),
-  id: z.string().optional(),
-  name: z.string().optional(),
-  input: jsonValueSchema.optional(),
-  toolUseID: z.string().optional(),
-  run: z.object({
-    status: z.string().nullish(),
-    result: jsonValueSchema.optional(),
-    error: jsonValueSchema.optional(),
-  }).passthrough().nullish(),
-}).passthrough();
+const ampContentBlockSchema = z
+  .object({
+    type: z.string(),
+    text: z.string().optional(),
+    hidden: z.boolean().optional(),
+    thinking: z.string().optional(),
+    summary: z
+      .union([
+        z.string(),
+        z
+          .object({
+            type: z.string().nullish(),
+            summary: z.string().nullish(),
+          })
+          .passthrough(),
+      ])
+      .nullish(),
+    startTime: z.union([z.number(), z.string()]).nullish(),
+    finalTime: z.union([z.number(), z.string()]).nullish(),
+    source: z
+      .object({
+        type: z.string().optional(),
+        media_type: z.string().optional(),
+        mimeType: z.string().optional(),
+        url: z.string().optional(),
+      })
+      .passthrough()
+      .nullish(),
+    id: z.string().optional(),
+    name: z.string().optional(),
+    input: jsonValueSchema.optional(),
+    toolUseID: z.string().optional(),
+    run: z
+      .object({
+        status: z.string().nullish(),
+        result: jsonValueSchema.optional(),
+        error: jsonValueSchema.optional(),
+      })
+      .passthrough()
+      .nullish(),
+  })
+  .passthrough();
 
-const ampUsageSchema = z.object({
-  model: z.string().nullish(),
-  timestamp: z.string().nullish(),
-  inputTokens: z.number().int().nonnegative().nullish(),
-  outputTokens: z.number().int().nonnegative().nullish(),
-  cacheReadInputTokens: z.number().int().nonnegative().nullish(),
-  cacheCreationInputTokens: z.number().int().nonnegative().nullish(),
-}).passthrough();
+const ampUsageSchema = z
+  .object({
+    model: z.string().nullish(),
+    timestamp: z.string().nullish(),
+    inputTokens: z.number().int().nonnegative().nullish(),
+    outputTokens: z.number().int().nonnegative().nullish(),
+    cacheReadInputTokens: z.number().int().nonnegative().nullish(),
+    cacheCreationInputTokens: z.number().int().nonnegative().nullish(),
+  })
+  .passthrough();
 
-const ampMessageSchema = z.object({
-  role: z.string(),
-  messageId: z.union([z.number(), z.string()]).nullish(),
-  protocolMessageID: z.string().nullish(),
-  createdAt: z.string().nullish(),
-  meta: z.object({
-    sentAt: z.number().nullish(),
-    fromExecutorThreadID: z.string().nullish(),
-    fromToolUseID: z.string().nullish(),
-  }).passthrough().nullish(),
-  state: z.object({
-    type: z.string().nullish(),
-    stopReason: z.string().nullish(),
-  }).passthrough().nullish(),
-  usage: ampUsageSchema.nullish(),
-  content: z.union([z.string(), z.array(ampContentBlockSchema)]).nullish(),
-}).passthrough();
+const ampMessageSchema = z
+  .object({
+    role: z.string(),
+    messageId: z.union([z.number(), z.string()]).nullish(),
+    protocolMessageID: z.string().nullish(),
+    createdAt: z.string().nullish(),
+    meta: z
+      .object({
+        sentAt: z.number().nullish(),
+        fromExecutorThreadID: z.string().nullish(),
+        fromToolUseID: z.string().nullish(),
+      })
+      .passthrough()
+      .nullish(),
+    state: z
+      .object({
+        type: z.string().nullish(),
+        stopReason: z.string().nullish(),
+      })
+      .passthrough()
+      .nullish(),
+    usage: ampUsageSchema.nullish(),
+    content: z.union([z.string(), z.array(ampContentBlockSchema)]).nullish(),
+  })
+  .passthrough();
 
 const ampAgentStateSchema = z.union([
   z.string(),
   z.object({ state: z.string().nullish() }).passthrough(),
 ]);
 
-export const ampThreadExportSchema = z.object({
-  id: z.string().min(1),
-  title: z.string().nullish(),
-  created: z.number().nullish(),
-  updatedAt: z.string().nullish(),
-  agentMode: z.string().nullish(),
-  env: z.object({
-    initial: z.object({
-      workingDirectory: z.string().nullish(),
-    }).passthrough().nullish(),
-  }).passthrough().nullish(),
-  meta: z.object({
+export const ampThreadExportSchema = z
+  .object({
+    id: z.string().min(1),
+    title: z.string().nullish(),
+    created: z.number().nullish(),
+    updatedAt: z.string().nullish(),
     agentMode: z.string().nullish(),
-    lastKnownAgentState: ampAgentStateSchema.nullish(),
-    threadModel: z.object({
-      model: z.string().nullish(),
-      reasoningEffort: z.string().nullish(),
-    }).passthrough().nullish(),
-  }).passthrough().nullish(),
-  messages: z.array(ampMessageSchema).default([]),
-}).passthrough();
+    env: z
+      .object({
+        initial: z
+          .object({
+            workingDirectory: z.string().nullish(),
+          })
+          .passthrough()
+          .nullish(),
+      })
+      .passthrough()
+      .nullish(),
+    meta: z
+      .object({
+        agentMode: z.string().nullish(),
+        lastKnownAgentState: ampAgentStateSchema.nullish(),
+        threadModel: z
+          .object({
+            model: z.string().nullish(),
+            reasoningEffort: z.string().nullish(),
+          })
+          .passthrough()
+          .nullish(),
+      })
+      .passthrough()
+      .nullish(),
+    messages: z.array(ampMessageSchema).default([]),
+  })
+  .passthrough();
 
 export type AmpThreadExport = z.infer<typeof ampThreadExportSchema>;
 type AmpMessage = z.infer<typeof ampMessageSchema>;
 type AmpContentBlock = z.infer<typeof ampContentBlockSchema>;
 
-function parseTimestamp(
-  value: string | null | undefined,
-  fallback: number,
-): number {
+function parseTimestamp(value: string | null | undefined, fallback: number): number {
   if (value !== undefined && value !== null) {
     const parsed = Date.parse(value);
     if (Number.isFinite(parsed)) return parsed;
@@ -156,9 +189,7 @@ function truncateText(text: string): Omit<ConversationContentImport, "kind"> {
 
 function serializedPreview(
   value: JsonValue | undefined,
-):
-  | Omit<ConversationContentImport, "kind" | "mimeType" | "contentHash">
-  | undefined {
+): Omit<ConversationContentImport, "kind" | "mimeType" | "contentHash"> | undefined {
   if (value === undefined || value === null) return undefined;
   const text = stringValue(value) ?? JSON.stringify(value);
   if (!text) return undefined;
@@ -167,9 +198,7 @@ function serializedPreview(
 
 const numberSchema = z.number();
 
-function parseOptionalTimestamp(
-  value: number | string | null | undefined,
-): number | undefined {
+function parseOptionalTimestamp(value: number | string | null | undefined): number | undefined {
   if (value === undefined || value === null) return undefined;
   const numeric = numberSchema.safeParse(value);
   const parsed = numeric.success ? numeric.data : Date.parse(String(value));
@@ -178,10 +207,12 @@ function parseOptionalTimestamp(
 
 function visibleUserTexts(blocks: AmpContentBlock[]): string[] {
   return blocks.flatMap((block) =>
-    block.type === "text" && block.hidden !== true &&
-      block.text !== undefined && block.text.trim().length > 0
+    block.type === "text" &&
+    block.hidden !== true &&
+    block.text !== undefined &&
+    block.text.trim().length > 0
       ? [block.text]
-      : []
+      : [],
   );
 }
 
@@ -272,9 +303,7 @@ function threadReasoningSetting(
   };
 }
 
-function normalizeWorkingDirectory(
-  value: string | null | undefined,
-): string | undefined {
+function normalizeWorkingDirectory(value: string | null | undefined): string | undefined {
   const trimmed = value?.trim();
   if (!trimmed) return undefined;
   if (trimmed.startsWith("file://")) {
@@ -298,11 +327,13 @@ function ampCompactionDetails(
     if (block.type !== "summary") continue;
     const direct = summaryTextSchema.safeParse(block.summary);
     const nested = summaryObjectSchema.safeParse(block.summary);
-    const summaryText = (direct.success
-      ? direct.data
-      : nested.success
-      ? nested.data.summary ?? undefined
-      : block.text)?.trim();
+    const summaryText = (
+      direct.success
+        ? direct.data
+        : nested.success
+          ? (nested.data.summary ?? undefined)
+          : block.text
+    )?.trim();
     if (summaryText) {
       return numberCheckpointItems({
         trigger: "unknown",
@@ -327,9 +358,7 @@ function ampCompactionDetails(
   });
 }
 
-function normalizeAgentMode(
-  value: string | null | undefined,
-): string | undefined {
+function normalizeAgentMode(value: string | null | undefined): string | undefined {
   const trimmed = value?.trim();
   // When a thread is launched directly on a model from the picker, Amp stores
   // the `provider/model` ID in agentMode; skip it so it does not duplicate Models.
@@ -348,9 +377,7 @@ export function ampThreadParentLink(
   const parentExternalID = firstMeta?.fromExecutorThreadID?.trim();
   if (!parentExternalID || parentExternalID === thread.id) return undefined;
   const toolUseID = firstMeta?.fromToolUseID?.trim() || undefined;
-  return toolUseID === undefined
-    ? { parentExternalID }
-    : { parentExternalID, toolUseID };
+  return toolUseID === undefined ? { parentExternalID } : { parentExternalID, toolUseID };
 }
 
 export function ampThreadSpawnedChildIDs(thread: AmpThreadExport): string[] {
@@ -358,18 +385,14 @@ export function ampThreadSpawnedChildIDs(thread: AmpThreadExport): string[] {
   const childIDs = new Set<string>();
   for (const message of thread.messages) {
     for (const block of contentBlocks(message)) {
-      if (
-        block.type === "tool_use" && block.name === "create_thread" && block.id
-      ) {
+      if (block.type === "tool_use" && block.name === "create_thread" && block.id) {
         createThreadToolIDs.add(block.id);
       } else if (
         block.type === "tool_result" &&
         block.toolUseID !== undefined &&
         createThreadToolIDs.has(block.toolUseID)
       ) {
-        const childID = stringValue(
-          objectValue(block.run?.result)?.threadID,
-        )?.trim();
+        const childID = stringValue(objectValue(block.run?.result)?.threadID)?.trim();
         if (childID && childID !== thread.id) {
           childIDs.add(childID);
         }
@@ -386,10 +409,10 @@ export function normalizeAmpThread(options: {
   checkpoint: ProjectionCheckpoint;
 }): LinearConversationImport {
   const { thread } = options;
-  const createdAt = thread.created !== undefined && thread.created !== null &&
-      Number.isFinite(thread.created)
-    ? thread.created
-    : parseTimestamp(thread.updatedAt, options.observedAt);
+  const createdAt =
+    thread.created !== undefined && thread.created !== null && Number.isFinite(thread.created)
+      ? thread.created
+      : parseTimestamp(thread.updatedAt, options.observedAt);
   const updatedAt = parseTimestamp(thread.updatedAt, createdAt);
   const fallbackReasoning = threadReasoningSetting(thread, createdAt);
 
@@ -411,7 +434,8 @@ export function normalizeAmpThread(options: {
     const timestamp = messageTimestamp(message, lastTimestamp);
     lastTimestamp = Math.max(lastTimestamp, timestamp);
     const protocolID = message.protocolMessageID?.trim() || undefined;
-    const sourceID = protocolID ??
+    const sourceID =
+      protocolID ??
       (message.messageId !== undefined && message.messageId !== null
         ? `msg:${message.messageId}`
         : undefined);
@@ -433,12 +457,9 @@ export function normalizeAmpThread(options: {
       lastUserMessageTimestamp = timestamp;
       const visibleTexts = visibleUserTexts(blocks);
       const images = userImageBlocks(blocks);
-      const hasToolResults = blocks.some((block) =>
-        block.type === "tool_result"
-      );
+      const hasToolResults = blocks.some((block) => block.type === "tool_result");
       const hasUserInput = visibleTexts.length > 0 || images.length > 0;
-      const startsOrExtendsTurn = hasUserInput ||
-        (!hasToolResults && turns.length === 0);
+      const startsOrExtendsTurn = hasUserInput || (!hasToolResults && turns.length === 0);
 
       if (startsOrExtendsTurn) {
         const inputs: ConversationContentImport[] = [
@@ -514,23 +535,18 @@ export function normalizeAmpThread(options: {
         const tool = toolsByID.get(block.toolUseID);
         if (!tool) continue;
         tool.status = normalizeToolStatus(
-          block.run?.status ??
-            (block.run?.error !== undefined ? "error" : undefined),
+          block.run?.status ?? (block.run?.error !== undefined ? "error" : undefined),
         );
         if (tool.startedAt !== undefined && timestamp >= tool.startedAt) {
           tool.completedAt = timestamp;
         }
-        const output = serializedPreview(
-          block.run?.result ?? block.run?.error,
-        );
+        const output = serializedPreview(block.run?.result ?? block.run?.error);
         if (output !== undefined) {
           tool.output = output;
           tool.outputPreview = output.preview;
         }
         if (tool.name === "create_thread") {
-          const childThreadID = stringValue(
-            objectValue(block.run?.result)?.threadID,
-          )?.trim();
+          const childThreadID = stringValue(objectValue(block.run?.result)?.threadID)?.trim();
           if (childThreadID && childThreadID !== thread.id) {
             tool.childExternalID = childThreadID;
             tool.sourceChildSessionID = childThreadID;
@@ -579,14 +595,12 @@ export function normalizeAmpThread(options: {
       .filter((block) => block.type === "thinking")
       .map((block) => parseOptionalTimestamp(block.startTime))
       .find((value) => value !== undefined && value < usageTimestamp);
-    const boundaryStart = lastUserMessageTimestamp !== undefined &&
-        lastUserMessageTimestamp < usageTimestamp
-      ? lastUserMessageTimestamp
-      : thinkingStart;
+    const boundaryStart =
+      lastUserMessageTimestamp !== undefined && lastUserMessageTimestamp < usageTimestamp
+        ? lastUserMessageTimestamp
+        : thinkingStart;
     const callStartedAt = boundaryStart ?? timestamp;
-    const callCompletedAt = boundaryStart !== undefined
-      ? usageTimestamp
-      : undefined;
+    const callCompletedAt = boundaryStart !== undefined ? usageTimestamp : undefined;
     lastUserMessageTimestamp = undefined;
     const { provider, model } = resolveProviderAndModel(
       usage.model,
@@ -602,16 +616,14 @@ export function normalizeAmpThread(options: {
       rawUncachedInput + cacheRead + rawCacheWrite,
       provider,
     );
-    const hasPaidCacheWrite = rates !== undefined
-      ? (rates.cacheWrite ?? 0) > 0 || (rates.cacheWrite5m ?? 0) > 0 ||
-        (rates.cacheWrite1h ?? 0) > 0
-      : provider === "anthropic";
-    const uncachedInput = hasPaidCacheWrite
-      ? rawUncachedInput
-      : rawUncachedInput + rawCacheWrite;
-    const cacheWrite = hasPaidCacheWrite && rawCacheWrite > 0
-      ? rawCacheWrite
-      : undefined;
+    const hasPaidCacheWrite =
+      rates !== undefined
+        ? (rates.cacheWrite ?? 0) > 0 ||
+          (rates.cacheWrite5m ?? 0) > 0 ||
+          (rates.cacheWrite1h ?? 0) > 0
+        : provider === "anthropic";
+    const uncachedInput = hasPaidCacheWrite ? rawUncachedInput : rawUncachedInput + rawCacheWrite;
+    const cacheWrite = hasPaidCacheWrite && rawCacheWrite > 0 ? rawCacheWrite : undefined;
 
     const callTokens: TokenUsage = {
       uncachedInput,
@@ -667,9 +679,7 @@ export function normalizeAmpThread(options: {
       }
     }
 
-    const turnImages = turn.calls.length === 0
-      ? turnImageCounts.get(turn)
-      : undefined;
+    const turnImages = turn.calls.length === 0 ? turnImageCounts.get(turn) : undefined;
     const call: ConversationCallImport = {
       id: callID,
       sourceID: callID,
@@ -740,12 +750,8 @@ export function normalizeAmpThread(options: {
     startedAt,
   );
   const effectiveUpdatedAt = Math.max(updatedAt, endedAt);
-  const fallbackTitle = firstPromptText?.replace(/\s+/g, " ").trim().slice(
-    0,
-    100,
-  );
-  const title = thread.title?.trim() || fallbackTitle ||
-    `Amp thread ${thread.id.slice(0, 10)}`;
+  const fallbackTitle = firstPromptText?.replace(/\s+/g, " ").trim().slice(0, 100);
+  const title = thread.title?.trim() || fallbackTitle || `Amp thread ${thread.id.slice(0, 10)}`;
 
   const parentLink = ampThreadParentLink(thread);
 
@@ -754,9 +760,7 @@ export function normalizeAmpThread(options: {
     externalID: thread.id,
     parentExternalID: parentLink?.parentExternalID,
     artifactPath: `thread:${thread.id}`,
-    workingDirectory: normalizeWorkingDirectory(
-      thread.env?.initial?.workingDirectory,
-    ),
+    workingDirectory: normalizeWorkingDirectory(thread.env?.initial?.workingDirectory),
     observedAt: options.observedAt,
     checkpoint: options.checkpoint,
     session: {
@@ -771,9 +775,7 @@ export function normalizeAmpThread(options: {
       modelCalls: allCalls.length,
       tokens,
       turns: nonEmptyTurns,
-      contextEvents: normalizedContextEvents.length === 0
-        ? undefined
-        : normalizedContextEvents,
+      contextEvents: normalizedContextEvents.length === 0 ? undefined : normalizedContextEvents,
     },
   };
 }

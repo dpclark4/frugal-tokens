@@ -1,13 +1,7 @@
 import { test } from "vitest";
 import { link, readFile, rm, stat, writeFile } from "node:fs/promises";
 import { temporaryDirectory } from "../src/test/temporaryDirectory.ts";
-import {
-  deepStrictEqual,
-  ok,
-  rejects,
-  strictEqual,
-  throws,
-} from "node:assert/strict";
+import { deepStrictEqual, ok, rejects, strictEqual, throws } from "node:assert/strict";
 import { join } from "node:path";
 import { scrubFile, scrubSession } from "./scrubSession.ts";
 import {
@@ -20,8 +14,7 @@ import { normalizePiSession } from "../src/server/piRepository.ts";
 import { normalizeCodexSession } from "../src/server/codexRepository.ts";
 
 const secret = "PRIVATE_SOURCE_AND_CREDENTIAL";
-const jsonl = (rows: unknown[]) =>
-  rows.map((row) => JSON.stringify(row)).join("\n");
+const jsonl = (rows: unknown[]) => rows.map((row) => JSON.stringify(row)).join("\n");
 const pi = jsonl([
   {
     type: "session",
@@ -74,17 +67,17 @@ test("scrubs Pi content while preserving links, paths, usage, and time gaps", ()
   const result = scrubSession("pi", pi, "example");
   ok(!result.jsonl.includes(secret));
   ok(result.omittedFields > 0);
-  const rows = result.jsonl.trim().split("\n").map((line) => JSON.parse(line));
+  const rows = result.jsonl
+    .trim()
+    .split("\n")
+    .map((line) => JSON.parse(line));
   strictEqual(rows[0].timestamp, "2026-01-15T12:00:00.000Z");
   strictEqual(rows[1].parentId, rows[0].id);
   strictEqual(rows[2].parentId, rows[1].id);
   strictEqual(rows[1].message.content[1].arguments.path, rows[0].cwd);
   strictEqual(rows[1].message.content[1].id, rows[2].message.toolCallId);
   strictEqual(rows[1].message.timestamp, Date.parse(rows[1].timestamp));
-  strictEqual(
-    Date.parse(rows[2].timestamp) - Date.parse(rows[0].timestamp),
-    2000,
-  );
+  strictEqual(Date.parse(rows[2].timestamp) - Date.parse(rows[0].timestamp), 2000);
   deepStrictEqual(rows[1].message.usage, {
     input: 25000,
     output: 20,
@@ -102,30 +95,31 @@ test("scrubs batched edit arguments without retaining patches", () => {
       type: "message",
       message: {
         role: "assistant",
-        content: [{
-          type: "toolCall",
-          id: "edit-1",
-          name: "edit",
-          arguments: {
-            path: `/private/${secret}`,
-            edits: [{ oldText: secret, newText: secret }],
+        content: [
+          {
+            type: "toolCall",
+            id: "edit-1",
+            name: "edit",
+            arguments: {
+              path: `/private/${secret}`,
+              edits: [{ oldText: secret, newText: secret }],
+            },
           },
-        }],
+        ],
       },
     },
   ]);
   const result = scrubSession("pi", source, "edits");
   ok(!result.jsonl.includes(secret));
-  const call =
-    JSON.parse(result.jsonl.trim().split("\n")[1]).message.content[0];
+  const call = JSON.parse(result.jsonl.trim().split("\n")[1]).message.content[0];
   strictEqual(call.name, "edit");
-  deepStrictEqual(call.arguments.edits, [{
-    oldText: "Original example content.",
-    newText: "Updated example content.",
-  }]);
-  throws(() =>
-    scrubSession("pi", source.replace('"oldText":', '"unknown":'), "edits")
-  );
+  deepStrictEqual(call.arguments.edits, [
+    {
+      oldText: "Original example content.",
+      newText: "Updated example content.",
+    },
+  ]);
+  throws(() => scrubSession("pi", source.replace('"oldText":', '"unknown":'), "edits"));
 });
 
 test("scrubs Codex outputs and metadata, retaining reasoning and numeric timing", () => {
@@ -202,13 +196,13 @@ test("scrubs Codex outputs and metadata, retaining reasoning and numeric timing"
   ]);
   const result = scrubSession("codex", source, "codex-example");
   ok(!result.jsonl.includes(secret));
-  const rows = result.jsonl.trim().split("\n").map((line) => JSON.parse(line));
+  const rows = result.jsonl
+    .trim()
+    .split("\n")
+    .map((line) => JSON.parse(line));
   strictEqual(rows[2].payload.call_id, rows[3].payload.call_id);
   strictEqual(rows[1].payload.thread_settings.reasoning_effort, "medium");
-  strictEqual(
-    rows[4].payload.completed_at_ms - rows[4].payload.started_at * 1000,
-    3000,
-  );
+  strictEqual(rows[4].payload.completed_at_ms - rows[4].payload.started_at * 1000, 3000);
   strictEqual(rows[4].payload.duration_ms, 3000);
   strictEqual(rows[5].payload.info.last_token_usage.input_tokens, 50000);
 });
@@ -245,7 +239,10 @@ test("scrubs Pi compactions while retaining boundaries and summary usage", () =>
   ]);
   const result = scrubSession("pi", source, "compaction");
   ok(!result.jsonl.includes(secret));
-  const rows = result.jsonl.trim().split("\n").map((line) => JSON.parse(line));
+  const rows = result.jsonl
+    .trim()
+    .split("\n")
+    .map((line) => JSON.parse(line));
   strictEqual(rows[1].thinkingLevel, "max");
   const compact = rows[3];
   strictEqual(compact.firstKeptEntryId, rows[2].id);
@@ -264,7 +261,7 @@ test("scrubs Pi compactions while retaining boundaries and summary usage", () =>
       "pi",
       source.replace('"tokensBefore":', '"retainedTail":[],"tokensBefore":'),
       "compaction",
-    )
+    ),
   );
 });
 
@@ -284,12 +281,8 @@ test("preserves Pi clipboard-image detection without retaining paths", () => {
   ]);
   const result = scrubSession("pi", source, "clipboard");
   ok(!result.jsonl.includes(secret));
-  const content =
-    JSON.parse(result.jsonl.trim().split("\n")[1]).message.content;
-  strictEqual(
-    content[0].text,
-    "Example attachment: /workspace/example/image.png",
-  );
+  const content = JSON.parse(result.jsonl.trim().split("\n")[1]).message.content;
+  strictEqual(content[0].text, "Example attachment: /workspace/example/image.png");
   strictEqual(content[1].text, "Example session content.");
 });
 
@@ -327,10 +320,7 @@ test("clipboard-image heuristic matches attachment paths, not prose", () => {
   ok(isClipboardImageReference('see ("/tmp/a.jpg")'));
   ok(!isClipboardImageReference("Example session content."));
   ok(!isClipboardImageReference("not an image.png.exe visible"));
-  strictEqual(
-    CLIPBOARD_IMAGE_TEXT,
-    "Example attachment: /workspace/example/image.png",
-  );
+  strictEqual(CLIPBOARD_IMAGE_TEXT, "Example attachment: /workspace/example/image.png");
 });
 
 test("synthetic image is a fixed PNG placeholder", () => {
@@ -339,16 +329,14 @@ test("synthetic image is a fixed PNG placeholder", () => {
 });
 
 test("rejects unsupported shapes and malformed telemetry without echoing source", () => {
-  for (
-    const input of [
-      pi.replace('"type":"session"', '"type":"unknown"'),
-      pi.replace('"type":"thinking"', '"type":"audio"'),
-      pi.replace('"path":', '"privateArgument":'),
-      pi.replace('"input":25000', `"input":"${secret}"`),
-      pi.replace('"name":"read"', `"name":"${secret}"`),
-      '{"secret":"' + secret,
-    ]
-  ) {
+  for (const input of [
+    pi.replace('"type":"session"', '"type":"unknown"'),
+    pi.replace('"type":"thinking"', '"type":"audio"'),
+    pi.replace('"path":', '"privateArgument":'),
+    pi.replace('"input":25000', `"input":"${secret}"`),
+    pi.replace('"name":"read"', `"name":"${secret}"`),
+    '{"secret":"' + secret,
+  ]) {
     let threw = false;
     try {
       scrubSession("pi", input, "example");
@@ -363,9 +351,7 @@ test("rejects unsupported shapes and malformed telemetry without echoing source"
 
 test("malformed JSON reports only the line number, not parser diagnostics", () => {
   for (const harness of ["pi", "codex"] as const) {
-    for (
-      const invalid of ["PRIVATE_MARKER", '{"secret":PRIVATE_MARKER}', "[]"]
-    ) {
+    for (const invalid of ["PRIVATE_MARKER", '{"secret":PRIVATE_MARKER}', "[]"]) {
       throws(() => scrubSession(harness, invalid, "example"), {
         message: "Invalid JSON object at nonblank line 1",
       });
@@ -401,16 +387,13 @@ test("never overwrites source or existing output, including aliases", async () =
 
 for (const harness of ["pi", "codex"] as const) {
   test(`${harness} fixture keeps imported analytics after scrubbing`, async () => {
-    const filename = harness === "pi"
-      ? "haiku-thinking2-full1.jsonl"
-      : "rollout-sol-terra-thinking1.jsonl";
+    const filename =
+      harness === "pi" ? "haiku-thinking2-full1.jsonl" : "rollout-sol-terra-thinking1.jsonl";
     const source = await readFile(
       new URL(`../e2e/fixtures/${harness}/${filename}`, import.meta.url),
       "utf8",
     );
-    const normalize = harness === "pi"
-      ? normalizePiSession
-      : normalizeCodexSession;
+    const normalize = harness === "pi" ? normalizePiSession : normalizeCodexSession;
     const candidate = {
       id: "example",
       path: "example",
@@ -429,13 +412,10 @@ for (const harness of ["pi", "codex"] as const) {
             model: call.model,
             provider: call.provider,
             reasoning: call.reasoningSetting,
-          }))
+          })),
         ),
       };
     }
-    deepStrictEqual(
-      metrics(scrubSession(harness, source, "example").jsonl),
-      metrics(source),
-    );
+    deepStrictEqual(metrics(scrubSession(harness, source, "example").jsonl), metrics(source));
   });
 }

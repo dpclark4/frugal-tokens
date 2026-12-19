@@ -6,10 +6,7 @@ import {
   workRhythmOverviewResponseSchema,
 } from "../shared/sessionSchemas.ts";
 import type { StoredOverviewRollup } from "./overviewAnalytics.ts";
-import {
-  aggregateActivityOverview,
-  aggregateWorkRhythmOverview,
-} from "./activityOverview.ts";
+import { aggregateActivityOverview, aggregateWorkRhythmOverview } from "./activityOverview.ts";
 import type { OverviewDayRollup } from "./sessionRollups.ts";
 
 function day(
@@ -40,26 +37,29 @@ test("activity overview returns period totals and daily drill-down data", () => 
   const first = new Date(2026, 6, 1, 12).getTime();
   const second = new Date(2026, 6, 2, 12).getTime();
   const outside = new Date(2026, 5, 30, 12).getTime();
-  const roots: StoredOverviewRollup[] = [{
-    rootSessionID: 1,
-    startedAt: first - 60_000,
-    endedAt: second + 120_000,
-    subagentSpend: 2,
-    overview: {
-      days: [
-        day("2026-06-30", outside, 9_000_000, 0, 9),
-        day("2026-07-01", first, 1_000_000, 800_000, 2),
-        day("2026-07-02", second, 3_000_000, 2_500_000, 3, true),
-      ],
-      executionIntervals: [],
+  const roots: StoredOverviewRollup[] = [
+    {
+      rootSessionID: 1,
+      startedAt: first - 60_000,
+      endedAt: second + 120_000,
+      subagentSpend: 2,
+      overview: {
+        days: [
+          day("2026-06-30", outside, 9_000_000, 0, 9),
+          day("2026-07-01", first, 1_000_000, 800_000, 2),
+          day("2026-07-02", second, 3_000_000, 2_500_000, 3, true),
+        ],
+        executionIntervals: [],
+      },
     },
-  }, {
-    rootSessionID: 2,
-    overview: {
-      days: [day("2026-07-02", second + 1_000, 2_000_000, 1_000_000, 4)],
-      executionIntervals: [],
+    {
+      rootSessionID: 2,
+      overview: {
+        days: [day("2026-07-02", second + 1_000, 2_000_000, 1_000_000, 4)],
+        executionIntervals: [],
+      },
     },
-  }];
+  ];
 
   const result = aggregateActivityOverview(
     roots,
@@ -84,31 +84,34 @@ test("activity overview returns period totals and daily drill-down data", () => 
   strictEqual(result.summary.spendAtMissCalls, 1.5);
   strictEqual(result.summary.subagentSpend, 2);
   strictEqual(result.summary.topDecileSpendShare, 5 / 9);
-  deepStrictEqual(workRhythm.sessionDiagnostics.sessions, [{
-    id: "2",
-    dates: ["2026-07-02"],
-    title: "Session 2",
-    primaryModel: null,
-    estimatedActiveMinutes: 0,
-    observedSessionMinutes: 1 / 60,
-    spend: 4,
-    hasUnpricedSpend: false,
-    processedInput: 2_000_000,
-    tokenReuse: 0.5,
-    userTurns: 1,
-  }, {
-    id: "1",
-    dates: ["2026-07-01", "2026-07-02"],
-    title: "Session 1",
-    primaryModel: null,
-    estimatedActiveMinutes: 0,
-    observedSessionMinutes: (second + 120_000 - (first - 60_000)) / 60_000,
-    spend: 5,
-    hasUnpricedSpend: true,
-    processedInput: 4_000_000,
-    tokenReuse: 3_300_000 / 4_000_000,
-    userTurns: 2,
-  }]);
+  deepStrictEqual(workRhythm.sessionDiagnostics.sessions, [
+    {
+      id: "2",
+      dates: ["2026-07-02"],
+      title: "Session 2",
+      primaryModel: null,
+      estimatedActiveMinutes: 0,
+      observedSessionMinutes: 1 / 60,
+      spend: 4,
+      hasUnpricedSpend: false,
+      processedInput: 2_000_000,
+      tokenReuse: 0.5,
+      userTurns: 1,
+    },
+    {
+      id: "1",
+      dates: ["2026-07-01", "2026-07-02"],
+      title: "Session 1",
+      primaryModel: null,
+      estimatedActiveMinutes: 0,
+      observedSessionMinutes: (second + 120_000 - (first - 60_000)) / 60_000,
+      spend: 5,
+      hasUnpricedSpend: true,
+      processedInput: 4_000_000,
+      tokenReuse: 3_300_000 / 4_000_000,
+      userTurns: 2,
+    },
+  ]);
   deepStrictEqual(result.days, [
     {
       date: "2026-07-01",
@@ -119,16 +122,18 @@ test("activity overview returns period totals and daily drill-down data", () => 
       turns: 1,
       estimatedActiveMs: 0,
       models: [],
-      topSessions: [{
-        id: 1,
-        title: "Session 1",
-        harness: undefined,
-        models: [],
-        turns: 1,
-        processedInput: 1_000_000,
-        spend: 2,
-        hasUnpricedCost: false,
-      }],
+      topSessions: [
+        {
+          id: 1,
+          title: "Session 1",
+          harness: undefined,
+          models: [],
+          turns: 1,
+          processedInput: 1_000_000,
+          spend: 2,
+          hasUnpricedCost: false,
+        },
+      ],
     },
     {
       date: "2026-07-02",
@@ -139,25 +144,28 @@ test("activity overview returns period totals and daily drill-down data", () => 
       turns: 2,
       estimatedActiveMs: 0,
       models: [],
-      topSessions: [{
-        id: 2,
-        title: "Session 2",
-        harness: undefined,
-        models: [],
-        turns: 1,
-        processedInput: 2_000_000,
-        spend: 4,
-        hasUnpricedCost: false,
-      }, {
-        id: 1,
-        title: "Session 1",
-        harness: undefined,
-        models: [],
-        turns: 1,
-        processedInput: 3_000_000,
-        spend: 3,
-        hasUnpricedCost: true,
-      }],
+      topSessions: [
+        {
+          id: 2,
+          title: "Session 2",
+          harness: undefined,
+          models: [],
+          turns: 1,
+          processedInput: 2_000_000,
+          spend: 4,
+          hasUnpricedCost: false,
+        },
+        {
+          id: 1,
+          title: "Session 1",
+          harness: undefined,
+          models: [],
+          turns: 1,
+          processedInput: 3_000_000,
+          spend: 3,
+          hasUnpricedCost: true,
+        },
+      ],
     },
   ]);
 });
@@ -184,9 +192,7 @@ test("model session medians combine days, split models, and exclude missing pric
           day("2026-07-02", at + 86_400_000, 100, 0, 4, false, [
             model("google/gemini-4-neon@1m", 4),
           ]),
-          day("2026-07-03", at + 172_800_000, 100, 0, 999, false, [
-            model("gemini-4-neon@1m", 999),
-          ]),
+          day("2026-07-03", at + 172_800_000, 100, 0, 999, false, [model("gemini-4-neon@1m", 999)]),
         ],
         executionIntervals: [],
       },
@@ -203,29 +209,21 @@ test("model session medians combine days, split models, and exclude missing pric
       },
     })),
   ];
-  const result =
-    aggregateActivityOverview(roots, at, at + 86_400_000).spendComposition;
-  deepStrictEqual(result.models.map(({ model }) => model).sort(), [
-    "fable",
-    "gemini-4-neon",
-  ]);
-  deepStrictEqual(
-    result.models.find((m) => m.model === "gemini-4-neon")?.sessionCost,
-    { median: 6, sessions: 3, excludedSessions: 1 },
-  );
+  const result = aggregateActivityOverview(roots, at, at + 86_400_000).spendComposition;
+  deepStrictEqual(result.models.map(({ model }) => model).sort(), ["fable", "gemini-4-neon"]);
+  deepStrictEqual(result.models.find((m) => m.model === "gemini-4-neon")?.sessionCost, {
+    median: 6,
+    sessions: 3,
+    excludedSessions: 1,
+  });
   deepStrictEqual(result.models.find((m) => m.model === "fable")?.sessionCost, {
     median: 100,
     sessions: 1,
     excludedSessions: 0,
   });
-  const even = aggregateActivityOverview(roots.slice(0, 2), at, at + 86_400_000)
-    .spendComposition;
-  strictEqual(
-    even.models.find((m) => m.model === "gemini-4-neon")?.sessionCost?.median,
-    3,
-  );
-  const unknown =
-    aggregateActivityOverview(roots.slice(-1), at, at).spendComposition;
+  const even = aggregateActivityOverview(roots.slice(0, 2), at, at + 86_400_000).spendComposition;
+  strictEqual(even.models.find((m) => m.model === "gemini-4-neon")?.sessionCost?.median, 3);
+  const unknown = aggregateActivityOverview(roots.slice(-1), at, at).spendComposition;
   deepStrictEqual(unknown.models[0].sessionCost, {
     median: undefined,
     sessions: 0,
@@ -246,25 +244,25 @@ test("spend composition selects the union of top spend and token models", () => 
     ["kimi-k3", 0.5, 90],
     ["gpt-5.6-luna", 0.1, 0.1],
   ] as const;
-  const models: OverviewDayRollup["models"] = values.map(
-    ([model, cost, inputMillions]) => ({
-      model,
-      cost,
-      input: inputMillions * 1_000_000,
-      cacheRead: 0,
-      hasPricedCost: true,
-      hasUnpricedCost: false,
-    }),
-  );
+  const models: OverviewDayRollup["models"] = values.map(([model, cost, inputMillions]) => ({
+    model,
+    cost,
+    input: inputMillions * 1_000_000,
+    cacheRead: 0,
+    hasPricedCost: true,
+    hasUnpricedCost: false,
+  }));
   models[0].hasUnpricedCost = true;
   const totalCost = models.reduce((sum, model) => sum + model.cost, 0);
-  const roots: StoredOverviewRollup[] = [{
-    rootSessionID: 1,
-    overview: {
-      days: [day("2026-07-01", at, 205_100_000, 0, totalCost, false, models)],
-      executionIntervals: [],
+  const roots: StoredOverviewRollup[] = [
+    {
+      rootSessionID: 1,
+      overview: {
+        days: [day("2026-07-01", at, 205_100_000, 0, totalCost, false, models)],
+        executionIntervals: [],
+      },
     },
-  }];
+  ];
 
   const result = aggregateActivityOverview(
     roots,
@@ -278,14 +276,8 @@ test("spend composition selects the union of top spend and token models", () => 
   );
   strictEqual(result.other?.spend, 0.1);
   strictEqual(result.days[0].otherModels[0].model, "gpt-5.6-luna");
-  strictEqual(
-    result.models.find((model) => model.model === "grok-4-5")?.selectedByTokens,
-    true,
-  );
-  strictEqual(
-    result.models.find((model) => model.model === "grok-4-5")?.selectedBySpend,
-    false,
-  );
+  strictEqual(result.models.find((model) => model.model === "grok-4-5")?.selectedByTokens, true);
+  strictEqual(result.models.find((model) => model.model === "grok-4-5")?.selectedBySpend, false);
   strictEqual(result.models[0].provider, "anthropic");
   strictEqual(result.models[0].hasUnpricedCost, true);
   strictEqual(result.models[0].effectiveCostPerMillion, 10);

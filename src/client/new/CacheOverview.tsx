@@ -1,12 +1,7 @@
 import { useEffect, useState } from "react";
 import type { TtlMissMetrics } from "../../shared/sessionSchemas.ts";
 import { getCacheMissOverview } from "../api.ts";
-import {
-  currency,
-  decimal,
-  formatSummaryCurrency,
-  integer,
-} from "./formatters.ts";
+import { currency, decimal, formatSummaryCurrency, integer } from "./formatters.ts";
 import "./CacheOverview.css";
 
 type CacheOverviewProps = {
@@ -24,7 +19,7 @@ type CauseRow = {
 };
 
 function share(value: number, total: number) {
-  return total === 0 ? "0%" : `${decimal.format(value / total * 100)}%`;
+  return total === 0 ? "0%" : `${decimal.format((value / total) * 100)}%`;
 }
 
 function CacheSummary({ metrics }: { metrics: TtlMissMetrics }) {
@@ -35,9 +30,7 @@ function CacheSummary({ metrics }: { metrics: TtlMissMetrics }) {
         title="Estimated input cost attributed to lost cache reuse at calls classified as cache misses."
       >
         <span>Attributed cost</span>
-        <strong>
-          {formatSummaryCurrency(metrics.combined.attributedCost)}
-        </strong>
+        <strong>{formatSummaryCurrency(metrics.combined.attributedCost)}</strong>
       </div>
       <div className="cache-summary-metric">
         <span>Misses</span>
@@ -45,16 +38,14 @@ function CacheSummary({ metrics }: { metrics: TtlMissMetrics }) {
       </div>
       <div className="cache-summary-metric">
         <span>Affected sessions</span>
-        <strong>
-          {share(metrics.combined.affectedSessions, metrics.sessions)}
-        </strong>
+        <strong>{share(metrics.combined.affectedSessions, metrics.sessions)}</strong>
       </div>
       <div className="cache-summary-metric">
         <span>Avg. misses / affected session</span>
         <strong>
-          {metrics.combined.affectedSessions === 0 ? "0" : decimal.format(
-            metrics.combined.misses / metrics.combined.affectedSessions,
-          )}
+          {metrics.combined.affectedSessions === 0
+            ? "0"
+            : decimal.format(metrics.combined.misses / metrics.combined.affectedSessions)}
         </strong>
       </div>
     </div>
@@ -62,19 +53,21 @@ function CacheSummary({ metrics }: { metrics: TtlMissMetrics }) {
 }
 
 function CauseRows({ rows }: { rows: CauseRow[] }) {
-  return rows.filter((row) => row.misses > 0).map((row) => (
-    <tr
-      className={row.depth === undefined
-        ? undefined
-        : `cache-cause-child cache-cause-depth-${row.depth}`}
-      key={row.label}
-    >
-      <th scope="row">{row.label}</th>
-      <td>{currency.format(row.cost)}</td>
-      <td>{integer.format(row.misses)}</td>
-      <td>{integer.format(row.sessions)}</td>
-    </tr>
-  ));
+  return rows
+    .filter((row) => row.misses > 0)
+    .map((row) => (
+      <tr
+        className={
+          row.depth === undefined ? undefined : `cache-cause-child cache-cause-depth-${row.depth}`
+        }
+        key={row.label}
+      >
+        <th scope="row">{row.label}</th>
+        <td>{currency.format(row.cost)}</td>
+        <td>{integer.format(row.misses)}</td>
+        <td>{integer.format(row.sessions)}</td>
+      </tr>
+    ));
 }
 
 function ScopeRow({
@@ -112,8 +105,7 @@ function CacheMissTable({ metrics }: { metrics: TtlMissMetrics }) {
   const [subagentsExpanded, setSubagentsExpanded] = useState(false);
   const { cacheMisses, misses, subagents } = metrics;
   const rootMisses = cacheMisses.full.misses + cacheMisses.partial.misses;
-  const rootCost = cacheMisses.full.attributedCost +
-    cacheMisses.partial.attributedCost;
+  const rootCost = cacheMisses.full.attributedCost + cacheMisses.partial.attributedCost;
   const rootRows: CauseRow[] = [
     {
       label: "TTL",
@@ -271,11 +263,7 @@ function CacheMissTable({ metrics }: { metrics: TtlMissMetrics }) {
   );
 }
 
-export function CacheOverview({
-  range,
-  harness,
-  onDataChange,
-}: CacheOverviewProps) {
+export function CacheOverview({ range, harness, onDataChange }: CacheOverviewProps) {
   const [metrics, setMetrics] = useState<TtlMissMetrics>();
   const [error, setError] = useState<string>();
 
@@ -284,21 +272,19 @@ export function CacheOverview({
     setMetrics(undefined);
     setError(undefined);
     onDataChange?.(undefined);
-    getCacheMissOverview(range, harness).then((result) => {
-      if (active) {
-        setMetrics(result);
-        onDataChange?.(result);
-      }
-    }).catch((reason) => {
-      if (active) {
-        setError(
-          reason instanceof Error
-            ? reason.message
-            : "Unable to load cache metrics",
-        );
-        onDataChange?.(undefined);
-      }
-    });
+    getCacheMissOverview(range, harness)
+      .then((result) => {
+        if (active) {
+          setMetrics(result);
+          onDataChange?.(result);
+        }
+      })
+      .catch((reason) => {
+        if (active) {
+          setError(reason instanceof Error ? reason.message : "Unable to load cache metrics");
+          onDataChange?.(undefined);
+        }
+      });
     return () => {
       active = false;
     };
@@ -312,39 +298,27 @@ export function CacheOverview({
       <header>
         <h2 id="cache-section-title">Cache misses</h2>
       </header>
-      {metrics
-        ? (
-          <>
-            <CacheSummary metrics={metrics} />
-            <CacheMissTable metrics={metrics} />
-          </>
-        )
-        : error
-        ? <p className="cache-overview-message error">{error}</p>
-        : (
-          <div
-            className="cache-overview-loading"
-            role="status"
-            aria-label="Loading cache misses"
-          >
-            <div className="cache-loading-summary" aria-hidden="true">
-              {Array.from(
-                { length: 4 },
-                (_, index) => (
-                  <span className="dashboard-loading-bar" key={index} />
-                ),
-              )}
-            </div>
-            <div className="cache-loading-table" aria-hidden="true">
-              {Array.from(
-                { length: 8 },
-                (_, index) => (
-                  <span className="dashboard-loading-bar" key={index} />
-                ),
-              )}
-            </div>
+      {metrics ? (
+        <>
+          <CacheSummary metrics={metrics} />
+          <CacheMissTable metrics={metrics} />
+        </>
+      ) : error ? (
+        <p className="cache-overview-message error">{error}</p>
+      ) : (
+        <div className="cache-overview-loading" role="status" aria-label="Loading cache misses">
+          <div className="cache-loading-summary" aria-hidden="true">
+            {Array.from({ length: 4 }, (_, index) => (
+              <span className="dashboard-loading-bar" key={index} />
+            ))}
           </div>
-        )}
+          <div className="cache-loading-table" aria-hidden="true">
+            {Array.from({ length: 8 }, (_, index) => (
+              <span className="dashboard-loading-bar" key={index} />
+            ))}
+          </div>
+        </div>
+      )}
     </section>
   );
 }

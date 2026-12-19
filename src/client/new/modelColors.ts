@@ -12,10 +12,7 @@ const providers = {
   xai: { hue: 315, chroma: 0.1, hueDrift: -12 },
   moonshot: { hue: 190, chroma: 0.095, hueDrift: 10 },
   other: { hue: 210, chroma: 0.025, hueDrift: 0 },
-} satisfies Record<
-  CompositionModel["provider"],
-  { hue: number; chroma: number; hueDrift: number }
->;
+} satisfies Record<CompositionModel["provider"], { hue: number; chroma: number; hueDrift: number }>;
 
 const kneeDoublings = Math.log2(18 / 4);
 const cheapSpanDoublings = Math.log2(4 / 0.1);
@@ -55,9 +52,7 @@ const generationAgeByTier = (() => {
   const index = new Map<string, number>();
   for (const [key, generations] of buckets) {
     const sorted = [...generations].toSorted(compareGenerationDesc);
-    sorted.forEach((generation, rank) =>
-      index.set(`${key}:${generation}`, rank)
-    );
+    sorted.forEach((generation, rank) => index.set(`${key}:${generation}`, rank));
   }
   return index;
 })();
@@ -65,9 +60,7 @@ const generationAgeByTier = (() => {
 function generationAge(model: string): number {
   const meta = modelMetadata(model);
   if (!meta.generation) return 0;
-  return generationAgeByTier.get(
-    `${meta.provider}:${meta.tier}:${meta.generation}`,
-  ) ?? 0;
+  return generationAgeByTier.get(`${meta.provider}:${meta.tier}:${meta.generation}`) ?? 0;
 }
 
 /**
@@ -80,27 +73,21 @@ function generationAge(model: string): number {
 export function modelColor(model: ModelColorIdentity) {
   const palette = providers[model.provider];
   // Composition retains model IDs, but not the originating Cursor provider.
-  const rates = modelRateCard(
-    model.model,
-    Number.POSITIVE_INFINITY,
-    0,
-    "cursor",
-  );
+  const rates = modelRateCard(model.model, Number.POSITIVE_INFINITY, 0, "cursor");
   if (!rates) return `oklch(0.68 0.025 ${palette.hue})`;
 
   const price = Math.max(0.1, 0.75 * rates.input + 0.25 * rates.output);
   const doublingsBelowPeak = Math.max(0, Math.log2(18 / price));
   // Steep ramp above $4/M (0.55 -> 0.75) for clear frontier separation,
   // then a gentler ramp down to $0.10/M (0.75 -> 0.86) so cheap tiers stay distinct.
-  const baseLightness = doublingsBelowPeak <= kneeDoublings
-    ? 0.55 + doublingsBelowPeak * (0.2 / kneeDoublings)
-    : 0.75 +
-      Math.min(1, (doublingsBelowPeak - kneeDoublings) / cheapSpanDoublings) *
-        0.11;
+  const baseLightness =
+    doublingsBelowPeak <= kneeDoublings
+      ? 0.55 + doublingsBelowPeak * (0.2 / kneeDoublings)
+      : 0.75 + Math.min(1, (doublingsBelowPeak - kneeDoublings) / cheapSpanDoublings) * 0.11;
   const age = generationAge(model.model);
   // Limit the shift for dark models so older generations retain tier contrast.
-  const lightness = baseLightness +
-    Math.min(0.05 * age, (0.86 - baseLightness) * (1 - Math.pow(0.7, age)));
+  const lightness =
+    baseLightness + Math.min(0.05 * age, (0.86 - baseLightness) * (1 - Math.pow(0.7, age)));
   const t = Math.max(0, Math.min(1, (lightness - 0.55) / (0.86 - 0.55)));
   const chroma = palette.chroma * (1 - t * 0.34);
   const hue = palette.hue + t * palette.hueDrift;

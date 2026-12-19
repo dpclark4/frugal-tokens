@@ -3,11 +3,7 @@ import { createHash } from "node:crypto";
 import { DatabaseSync } from "node:sqlite";
 import { join } from "node:path";
 import { z } from "zod";
-import {
-  type JsonObject,
-  jsonObjectSchema,
-  type JsonValue,
-} from "../shared/json.ts";
+import { type JsonObject, jsonObjectSchema, type JsonValue } from "../shared/json.ts";
 import type { TokenUsage } from "../shared/sessionSchemas.ts";
 import type {
   ConversationCallImport,
@@ -155,8 +151,7 @@ function digestJson(serialized: string) {
 }
 
 function bytesToHex(value: Uint8Array) {
-  return Array.from(value, (byte) => byte.toString(16).padStart(2, "0"))
-    .join("");
+  return Array.from(value, (byte) => byte.toString(16).padStart(2, "0")).join("");
 }
 
 function asBytes(value: CursorStoreValue | undefined): Uint8Array | undefined {
@@ -170,21 +165,15 @@ function asBlobID(value: CursorStoreValue | undefined): string | undefined {
   return bytes === undefined ? undefined : bytesToHex(bytes);
 }
 
-function epochMilliseconds(
-  value: JsonValue | undefined,
-): number | undefined {
+function epochMilliseconds(value: JsonValue | undefined): number | undefined {
   const number = numberValue(value);
   if (number === undefined) return undefined;
-  return number < 100_000_000_000
-    ? Math.round(number * 1_000)
-    : Math.round(number);
+  return number < 100_000_000_000 ? Math.round(number * 1_000) : Math.round(number);
 }
 
 function readJSONFile(path: string): JsonObject | undefined {
   try {
-    const parsed = jsonObjectSchema.safeParse(
-      JSON.parse(readFileSync(path, "utf8")),
-    );
+    const parsed = jsonObjectSchema.safeParse(JSON.parse(readFileSync(path, "utf8")));
     return parsed.success ? parsed.data : undefined;
   } catch {
     return undefined;
@@ -202,9 +191,7 @@ function fileMeta(path: string): CursorFileMeta {
   };
 }
 
-function decodeHexJSON(
-  value: CursorStoreValue | undefined,
-): JsonObject | undefined {
+function decodeHexJSON(value: CursorStoreValue | undefined): JsonObject | undefined {
   let text: string | undefined;
   const encoded = jsonStringSchema.safeParse(value);
   if (encoded.success) {
@@ -234,9 +221,7 @@ function decodeHexJSON(
 }
 
 function readStoreMeta(db: DatabaseSync): CursorStoreMeta {
-  const rows = z.array(cursorMetaRowSchema).parse(
-    db.prepare("SELECT key, value FROM meta").all(),
-  );
+  const rows = z.array(cursorMetaRowSchema).parse(db.prepare("SELECT key, value FROM meta").all());
   const row = rows.find((item) => String(item.key) === "0");
   const value = decodeHexJSON(row?.value);
   if (value === undefined) {
@@ -251,12 +236,15 @@ function readStoreMeta(db: DatabaseSync): CursorStoreMeta {
     mode: stringValue(value.mode),
     createdAt: epochMilliseconds(value.createdAt),
     lastUsedModel: stringValue(value.lastUsedModel),
-    subagentInfo: subagent === undefined ? undefined : {
-      parentAgentId: stringValue(subagent.parentAgentId),
-      rootParentAgentId: stringValue(subagent.rootParentAgentId),
-      toolCallId: stringValue(subagent.toolCallId),
-      typeName: stringValue(subagent.typeName),
-    },
+    subagentInfo:
+      subagent === undefined
+        ? undefined
+        : {
+            parentAgentId: stringValue(subagent.parentAgentId),
+            rootParentAgentId: stringValue(subagent.rootParentAgentId),
+            toolCallId: stringValue(subagent.toolCallId),
+            typeName: stringValue(subagent.typeName),
+          },
   };
 }
 
@@ -290,10 +278,7 @@ function candidateStats(storePath: string, metaPath: string) {
   const values = paths.map(stat);
   return {
     size: values.reduce((total, value) => total + value.size, 0),
-    modifiedAt: values.reduce(
-      (latest, value) => Math.max(latest, value.modifiedAt),
-      0,
-    ),
+    modifiedAt: values.reduce((latest, value) => Math.max(latest, value.modifiedAt), 0),
     files: values,
   };
 }
@@ -314,11 +299,14 @@ export function readCursorCapture(path?: string): CursorCaptureIndex {
   }
 
   const records = new Map<string, CursorUsageRecord>();
-  const timings = new Map<string, {
-    startedAt?: number;
-    endedAt?: number;
-    elapsedMs?: number;
-  }>();
+  const timings = new Map<
+    string,
+    {
+      startedAt?: number;
+      endedAt?: number;
+      elapsedMs?: number;
+    }
+  >();
   let malformedLines = 0;
   for (const line of text.split(/\r?\n/)) {
     if (line.trim().length === 0) continue;
@@ -333,15 +321,13 @@ export function readCursorCapture(path?: string): CursorCaptureIndex {
     const flowID = stringValue(object.flowId);
     if (flowID !== undefined && object.kind === "response-start") {
       const timing = timings.get(flowID) ?? {};
-      timing.startedAt = epochMilliseconds(object.startedAt) ??
-        timing.startedAt;
+      timing.startedAt = epochMilliseconds(object.startedAt) ?? timing.startedAt;
       timings.set(flowID, timing);
       continue;
     }
     if (flowID !== undefined && object.kind === "response-end") {
       const timing = timings.get(flowID) ?? {};
-      timing.endedAt = epochMilliseconds(object.endedAt) ??
-        timing.endedAt;
+      timing.endedAt = epochMilliseconds(object.endedAt) ?? timing.endedAt;
       timing.elapsedMs = numberValue(object.elapsedMs) ?? timing.elapsedMs;
       timings.set(flowID, timing);
       continue;
@@ -373,9 +359,9 @@ export function readCursorCapture(path?: string): CursorCaptureIndex {
       cacheReadTokens: readInteger("cacheReadTokens", "cacheRead"),
       cacheWriteTokens: readInteger("cacheWriteTokens", "cacheWrite"),
       reasoningTokens: readInteger("reasoningTokens", "reasoning"),
-      reportedCost: numberValue(object.reportedCost) ??
-        numberValue(object.reportedCostUsd),
-      model: stringValue(object.model) ??
+      reportedCost: numberValue(object.reportedCost) ?? numberValue(object.reportedCostUsd),
+      model:
+        stringValue(object.model) ??
         stringValue(object.modelName) ??
         stringValue(modelDetails?.modelId) ??
         stringValue(modelDetails?.displayModelId) ??
@@ -388,22 +374,18 @@ export function readCursorCapture(path?: string): CursorCaptureIndex {
       elapsedMs: numberValue(object.elapsedMs),
     };
     const previous = records.get(requestID);
-    const previousOrder = [
-      previous?.usageSequence ?? -1,
-      previous?.capturedAt ?? 0,
-    ];
+    const previousOrder = [previous?.usageSequence ?? -1, previous?.capturedAt ?? 0];
     const currentOrder = [record.usageSequence ?? -1, record.capturedAt ?? 0];
     if (
-      previous === undefined || currentOrder[0] > previousOrder[0] ||
-      (currentOrder[0] === previousOrder[0] &&
-        currentOrder[1] >= previousOrder[1])
-    ) records.set(requestID, record);
+      previous === undefined ||
+      currentOrder[0] > previousOrder[0] ||
+      (currentOrder[0] === previousOrder[0] && currentOrder[1] >= previousOrder[1])
+    )
+      records.set(requestID, record);
   }
 
   for (const record of records.values()) {
-    const timing = record.flowId === undefined
-      ? undefined
-      : timings.get(record.flowId);
+    const timing = record.flowId === undefined ? undefined : timings.get(record.flowId);
     if (timing === undefined) continue;
     record.startedAt ??= timing.startedAt;
     record.endedAt ??= timing.endedAt;
@@ -463,9 +445,7 @@ function blobReferences(data: Uint8Array) {
 
 function blobJSON(data: Uint8Array): CursorMessage | undefined {
   try {
-    const parsed = jsonObjectSchema.safeParse(
-      JSON.parse(new TextDecoder().decode(data)),
-    );
+    const parsed = jsonObjectSchema.safeParse(JSON.parse(new TextDecoder().decode(data)));
     return parsed.success ? parsed.data : undefined;
   } catch {
     return undefined;
@@ -475,9 +455,11 @@ function blobJSON(data: Uint8Array): CursorMessage | undefined {
 function readBlobRows(db: DatabaseSync, IDs: string[]) {
   if (IDs.length === 0) return new Map<string, Uint8Array>();
   const rows = z.array(cursorBlobRowSchema).parse(
-    db.prepare(`
+    db
+      .prepare(`
     SELECT id, data FROM blobs WHERE id IN (${IDs.map(() => "?").join(",")})
-  `).all(...IDs),
+  `)
+      .all(...IDs),
   );
   const result = new Map<string, Uint8Array>();
   for (const row of rows) {
@@ -489,9 +471,7 @@ function readBlobRows(db: DatabaseSync, IDs: string[]) {
 }
 
 function readAllBlobRows(db: DatabaseSync) {
-  const rows = z.array(cursorBlobRowSchema).parse(
-    db.prepare("SELECT id, data FROM blobs").all(),
-  );
+  const rows = z.array(cursorBlobRowSchema).parse(db.prepare("SELECT id, data FROM blobs").all());
   return new Map(
     rows.flatMap((row) => {
       const id = asBlobID(row.id);
@@ -501,9 +481,7 @@ function readAllBlobRows(db: DatabaseSync) {
   );
 }
 
-function readCursorSnapshot(
-  candidate: CursorAgentCandidate,
-): CursorSnapshot {
+function readCursorSnapshot(candidate: CursorAgentCandidate): CursorSnapshot {
   const db = new DatabaseSync(candidate.storePath, { readOnly: true });
   let transaction = false;
   try {
@@ -580,8 +558,7 @@ export function discoverCursorSessions(
       const storeMeta = readStoreMetaFromPath(storePath) ?? {};
       const id = storeMeta.agentId ?? agent.name;
       const stats = candidateStats(storePath, metaPath);
-      const updatedAt = metadata.updatedAtMs ?? storeMeta.createdAt ??
-        stats.modifiedAt;
+      const updatedAt = metadata.updatedAtMs ?? storeMeta.createdAt ?? stats.modifiedAt;
       candidates.push({
         id,
         storePath,
@@ -590,22 +567,22 @@ export function discoverCursorSessions(
         updatedAt,
         sourceModifiedAt: stats.modifiedAt,
         size: stats.size,
-        changeHint: digestJson(JSON.stringify({
-          id,
-          rootBlobId: storeMeta.latestRootBlobId,
-          fileMeta: metadata,
-          storeStats: stats.files,
-          captureRevision,
-        })),
+        changeHint: digestJson(
+          JSON.stringify({
+            id,
+            rootBlobId: storeMeta.latestRootBlobId,
+            fileMeta: metadata,
+            storeStats: stats.files,
+            captureRevision,
+          }),
+        ),
         parentExternalID: storeMeta.subagentInfo?.parentAgentId,
         fileMeta: metadata,
         storeMeta,
       });
     }
   }
-  return candidates.toSorted((a, b) =>
-    b.updatedAt - a.updatedAt || a.id.localeCompare(b.id)
-  );
+  return candidates.toSorted((a, b) => b.updatedAt - a.updatedAt || a.id.localeCompare(b.id));
 }
 
 function preview(text: string): ConversationContentImport {
@@ -654,10 +631,12 @@ function messageInputs(message: CursorMessage): ConversationContentImport[] {
     }
     const type = stringValue(block.type);
     if (type?.toLowerCase().includes("image")) {
-      return [{
-        kind: "image",
-        mimeType: stringValue(block.mimeType),
-      }];
+      return [
+        {
+          kind: "image",
+          mimeType: stringValue(block.mimeType),
+        },
+      ];
     }
     return [];
   });
@@ -678,28 +657,20 @@ function messageModels(message: CursorMessage) {
 
 function isReasoningBlock(block: JsonObject) {
   const type = stringValue(block.type)?.toLowerCase();
-  return type === "reasoning" || type === "thinking" ||
-    type === "redacted-reasoning";
+  return type === "reasoning" || type === "thinking" || type === "redacted-reasoning";
 }
 
 function conciseTitle(value: string | undefined) {
   if (value === undefined) return undefined;
   const normalized = value.replace(/\s+/g, " ").trim();
   if (normalized.length === 0) return undefined;
-  return normalized.length <= 96
-    ? normalized
-    : `${normalized.slice(0, 95).trimEnd()}…`;
+  return normalized.length <= 96 ? normalized : `${normalized.slice(0, 95).trimEnd()}…`;
 }
 
 function tokenUsage(record: CursorUsageRecord): TokenUsage {
   const cacheRead = record.cacheReadTokens;
-  const uncachedInput = Math.max(
-    0,
-    record.inputTokens || record.reportedInputTokens - cacheRead,
-  );
-  const cacheWrite = record.cacheWriteTokens > 0
-    ? record.cacheWriteTokens
-    : undefined;
+  const uncachedInput = Math.max(0, record.inputTokens || record.reportedInputTokens - cacheRead);
+  const cacheWrite = record.cacheWriteTokens > 0 ? record.cacheWriteTokens : undefined;
   return {
     uncachedInput,
     cacheRead,
@@ -707,8 +678,8 @@ function tokenUsage(record: CursorUsageRecord): TokenUsage {
     freshPrompt: uncachedInput + (cacheWrite ?? 0),
     output: record.outputTokens,
     reasoning: record.reasoningTokens,
-    processed: uncachedInput + cacheRead + (cacheWrite ?? 0) +
-      record.outputTokens + record.reasoningTokens,
+    processed:
+      uncachedInput + cacheRead + (cacheWrite ?? 0) + record.outputTokens + record.reasoningTokens,
   };
 }
 
@@ -742,17 +713,13 @@ function requestID(message: CursorMessage) {
   return stringValue(cursor?.requestId);
 }
 
-function toolEvents(
-  messages: CursorMessage[],
-  childByToolCallID: Map<string, string>,
-) {
+function toolEvents(messages: CursorMessage[], childByToolCallID: Map<string, string>) {
   const tools = new Map<string, ConversationToolImport>();
   for (const message of messages) {
     for (const block of contentBlocks(message)) {
       const type = stringValue(block.type);
       if (type === "tool-call" || type === "tool-use") {
-        const id = stringValue(block.toolCallId) ??
-          `${type}:${tools.size + 1}`;
+        const id = stringValue(block.toolCallId) ?? `${type}:${tools.size + 1}`;
         tools.set(id, {
           sourceID: id,
           name: stringValue(block.toolName) ?? "tool",
@@ -775,9 +742,10 @@ function toolEvents(
         const isError = highLevelResult?.isError === true;
         tools.set(id, {
           ...existing,
-          name: existing.name === "tool"
-            ? stringValue(block.toolName) ?? existing.name
-            : existing.name,
+          name:
+            existing.name === "tool"
+              ? (stringValue(block.toolName) ?? existing.name)
+              : existing.name,
           status: isError ? "error" : "completed",
           output: serializedPreview(block.result),
         });
@@ -795,36 +763,32 @@ function callForRequest(options: {
   fallbackAt: number;
   childByToolCallID: Map<string, string>;
 }): ConversationCallImport {
-  const assistantMessages = options.segment.filter((message) =>
-    message.role === "assistant"
-  );
+  const assistantMessages = options.segment.filter((message) => message.role === "assistant");
   const models = assistantMessages.flatMap(messageModels);
   // `lastUsedModel` is session-level state, not a per-turn value. Falling
   // back to it would relabel earlier calls after the user switches models.
   const model = models.at(-1) ?? options.usage?.model ?? "unknown";
   const responseText = assistantMessages.flatMap(textBlocks).join("");
   const hasReasoning = assistantMessages.some((message) =>
-    contentBlocks(message).some(isReasoningBlock)
+    contentBlocks(message).some(isReasoningBlock),
   );
   const tools = toolEvents(options.segment, options.childByToolCallID);
-  const images =
-    messageInputs(options.request).filter((item) => item.kind === "image")
-      .length;
-  const usageEnd = options.usage?.endedAt ?? options.usage?.capturedAt ??
-    options.fallbackAt;
-  const startedAt = options.usage?.startedAt ??
+  const images = messageInputs(options.request).filter((item) => item.kind === "image").length;
+  const usageEnd = options.usage?.endedAt ?? options.usage?.capturedAt ?? options.fallbackAt;
+  const startedAt =
+    options.usage?.startedAt ??
     (options.usage?.elapsedMs === undefined
       ? options.fallbackAt
       : usageEnd - options.usage.elapsedMs);
-  const completedAt = options.usage === undefined
-    ? undefined
-    : options.usage.endedAt ?? options.usage.capturedAt ??
-      (options.usage.elapsedMs === undefined
-        ? options.fallbackAt
-        : startedAt + options.usage.elapsedMs);
-  const response = responseText.length === 0
-    ? undefined
-    : preview(responseText);
+  const completedAt =
+    options.usage === undefined
+      ? undefined
+      : (options.usage.endedAt ??
+        options.usage.capturedAt ??
+        (options.usage.elapsedMs === undefined
+          ? options.fallbackAt
+          : startedAt + options.usage.elapsedMs));
+  const response = responseText.length === 0 ? undefined : preview(responseText);
   const userText = messageText(options.request);
   const call: ConversationCallImport = {
     id: options.usage?.requestId ?? `unmeasured:${options.requestId}`,
@@ -835,9 +799,7 @@ function callForRequest(options: {
     startedAt,
     completedAt,
     reportedCost: options.usage?.reportedCost,
-    tokens: options.usage === undefined
-      ? emptyTokens()
-      : tokenUsage(options.usage),
+    tokens: options.usage === undefined ? emptyTokens() : tokenUsage(options.usage),
     activity: {
       hasText: responseText.length > 0,
       hasReasoning,
@@ -858,30 +820,25 @@ function candidateTime(candidate: CursorAgentCandidate) {
   return candidate.updatedAt || Date.now();
 }
 
-function sessionTitle(
-  storeMeta: CursorStoreMeta,
-  requests: CursorMessage[],
-  id: string,
-) {
+function sessionTitle(storeMeta: CursorStoreMeta, requests: CursorMessage[], id: string) {
   const named = conciseTitle(storeMeta.name);
   if (named !== undefined && named.toLowerCase() !== "new agent") return named;
   const prompt = requests.map(messageText).find((value) => value?.trim());
   return conciseTitle(prompt) ?? `Cursor agent ${id.slice(0, 8)}`;
 }
 
-function snapshotChecksum(
-  snapshot: CursorSnapshot,
-  captures: Map<string, CursorUsageRecord>,
-) {
+function snapshotChecksum(snapshot: CursorSnapshot, captures: Map<string, CursorUsageRecord>) {
   const requestIDs = snapshot.messages.flatMap((message) => {
     const id = requestID(message);
     return id === undefined ? [] : [id];
   });
-  return digestJson(JSON.stringify({
-    rootBlobId: snapshot.rootBlobId,
-    messages: snapshot.messages,
-    captures: requestIDs.map((id) => captures.get(id) ?? null),
-  }));
+  return digestJson(
+    JSON.stringify({
+      rootBlobId: snapshot.rootBlobId,
+      messages: snapshot.messages,
+      captures: requestIDs.map((id) => captures.get(id) ?? null),
+    }),
+  );
 }
 
 export function normalizeCursorSession(options: {
@@ -915,8 +872,8 @@ export function normalizeCursorSession(options: {
       request.index + 1,
       nextRequest?.index ?? snapshot.messages.length,
     );
-    const hasAssistantActivity = segment.some((message) =>
-      message.role === "assistant" || message.role === "tool"
+    const hasAssistantActivity = segment.some(
+      (message) => message.role === "assistant" || message.role === "tool",
     );
     if (usage === undefined && !hasAssistantActivity) return;
     const call = callForRequest({
@@ -945,14 +902,9 @@ export function normalizeCursorSession(options: {
   // order can include streaming/replay blobs, and storeMeta.lastUsedModel is
   // only a session-level setting rather than evidence for an earlier turn.
   const uniqueModels = [
-    ...new Set(
-      calls.map(({ call }) => call.model).filter((model) =>
-        model !== "unknown"
-      ),
-    ),
+    ...new Set(calls.map(({ call }) => call.model).filter((model) => model !== "unknown")),
   ];
-  const startedAt = snapshot.fileMeta.createdAtMs ??
-    snapshot.storeMeta.createdAt;
+  const startedAt = snapshot.fileMeta.createdAtMs ?? snapshot.storeMeta.createdAt;
   const updatedAt = candidate.updatedAt || options.observedAt;
   const sourceSession: LinearConversationImport = {
     sourceID: options.sourceID,
@@ -1000,15 +952,14 @@ function readSnapshotWithRetry(candidate: CursorAgentCandidate) {
 }
 
 function candidateGroups(candidates: CursorAgentCandidate[]) {
-  const byID = new Map(
-    candidates.map((candidate) => [candidate.id, candidate]),
-  );
+  const byID = new Map(candidates.map((candidate) => [candidate.id, candidate]));
   const rootFor = (candidate: CursorAgentCandidate) => {
     const visited = new Set<string>();
     let current = candidate;
     while (
       current.parentExternalID !== undefined &&
-      byID.has(current.parentExternalID) && !visited.has(current.id)
+      byID.has(current.parentExternalID) &&
+      !visited.has(current.id)
     ) {
       visited.add(current.id);
       current = byID.get(current.parentExternalID)!;
@@ -1023,8 +974,11 @@ function currentProjection(
   parserVersion: string,
   checksum: string,
 ) {
-  return checkpoint?.parserVersion === parserVersion &&
-    checkpoint.checksum === checksum && checkpoint.lastError === undefined;
+  return (
+    checkpoint?.parserVersion === parserVersion &&
+    checkpoint.checksum === checksum &&
+    checkpoint.lastError === undefined
+  );
 }
 
 function recordUnchangedTree(
@@ -1037,11 +991,7 @@ function recordUnchangedTree(
   checksums?: ReadonlyMap<string, string>,
 ) {
   for (const candidate of candidates) {
-    const previous = repository.projectionCheckpoint(
-      sourceID,
-      candidate.id,
-      projectionName,
-    );
+    const previous = repository.projectionCheckpoint(sourceID, candidate.id, projectionName);
     repository.recordUnchangedArtifact(
       sourceID,
       candidate.id,
@@ -1067,12 +1017,7 @@ export function syncCursorAgentSessions(
 ) {
   const observedAt = Date.now();
   const capture = readCursorCapture(capturePath);
-  const sourceID = repository.ensureSource(
-    "cursor",
-    "directory",
-    "Cursor",
-    directory,
-  );
+  const sourceID = repository.ensureSource("cursor", "directory", "Cursor", directory);
   const candidates = discoverCursorSessions(directory, capture.revision);
   const groups = candidateGroups(candidates);
   let imported = 0;
@@ -1082,14 +1027,12 @@ export function syncCursorAgentSessions(
 
   for (const group of groups.values()) {
     const currentByHint = group.every((candidate) => {
-      const previous = repository.projectionCheckpoint(
-        sourceID,
-        candidate.id,
-        projectionName,
-      );
-      return previous?.parserVersion === cursorParserVersion &&
+      const previous = repository.projectionCheckpoint(sourceID, candidate.id, projectionName);
+      return (
+        previous?.parserVersion === cursorParserVersion &&
         previous.changeHint === candidate.changeHint &&
-        previous.lastError === undefined;
+        previous.lastError === undefined
+      );
     });
     if (currentByHint) {
       recordUnchangedTree(
@@ -1109,16 +1052,18 @@ export function syncCursorAgentSessions(
     try {
       const groupIDs = new Set(group.map((candidate) => candidate.id));
       const snapshots = group.map((candidate) => ({
-        candidate: candidate.parentExternalID !== undefined &&
-            !groupIDs.has(candidate.parentExternalID)
-          ? { ...candidate, parentExternalID: undefined }
-          : candidate,
+        candidate:
+          candidate.parentExternalID !== undefined && !groupIDs.has(candidate.parentExternalID)
+            ? { ...candidate, parentExternalID: undefined }
+            : candidate,
         snapshot: readSnapshotWithRetry(candidate),
       }));
-      checksums = new Map(snapshots.map(({ candidate, snapshot }) => [
-        candidate.id,
-        snapshotChecksum(snapshot, capture.records),
-      ]));
+      checksums = new Map(
+        snapshots.map(({ candidate, snapshot }) => [
+          candidate.id,
+          snapshotChecksum(snapshot, capture.records),
+        ]),
+      );
       const childByToolCallID = new Map(
         group.flatMap((child) => {
           const toolCallID = child.storeMeta.subagentInfo?.toolCallId;
@@ -1140,7 +1085,7 @@ export function syncCursorAgentSessions(
             parserVersion: cursorParserVersion,
           },
           childByToolCallID,
-        })
+        }),
       );
       for (const candidate of group) {
         repository.recordUnchangedArtifact(
@@ -1152,16 +1097,15 @@ export function syncCursorAgentSessions(
       }
     } catch (error) {
       const failure = artifactImportFailure(error);
-      const category = failure.name === "SyntaxError"
-        ? "invalid-json"
-        : failure.message.toLowerCase().includes("protobuf")
-        ? "invalid-store"
-        : "import-error";
+      const category =
+        failure.name === "SyntaxError"
+          ? "invalid-json"
+          : failure.message.toLowerCase().includes("protobuf")
+            ? "invalid-store"
+            : "import-error";
       failureCategories[category] = (failureCategories[category] ?? 0) + 1;
       console.warn(
-        `[sync] harness=cursor session=${
-          group[0].id
-        } failed category=${category}`,
+        `[sync] harness=cursor session=${group[0].id} failed category=${category}`,
         error,
       );
       for (const candidate of group) {
@@ -1180,14 +1124,10 @@ export function syncCursorAgentSessions(
 
     const current = normalized.every((value) =>
       currentProjection(
-        repository.projectionCheckpoint(
-          sourceID,
-          value.externalID,
-          projectionName,
-        ),
+        repository.projectionCheckpoint(sourceID, value.externalID, projectionName),
         cursorParserVersion,
         checksums.get(value.externalID)!,
-      )
+      ),
     );
     if (current) {
       recordUnchangedTree(
@@ -1215,35 +1155,23 @@ export function syncCursorAgentSessions(
         checksums,
       );
       for (const candidate of group) {
-        repository.recordProjectionCheckpoint(
-          sourceID,
-          candidate.id,
-          projectionName,
-          {
-            changeHint: candidate.changeHint,
-            sourceSize: candidate.size,
-            sourceModifiedAt: candidate.sourceModifiedAt,
-            checksum: checksums.get(candidate.id),
-            parserVersion: cursorParserVersion,
-          },
-        );
+        repository.recordProjectionCheckpoint(sourceID, candidate.id, projectionName, {
+          changeHint: candidate.changeHint,
+          sourceSize: candidate.size,
+          sourceModifiedAt: candidate.sourceModifiedAt,
+          checksum: checksums.get(candidate.id),
+          parserVersion: cursorParserVersion,
+        });
       }
       imported += normalized.length;
     } catch (error) {
       const failure = artifactImportFailure(error);
       console.warn(
-        `[sync] harness=cursor session=${
-          group[0].id
-        } projection=${projectionName} failed`,
+        `[sync] harness=cursor session=${group[0].id} projection=${projectionName} failed`,
         error,
       );
       for (const candidate of group) {
-        repository.recordProjectionError(
-          sourceID,
-          candidate.id,
-          projectionName,
-          failure,
-        );
+        repository.recordProjectionError(sourceID, candidate.id, projectionName, failure);
       }
       failed += group.length;
     }

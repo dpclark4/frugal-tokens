@@ -12,9 +12,7 @@ function isTruthyEnv(value: string | undefined): boolean {
 
 function resolvePrekCLI(): string | null {
   try {
-    return fileURLToPath(
-      new URL("./bin/prek.js", import.meta.resolve("@j178/prek/package.json")),
-    );
+    return fileURLToPath(new URL("./bin/prek.js", import.meta.resolve("@j178/prek/package.json")));
   } catch {
     return null;
   }
@@ -28,10 +26,7 @@ function isInsideGitWorkTree(): boolean {
   return result.status === 0 && result.stdout.trim() === "true";
 }
 
-function formatFailureDetail(
-  error: Error | undefined,
-  signal: NodeJS.Signals | null,
-): string {
+function formatFailureDetail(error: Error | undefined, signal: NodeJS.Signals | null): string {
   if (error) {
     return `: ${error.message}`;
   }

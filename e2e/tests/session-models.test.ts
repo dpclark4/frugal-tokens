@@ -8,9 +8,7 @@ import { startServer } from "../support/server.ts";
 test("model options and multi-select filtering agree across harnesses and pages", async () => {
   await using server = await startServer();
   for (const harness of ["all", "pi", "codex", "opencode"]) {
-    const response = await fetch(
-      `${server.url}/api/sessions/filter-options?harness=${harness}`,
-    );
+    const response = await fetch(`${server.url}/api/sessions/filter-options?harness=${harness}`);
     strictEqual(response.status, 200);
     match(response.headers.get("Server-Timing") ?? "", /database;dur=/);
     const { models } = sessionFilterOptionsSchema.parse(await response.json());
@@ -41,11 +39,7 @@ test("model options and multi-select filtering agree across harnesses and pages"
     );
     deepStrictEqual(selected, all);
   }
-  const invalid = await getJson(
-    server.url,
-    "/api/sessions/filter-options?harness=invalid",
-    400,
-  );
+  const invalid = await getJson(server.url, "/api/sessions/filter-options?harness=invalid", 400);
   strictEqual(invalid.error, "Invalid harness");
   const emptyModel = await getJson(server.url, "/api/sessions?model=", 400);
   strictEqual(emptyModel.error, "Invalid model selection");

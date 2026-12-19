@@ -63,10 +63,10 @@
 
 .session-diagnostics-point circle {
   fill: currentColor;
-  fill-opacity: .34;
+  fill-opacity: 0.34;
   stroke: currentColor;
-  stroke-opacity: .5;
-  stroke-width: .75px;
+  stroke-opacity: 0.5;
+  stroke-width: 0.75px;
 }
 
 .session-diagnostics-point.is-highlighted {
@@ -74,7 +74,7 @@
 }
 
 .session-diagnostics-point.is-highlighted circle {
-  fill-opacity: .88;
+  fill-opacity: 0.88;
   stroke-opacity: 1;
 }
 

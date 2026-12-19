@@ -54,74 +54,80 @@ test("normalizes Codex JSONL sessions from token count events", () => {
       processed: 2430,
     },
     parentID: undefined,
-    turns: [{
-      number: 1,
-      startedAt: Date.parse("2026-07-11T14:00:01.000Z"),
-      inputs: [{
-        kind: "text",
-        preview: "Inspect Codex usage",
-        originalLength: 19,
-        truncated: false,
-      }],
-      calls: [
-        {
-          id: "1-1",
-          callWithinTurn: 1,
-          provider: "openai",
-          model: "gpt-5.6-luna",
-          startedAt: Date.parse("2026-07-11T14:00:02.000Z"),
-          completedAt: Date.parse("2026-07-11T14:00:03.000Z"),
-          tokens: {
-            uncachedInput: 750,
-            cacheRead: 250,
-            cacheWrite: undefined,
-            cacheWrite5m: undefined,
-            cacheWrite1h: undefined,
-            freshPrompt: 750,
-            output: 80,
-            reasoning: 20,
-            processed: 1100,
+    turns: [
+      {
+        number: 1,
+        startedAt: Date.parse("2026-07-11T14:00:01.000Z"),
+        inputs: [
+          {
+            kind: "text",
+            preview: "Inspect Codex usage",
+            originalLength: 19,
+            truncated: false,
           },
-          activity: {
-            hasText: false,
-            hasReasoning: true,
-            tools: [{
-              name: "exec_command -> exec_command",
-              status: "completed",
-              startedAt: Date.parse("2026-07-11T14:00:03.000Z"),
-              completedAt: Date.parse("2026-07-11T14:00:05.000Z"),
-              inputPreview: 'tools.exec_command({"cmd":"ls"})',
-              outputPreview: "ok",
-            }],
+        ],
+        calls: [
+          {
+            id: "1-1",
+            callWithinTurn: 1,
+            provider: "openai",
+            model: "gpt-5.6-luna",
+            startedAt: Date.parse("2026-07-11T14:00:02.000Z"),
+            completedAt: Date.parse("2026-07-11T14:00:03.000Z"),
+            tokens: {
+              uncachedInput: 750,
+              cacheRead: 250,
+              cacheWrite: undefined,
+              cacheWrite5m: undefined,
+              cacheWrite1h: undefined,
+              freshPrompt: 750,
+              output: 80,
+              reasoning: 20,
+              processed: 1100,
+            },
+            activity: {
+              hasText: false,
+              hasReasoning: true,
+              tools: [
+                {
+                  name: "exec_command -> exec_command",
+                  status: "completed",
+                  startedAt: Date.parse("2026-07-11T14:00:03.000Z"),
+                  completedAt: Date.parse("2026-07-11T14:00:05.000Z"),
+                  inputPreview: 'tools.exec_command({"cmd":"ls"})',
+                  outputPreview: "ok",
+                },
+              ],
+            },
           },
-        },
-        {
-          id: "1-2",
-          callWithinTurn: 2,
-          preview: "Done.",
-          provider: "openai",
-          model: "gpt-5.6-luna",
-          startedAt: Date.parse("2026-07-11T14:00:05.000Z"),
-          completedAt: Date.parse("2026-07-11T14:00:06.000Z"),
-          tokens: {
-            uncachedInput: 300,
-            cacheRead: 1000,
-            cacheWrite: undefined,
-            cacheWrite5m: undefined,
-            cacheWrite1h: undefined,
-            freshPrompt: 300,
-            output: 30,
-            reasoning: 0,
-            processed: 1330,
+          {
+            id: "1-2",
+            callWithinTurn: 2,
+            preview: "Done.",
+            provider: "openai",
+            model: "gpt-5.6-luna",
+            startedAt: Date.parse("2026-07-11T14:00:05.000Z"),
+            completedAt: Date.parse("2026-07-11T14:00:06.000Z"),
+            tokens: {
+              uncachedInput: 300,
+              cacheRead: 1000,
+              cacheWrite: undefined,
+              cacheWrite5m: undefined,
+              cacheWrite1h: undefined,
+              freshPrompt: 300,
+              output: 30,
+              reasoning: 0,
+              processed: 1330,
+            },
+            activity: {
+              hasText: true,
+              hasReasoning: false,
+              tools: [],
+            },
           },
-          activity: {
-            hasText: true,
-            hasReasoning: false,
-            tools: [],
-          },
-        },
-      ],
-    }],
+        ],
+      },
+    ],
     subagents: [],
   };
 
@@ -159,7 +165,10 @@ test("starts a turn for each Codex user message within a task", () => {
     actual.turns.map((turn) => turn.inputs?.[0]?.preview),
     ["first", "second", "third", "fourth"],
   );
-  deepStrictEqual(actual.turns.map((turn) => turn.calls.length), [1, 1, 1, 1]);
+  deepStrictEqual(
+    actual.turns.map((turn) => turn.calls.length),
+    [1, 1, 1, 1],
+  );
 });
 
 test("applies Codex reasoning settings to the turn that changes them", () => {
@@ -181,9 +190,7 @@ test("applies Codex reasoning settings to the turn that changes them", () => {
     ["low", "medium"],
   );
   deepStrictEqual(
-    actual.turns.flatMap((turn) =>
-      turn.calls.map((call) => call.reasoningSetting?.settingValue)
-    ),
+    actual.turns.flatMap((turn) => turn.calls.map((call) => call.reasoningSetting?.settingValue)),
     ["low", "medium"],
   );
 });
@@ -221,13 +228,16 @@ test("imports Codex sessions that report a null reasoning effort", () => {
 {"timestamp":"2026-07-25T18:00:01.000Z","type":"event_msg","payload":{"type":"token_count","info":{"last_token_usage":{"input_tokens":10,"cached_input_tokens":0,"output_tokens":1,"reasoning_output_tokens":0}}}}
 `.trim();
 
-  const actual = normalizeCodexSession({
-    id: "2026/07/25/rollout-null-effort",
-    path: "2026/07/25/rollout-null-effort.jsonl",
-    artifactPath: "2026/07/25/rollout-null-effort.jsonl",
-    updatedAt: 0,
-    size: text.length,
-  }, text);
+  const actual = normalizeCodexSession(
+    {
+      id: "2026/07/25/rollout-null-effort",
+      path: "2026/07/25/rollout-null-effort.jsonl",
+      artifactPath: "2026/07/25/rollout-null-effort.jsonl",
+      updatedAt: 0,
+      size: text.length,
+    },
+    text,
+  );
 
   strictEqual(actual.turns.length, 1);
   strictEqual(actual.turns[0].reasoningSetting, undefined);
@@ -254,22 +264,10 @@ test("infers Codex model-call timing around tool loops", () => {
 
   strictEqual(actual.turns.length, 1);
   strictEqual(actual.turns[0].calls.length, 2);
-  strictEqual(
-    actual.turns[0].calls[0].startedAt,
-    Date.parse("2026-07-24T15:00:00.100Z"),
-  );
-  strictEqual(
-    actual.turns[0].calls[0].completedAt,
-    Date.parse("2026-07-24T15:00:02.000Z"),
-  );
-  strictEqual(
-    actual.turns[0].calls[1].startedAt,
-    Date.parse("2026-07-24T15:00:02.200Z"),
-  );
-  strictEqual(
-    actual.turns[0].calls[1].completedAt,
-    Date.parse("2026-07-24T15:00:04.000Z"),
-  );
+  strictEqual(actual.turns[0].calls[0].startedAt, Date.parse("2026-07-24T15:00:00.100Z"));
+  strictEqual(actual.turns[0].calls[0].completedAt, Date.parse("2026-07-24T15:00:02.000Z"));
+  strictEqual(actual.turns[0].calls[1].startedAt, Date.parse("2026-07-24T15:00:02.200Z"));
+  strictEqual(actual.turns[0].calls[1].completedAt, Date.parse("2026-07-24T15:00:04.000Z"));
   strictEqual(
     actual.turns[0].calls[0].activity.tools[0].completedAt,
     Date.parse("2026-07-24T15:00:02.200Z"),
@@ -285,10 +283,7 @@ test("does not invent zero-duration Codex calls without boundaries", () => {
 `,
   }).getSession("2026/07/24/rollout-unknown-timing")!;
 
-  strictEqual(
-    actual.turns[0].calls[0].startedAt,
-    Date.parse("2026-07-24T15:00:00.100Z"),
-  );
+  strictEqual(actual.turns[0].calls[0].startedAt, Date.parse("2026-07-24T15:00:00.100Z"));
   strictEqual(actual.turns[0].calls[0].completedAt, undefined);
 });
 
@@ -402,10 +397,7 @@ test("imports standalone Codex compaction records and hides their opaque call", 
   const event = call.contextEventsBefore![0];
   strictEqual(event.type, "compaction");
   strictEqual(event.sourceOrder, 6);
-  strictEqual(
-    event.occurredAt,
-    Date.parse("2026-08-22T17:08:51.073Z"),
-  );
+  strictEqual(event.occurredAt, Date.parse("2026-08-22T17:08:51.073Z"));
   strictEqual(event.compaction?.resultKind, "encrypted-checkpoint");
   deepStrictEqual(
     event.compaction?.checkpointItems.map((item) => ({
@@ -435,10 +427,7 @@ test("imports standalone Codex compaction records and hides their opaque call", 
       },
     ],
   );
-  strictEqual(
-    analyzeSessionCache(actual).turns[1].calls[0].cacheAssessment?.cause,
-    "compaction",
-  );
+  strictEqual(analyzeSessionCache(actual).turns[1].calls[0].cacheAssessment?.cause, "compaction");
 });
 
 test("falls back to legacy Codex user-message records", () => {
@@ -468,18 +457,20 @@ test("falls back to legacy Codex user-message records", () => {
     reasoning: 4,
     processed: 242,
   });
-  deepStrictEqual(actual.turns[1].calls[0].contextEventsBefore, [{
-    type: "compaction",
-    sourceOrder: 5,
-    occurredAt: Date.parse("2026-02-05T14:00:04.000Z"),
-    compaction: {
-      trigger: "unknown",
-      resultKind: "unavailable",
-      checkpointCompleteness: "unknown",
-      nativeMetadata: { captureIssues: ["compacted-record-missing"] },
-      checkpointItems: [],
+  deepStrictEqual(actual.turns[1].calls[0].contextEventsBefore, [
+    {
+      type: "compaction",
+      sourceOrder: 5,
+      occurredAt: Date.parse("2026-02-05T14:00:04.000Z"),
+      compaction: {
+        trigger: "unknown",
+        resultKind: "unavailable",
+        checkpointCompleteness: "unknown",
+        nativeMetadata: { captureIssues: ["compacted-record-missing"] },
+        checkpointItems: [],
+      },
     },
-  }]);
+  ]);
 });
 
 test("does not fall back for startup-only Codex transcripts", () => {

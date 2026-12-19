@@ -55,12 +55,9 @@ export class SourceIdentityConflictError extends Error {
     readonly artifacts: IdentityConflictArtifact[],
     cause: unknown,
   ) {
-    super(
-      `Source identity conflict: ${
-        JSON.stringify({ namespace, identity, artifacts })
-      }`,
-      { cause },
-    );
+    super(`Source identity conflict: ${JSON.stringify({ namespace, identity, artifacts })}`, {
+      cause,
+    });
     this.name = "SourceIdentityConflictError";
   }
 }
@@ -93,21 +90,18 @@ export class SourceArtifactRepository {
     return statement;
   }
 
-  ensureSource(
-    harness: Harness,
-    kind: string,
-    label: string,
-    location: string,
-  ) {
+  ensureSource(harness: Harness, kind: string, label: string, location: string) {
     return Number(
       // SAFETY: The static SQL projection and migrated schema define this row contract.
-      (this.#prepare(`
+      (
+        this.#prepare(`
       INSERT INTO sources (harness, kind, label, location, created_at)
       VALUES (?, ?, ?, ?, ?)
       ON CONFLICT (harness, location) DO UPDATE SET
         kind = excluded.kind, label = excluded.label, enabled = 1
       RETURNING id
-    `).get(harness, kind, label, location, Date.now()) as { id: number }).id,
+    `).get(harness, kind, label, location, Date.now()) as { id: number }
+      ).id,
     );
   }
 
@@ -125,26 +119,30 @@ export class SourceArtifactRepository {
       LEFT JOIN artifact_import_projections aip
         ON aip.source_session_id = ss.id AND aip.projection_name = ?
       WHERE ss.source_id = ? AND ss.external_id = ?
-    `).get(projectionName, sourceID, externalID) as {
-      source_size: number | null;
-      source_modified_at: number | null;
-      source_checksum: string | null;
-      source_change_hint: string | null;
-      parser_version: string | null;
-      dependency_digest: string | null;
-      imported_at: number | null;
-      last_error: string | null;
-    } | undefined;
-    return row && {
-      changeHint: optional(row.source_change_hint),
-      sourceSize: optional(row.source_size),
-      sourceModifiedAt: optional(row.source_modified_at),
-      checksum: optional(row.source_checksum),
-      parserVersion: optional(row.parser_version),
-      dependencyDigest: optional(row.dependency_digest),
-      importedAt: optional(row.imported_at),
-      lastError: optional(row.last_error),
-    };
+    `).get(projectionName, sourceID, externalID) as
+      | {
+          source_size: number | null;
+          source_modified_at: number | null;
+          source_checksum: string | null;
+          source_change_hint: string | null;
+          parser_version: string | null;
+          dependency_digest: string | null;
+          imported_at: number | null;
+          last_error: string | null;
+        }
+      | undefined;
+    return (
+      row && {
+        changeHint: optional(row.source_change_hint),
+        sourceSize: optional(row.source_size),
+        sourceModifiedAt: optional(row.source_modified_at),
+        checksum: optional(row.source_checksum),
+        parserVersion: optional(row.parser_version),
+        dependencyDigest: optional(row.dependency_digest),
+        importedAt: optional(row.imported_at),
+        lastError: optional(row.last_error),
+      }
+    );
   }
 
   recordProjectionCheckpoint(
@@ -173,11 +171,7 @@ export class SourceArtifactRepository {
       ) VALUES (?, ?, ?)
       ON CONFLICT (source_session_id, projection_name) DO UPDATE SET
         last_error = excluded.last_error
-    `).run(
-      this.#sourceArtifactID(sourceID, externalID),
-      projectionName,
-      failure.message,
-    );
+    `).run(this.#sourceArtifactID(sourceID, externalID), projectionName, failure.message);
   }
 
   recordUnchangedArtifact(
@@ -228,26 +222,15 @@ export class SourceArtifactRepository {
     failure: ArtifactImportFailure,
     projectionName = "conversation",
   ) {
-    this.recordUnchangedArtifact(
-      sourceID,
-      externalID,
-      artifactPath,
-      observedAt,
-    );
+    this.recordUnchangedArtifact(sourceID, externalID, artifactPath, observedAt);
     this.recordProjectionError(sourceID, externalID, projectionName, failure);
   }
 
-  markArtifactsSeen(
-    sourceID: number,
-    externalIDs: string[],
-    observedAt: number,
-  ) {
+  markArtifactsSeen(sourceID: number, externalIDs: string[], observedAt: number) {
     if (externalIDs.length === 0) return;
     this.#prepare(`
       UPDATE source_sessions SET availability = 'available', last_seen_at = ?
-      WHERE source_id = ? AND external_id IN (${
-      externalIDs.map(() => "?").join(", ")
-    })
+      WHERE source_id = ? AND external_id IN (${externalIDs.map(() => "?").join(", ")})
     `).run(observedAt, sourceID, ...externalIDs);
   }
 
@@ -258,44 +241,31 @@ export class SourceArtifactRepository {
     `).run(sourceID, observedAt);
   }
 
-  replaceSourceArtifactMetadata(
-    sourceID: number,
-    values: SourceArtifactMetadata[],
-  ) {
+  replaceSourceArtifactMetadata(sourceID: number, values: SourceArtifactMetadata[]) {
     this.db.exec("BEGIN IMMEDIATE");
     try {
       for (const value of values) {
-        const sourceArtifactID = this.#sourceArtifactID(
-          sourceID,
-          value.externalID,
+        const sourceArtifactID = this.#sourceArtifactID(sourceID, value.externalID);
+        this.#prepare("DELETE FROM source_artifact_lineage WHERE child_source_session_id = ?").run(
+          sourceArtifactID,
         );
-        this.#prepare(
-          "DELETE FROM source_artifact_lineage WHERE child_source_session_id = ?",
-        ).run(sourceArtifactID);
-        this.#prepare(
-          "DELETE FROM source_artifact_identities WHERE source_session_id = ?",
-        ).run(sourceArtifactID);
+        this.#prepare("DELETE FROM source_artifact_identities WHERE source_session_id = ?").run(
+          sourceArtifactID,
+        );
       }
       for (const value of values) {
-        const sourceArtifactID = this.#sourceArtifactID(
-          sourceID,
-          value.externalID,
-        );
+        const sourceArtifactID = this.#sourceArtifactID(sourceID, value.externalID);
         for (const identity of value.identities) {
           try {
             this.#prepare(`
             INSERT INTO source_artifact_identities (
               source_session_id, source_id, identity_namespace, identity_value
             ) VALUES (?, ?, ?, ?)
-          `).run(
-                sourceArtifactID,
-                sourceID,
-                identity.namespace,
-                identity.value,
-              );
+          `).run(sourceArtifactID, sourceID, identity.namespace, identity.value);
           } catch (error) {
             if (
-              error instanceof Error && "errcode" in error &&
+              error instanceof Error &&
+              "errcode" in error &&
               error.errcode === SQLITE_CONSTRAINT_UNIQUE
             ) {
               const artifacts = this.#identityConflictArtifacts(
@@ -368,13 +338,7 @@ export class SourceArtifactRepository {
         SELECT source_session_id FROM source_artifact_identities
         WHERE source_id = ? AND identity_namespace = ? AND identity_value = ?
       )) ORDER BY external_id
-    `).all(
-      sourceID,
-      incomingArtifactID,
-      sourceID,
-      namespace,
-      identity,
-    ) as Array<{
+    `).all(sourceID, incomingArtifactID, sourceID, namespace, identity) as Array<{
       external_id: string;
       artifact_path: string | null;
       availability: "available" | "missing";
@@ -411,13 +375,7 @@ export class SourceArtifactRepository {
         ON aip.source_session_id = ss.id AND aip.projection_name = ?
       WHERE ss.source_id = ?
       ORDER BY ss.external_id
-    `).all(
-      identityNamespace,
-      relationship,
-      identityNamespace,
-      projectionName,
-      sourceID,
-    ) as Array<{
+    `).all(identityNamespace, relationship, identityNamespace, projectionName, sourceID) as Array<{
       source_session_id: number;
       external_id: string;
       artifact_path: string | null;

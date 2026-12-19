@@ -3,19 +3,20 @@ import { z } from "zod";
 export const overviewReturnScrollKey = "frugal-tokens:overview-return-scroll";
 export const overviewRefreshScrollKey = "frugal-tokens:overview-refresh-scroll";
 
-const savedOverviewScrollSchema = z.object({
-  href: z.string(),
-  scrollY: z.number().finite(),
-}).nullable();
+const savedOverviewScrollSchema = z
+  .object({
+    href: z.string(),
+    scrollY: z.number().finite(),
+  })
+  .nullable();
 
 export function readOverviewRefreshScroll() {
   try {
-    const saved = savedOverviewScrollSchema.parse(JSON.parse(
-      sessionStorage.getItem(overviewRefreshScrollKey) ?? "null",
-    ));
+    const saved = savedOverviewScrollSchema.parse(
+      JSON.parse(sessionStorage.getItem(overviewRefreshScrollKey) ?? "null"),
+    );
     sessionStorage.removeItem(overviewRefreshScrollKey);
-    return saved?.href === globalThis.location.href &&
-        Number.isFinite(saved.scrollY)
+    return saved?.href === globalThis.location.href && Number.isFinite(saved.scrollY)
       ? saved.scrollY
       : undefined;
   } catch {

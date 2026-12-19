@@ -12,9 +12,7 @@ const currency = new Intl.NumberFormat("en-US", {
   maximumFractionDigits: 2,
 });
 
-type Distribution = NonNullable<
-  OverviewResponse["sessionProfile"]["turns"]
->;
+type Distribution = NonNullable<OverviewResponse["sessionProfile"]["turns"]>;
 
 function percent(value?: number) {
   return value === undefined ? "-" : `${decimal.format(value * 100)}%`;
@@ -43,14 +41,12 @@ function MetricRow({
   format?: (value: number) => string;
   tooltip?: string;
 }) {
-  const value = (number: number) => (
-    <>
-      {format(number)}
-    </>
-  );
+  const value = (number: number) => <>{format(number)}</>;
   return (
     <tr>
-      <th scope="row" title={tooltip}>{label}</th>
+      <th scope="row" title={tooltip}>
+        {label}
+      </th>
       <td>{values ? value(values.median) : "-"}</td>
       <td>{values ? value(values.average) : "-"}</td>
       <td>{values ? value(values.p90) : "-"}</td>
@@ -58,13 +54,7 @@ function MetricRow({
   );
 }
 
-export function CompactOverview({
-  data,
-  error,
-}: {
-  data?: OverviewResponse;
-  error?: string;
-}) {
+export function CompactOverview({ data, error }: { data?: OverviewResponse; error?: string }) {
   if (error) return <div className="ttl-miss-message chart-error">{error}</div>;
   if (!data) return <div className="ttl-miss-message">Loading overview...</div>;
   const knownSpend = data.models.reduce((sum, model) => sum + model.spend, 0);
@@ -72,11 +62,11 @@ export function CompactOverview({
     <div className="compact-overview">
       <div className="compact-overview-summary">
         <div
-          title={`${integer.format(data.activeDays)} of ${
-            integer.format(data.rangeDays)
-          } selected days had activity; ${
-            integer.format(data.activeWeekdays)
-          } weekdays, ${integer.format(data.weekendDays)} weekend days`}
+          title={`${integer.format(data.activeDays)} of ${integer.format(
+            data.rangeDays,
+          )} selected days had activity; ${integer.format(
+            data.activeWeekdays,
+          )} weekdays, ${integer.format(data.weekendDays)} weekend days`}
         >
           <strong>{integer.format(data.activeDays)}</strong>
           <span>Active days</span>
@@ -94,9 +84,9 @@ export function CompactOverview({
           <span>Overall token reuse</span>
         </div>
         <div
-          title={`${integer.format(data.multiDaySessions)} of ${
-            integer.format(data.sessions)
-          } sessions`}
+          title={`${integer.format(data.multiDaySessions)} of ${integer.format(
+            data.sessions,
+          )} sessions`}
         >
           <strong>{percent(data.multiDaySessionRate)}</strong>
           <span>Multi-day sessions</span>
@@ -106,9 +96,7 @@ export function CompactOverview({
         <table className="overview-table">
           <thead>
             <tr>
-              <th className="overview-section-title">
-                Activity per active day
-              </th>
+              <th className="overview-section-title">Activity per active day</th>
               <th>Median</th>
               <th>Average</th>
               <th>P90</th>
@@ -122,11 +110,7 @@ export function CompactOverview({
               tooltip={`Distribution of each active day's peak root sessions executing or within ${data.rotationInactivityMinutes} minutes of a recorded turn, bounded by each session's observed activity`}
             />
             <MetricRow label="Turns" values={data.activity.turns} />
-            <MetricRow
-              label="Spend"
-              values={data.activity.spend}
-              format={currency.format}
-            />
+            <MetricRow label="Spend" values={data.activity.spend} format={currency.format} />
             <tr className="compact-metric-group">
               <th colSpan={4}>Session profile</th>
             </tr>
@@ -136,10 +120,7 @@ export function CompactOverview({
               format={days}
               tooltip="Distinct calendar dates with activity per session"
             />
-            <MetricRow
-              label="Turns / session"
-              values={data.sessionProfile.turns}
-            />
+            <MetricRow label="Turns / session" values={data.sessionProfile.turns} />
             <MetricRow
               label="Input processed"
               values={data.sessionProfile.input}

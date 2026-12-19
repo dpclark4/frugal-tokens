@@ -11,56 +11,16 @@ hooks = [
 [[repos]]
 repo = "local"
 hooks = [
-  {
-    id = "deno-fmt",
-    name = "deno fmt",
-    language = "system",
-    entry = "deno fmt --no-config --check",
-    files = "\\.(ts|tsx|json)$",
-    exclude = "^(\\.agents/|tools/oxlint/anti-slop/|tools/pi-cache-telemetry/)",
-  },
-  {
-    id = "oxlint",
-    name = "oxlint",
-    language = "system",
-    entry = "pnpm run lint",
-    pass_filenames = false,
-    files = "\\.(ts|tsx)$",
-    exclude = "^(\\.agents/|tools/oxlint/anti-slop/)",
-  },
-  {
-    id = "anti-slop-gate",
-    name = "anti-slop gate",
-    language = "system",
-    entry = "pnpm run lint:oxlint:gate",
-    pass_filenames = false,
-    files = "\\.(js|jsx|mjs|cjs|ts|tsx|json)$",
-    exclude = "^(\\.agents/|tools/oxlint/anti-slop/)",
-  },
-  {
-    id = "type-check",
-    name = "TypeScript check",
-    language = "system",
-    entry = "pnpm run check",
-    pass_filenames = false,
-    files = "\\.(ts|tsx)$",
-  },
-  {
-    id = "unit-tests",
-    name = "unit tests",
-    language = "system",
-    entry = "pnpm run test",
-    pass_filenames = false,
-    always_run = true,
-    stages = ["pre-push"],
-  },
-  {
-    id = "e2e-tests",
-    name = "HTTP e2e tests",
-    language = "system",
-    entry = "pnpm run test:e2e",
-    pass_filenames = false,
-    always_run = true,
-    stages = ["pre-push"],
-  },
+  { id = "oxfmt", name = "oxfmt", language = "system", entry = "pnpm run fmt:check", pass_filenames = false, always_run = true, stages = [
+    "pre-commit",
+  ] },
+  { id = "oxlint", name = "oxlint", language = "system", entry = "pnpm run lint", pass_filenames = false, files = "\\.(ts|tsx)$", exclude = "^(\\.agents/|tools/oxlint/anti-slop/)" },
+  { id = "anti-slop-gate", name = "anti-slop gate", language = "system", entry = "pnpm run lint:oxlint:gate", pass_filenames = false, files = "\\.(js|jsx|mjs|cjs|ts|tsx|json)$", exclude = "^(\\.agents/|tools/oxlint/anti-slop/)" },
+  { id = "type-check", name = "TypeScript check", language = "system", entry = "pnpm run check", pass_filenames = false, files = "\\.(ts|tsx)$" },
+  { id = "unit-tests", name = "unit tests", language = "system", entry = "pnpm run test", pass_filenames = false, always_run = true, stages = [
+    "pre-push",
+  ] },
+  { id = "e2e-tests", name = "HTTP e2e tests", language = "system", entry = "pnpm run test:e2e", pass_filenames = false, always_run = true, stages = [
+    "pre-push",
+  ] },
 ]

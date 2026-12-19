@@ -12,11 +12,7 @@ import {
   type SessionSummary,
   sessionSummarySchema,
 } from "../../../shared/sessionSchemas.ts";
-import {
-  baseSummary,
-  conversationColumns,
-  type ConversationRow,
-} from "../../conversationRows.ts";
+import { baseSummary, conversationColumns, type ConversationRow } from "../../conversationRows.ts";
 
 import {
   isHerdrProjectDirectory,
@@ -52,9 +48,7 @@ function missPredicates(filters: SessionMissFilter[]) {
     predicates.push("miss.cause = 'thinking-change'");
   }
   if (filters.includes("model-change")) {
-    predicates.push(
-      "miss.reason = 'model-change' AND miss.cause IS NULL",
-    );
+    predicates.push("miss.reason = 'model-change' AND miss.cause IS NULL");
   }
   if (filters.includes("full-miss")) {
     predicates.push(
@@ -73,17 +67,16 @@ function missPredicates(filters: SessionMissFilter[]) {
 
 export class SessionBrowserRepository {
   constructor(private db: DatabaseSync) {
-    db.function(
-      "session_model_group",
-      { deterministic: true },
-      (model) => canonicalModelId(modelIDSchema.parse(model)),
+    db.function("session_model_group", { deterministic: true }, (model) =>
+      canonicalModelId(modelIDSchema.parse(model)),
     );
   }
 
   listDirectories(harness?: Harness): SessionDirectoryOption[] {
     // Directory attribution uses the root's recorded working directory, not its descendants'.
     // SAFETY: The static SQL projection and migrated schema define this row contract.
-    const rows = this.db.prepare(`
+    const rows = this.db
+      .prepare(`
       SELECT NULLIF(c.working_directory, '') AS path, COUNT(*) AS sessionCount
       FROM conversations c
       JOIN sources so ON so.id = c.source_id
@@ -97,7 +90,8 @@ export class SessionBrowserRepository {
         )
       GROUP BY NULLIF(c.working_directory, '')
       ORDER BY sessionCount DESC, path COLLATE NOCASE, path
-    `).all(harness ?? null, harness ?? null) as SessionDirectoryOption[];
+    `)
+      .all(harness ?? null, harness ?? null) as SessionDirectoryOption[];
     const grouped = new Map<string | null, number>();
     for (const { path, sessionCount } of rows) {
       // Herdr's random worktree names are separate checkouts of the same project.
@@ -105,7 +99,8 @@ export class SessionBrowserRepository {
       const directory = sessionDirectoryGroup(path);
       grouped.set(directory, (grouped.get(directory) ?? 0) + sessionCount);
     }
-    return [...grouped].map(([path, sessionCount]) => ({ path, sessionCount }))
+    return [...grouped]
+      .map(([path, sessionCount]) => ({ path, sessionCount }))
       .sort((a, b) => {
         if (a.sessionCount !== b.sessionCount) {
           return b.sessionCount - a.sessionCount;
@@ -124,7 +119,8 @@ export class SessionBrowserRepository {
   listModels(harness?: Harness): SessionModelOption[] {
     // Count each eligible root session once per model, including descendant calls.
     // SAFETY: The static SQL projection and migrated schema define this row contract.
-    const rows = this.db.prepare(`
+    const rows = this.db
+      .prepare(`
       ${sessionTree}
       SELECT session_model_group(call.model) AS id, COUNT(DISTINCT c.id) AS sessionCount
       FROM conversations c
@@ -138,7 +134,8 @@ export class SessionBrowserRepository {
         AND call.model <> ''
       GROUP BY session_model_group(call.model)
       ORDER BY sessionCount DESC, id COLLATE NOCASE, id
-    `).all(harness ?? null, harness ?? null) as SessionModelOption[];
+    `)
+      .all(harness ?? null, harness ?? null) as SessionModelOption[];
     return rows.map(({ id, sessionCount }) => ({ id, sessionCount }));
   }
 
@@ -151,18 +148,10 @@ export class SessionBrowserRepository {
     models: string[] = [],
     directories: Array<string | null> = [],
   ): SessionListResponse {
-    if (
-      !Number.isInteger(page) || page < 1 || !Number.isInteger(pageSize) ||
-      pageSize < 1
-    ) {
+    if (!Number.isInteger(page) || page < 1 || !Number.isInteger(pageSize) || pageSize < 1) {
       throw new RangeError("page and pageSize must be positive integers");
     }
-    const totalItems = this.#rootCount(
-      harness,
-      missFilters,
-      models,
-      directories,
-    );
+    const totalItems = this.#rootCount(harness, missFilters, models, directories);
     const rows = this.#rootRows(
       harness,
       missFilters,
@@ -193,27 +182,27 @@ export class SessionBrowserRepository {
     models: string[],
     directories: Array<string | null>,
   ) {
-    const predicates = missFilters === undefined
-      ? []
-      : missPredicates(missFilters);
-    const missClause = missFilters === undefined
-      ? ""
-      : predicates.length === 0
-      ? " AND 0"
-      : ` AND EXISTS (
+    const predicates = missFilters === undefined ? [] : missPredicates(missFilters);
+    const missClause =
+      missFilters === undefined
+        ? ""
+        : predicates.length === 0
+          ? " AND 0"
+          : ` AND EXISTS (
           SELECT 1 FROM tree
           JOIN conversation_cache_misses miss ON miss.conversation_id = tree.conversation_id
           WHERE tree.root_id = c.id
-            AND (${
-        predicates.map((predicate) => `(${predicate})`).join(" OR ")
-      })
+            AND (${predicates.map((predicate) => `(${predicate})`).join(" OR ")})
         )`;
-    const modelClause = models.length === 0 ? "" : ` AND EXISTS (
+    const modelClause =
+      models.length === 0
+        ? ""
+        : ` AND EXISTS (
       SELECT 1 FROM tree
       JOIN conversation_model_calls call ON call.conversation_id = tree.conversation_id
-      WHERE tree.root_id = c.id AND session_model_group(call.model) IN (${
-      models.map(() => "?").join(", ")
-    })
+      WHERE tree.root_id = c.id AND session_model_group(call.model) IN (${models
+        .map(() => "?")
+        .join(", ")})
     )`;
     const directoryParams: Array<string | null> = [];
     const directoryPredicates = directories.map((path) => {
@@ -243,7 +232,8 @@ export class SessionBrowserRepository {
   ) {
     const filter = this.#rootFilter(missFilters, models, directories);
     // SAFETY: The static SQL projection and migrated schema define this row contract.
-    const row = this.db.prepare(`
+    const row = this.db
+      .prepare(`
       ${filter.cte}
       SELECT COUNT(*) AS count
       FROM conversations c
@@ -258,7 +248,8 @@ export class SessionBrowserRepository {
           cr.uncached_input_tokens > 0 OR cr.cache_read_tokens > 0 OR
           COALESCE(cr.cache_write_tokens, 0) > 0
         )
-    `).get(harness ?? null, harness ?? null, ...filter.params) as {
+    `)
+      .get(harness ?? null, harness ?? null, ...filter.params) as {
       count: number;
     };
     return Number(row.count);
@@ -271,16 +262,14 @@ export class SessionBrowserRepository {
     const direction = sort.direction === "asc" ? "ASC" : "DESC"; // allowlisted, not interpolated raw
     const keys = {
       timestamp: `c.updated_at ${direction}`,
-      activity:
-        `COALESCE(json_extract(cr.summary_json, '$.inclusiveUserTurns'), cr.user_turns) ${direction}`,
+      activity: `COALESCE(json_extract(cr.summary_json, '$.inclusiveUserTurns'), cr.user_turns) ${direction}`,
       input: `COALESCE(
         json_extract(cr.summary_json, '$.inclusiveTokens.uncachedInput')
           + json_extract(cr.summary_json, '$.inclusiveTokens.cacheRead')
           + COALESCE(json_extract(cr.summary_json, '$.inclusiveTokens.cacheWrite'), 0),
         cr.uncached_input_tokens + cr.cache_read_tokens + COALESCE(cr.cache_write_tokens, 0)
       ) ${direction}`,
-      output:
-        `COALESCE(json_extract(cr.summary_json, '$.inclusiveTokens.output'), cr.output_tokens) ${direction}`,
+      output: `COALESCE(json_extract(cr.summary_json, '$.inclusiveTokens.output'), cr.output_tokens) ${direction}`,
       cost: `COALESCE(
         json_extract(cr.summary_json, '$.inclusiveComputedCost'),
         json_extract(cr.summary_json, '$.computedCost'),
@@ -290,8 +279,7 @@ export class SessionBrowserRepository {
       // Matches what the UI actually shows (session.cacheIssues.length in
       // RecentSessionsTable.tsx), rather than re-deriving a separate
       // full-misses/partial-misses heuristic that can disagree with it.
-      cacheMisses:
-        `COALESCE(json_array_length(cr.summary_json, '$.cacheIssues'), 0) ${direction}`,
+      cacheMisses: `COALESCE(json_array_length(cr.summary_json, '$.cacheIssues'), 0) ${direction}`,
     } satisfies Record<SessionSortKey, string>;
     return `ORDER BY ${
       keys[sort.key]
@@ -309,7 +297,8 @@ export class SessionBrowserRepository {
   ): ConversationRow[] {
     const filter = this.#rootFilter(missFilters, models, directories);
     // SAFETY: The static SQL projection and migrated schema define this row contract.
-    return this.db.prepare(`
+    return this.db
+      .prepare(`
       ${filter.cte}
       SELECT ${conversationColumns}
       FROM conversations c
@@ -326,20 +315,16 @@ export class SessionBrowserRepository {
         )
       ${this.#sortClause(sort)}
       LIMIT ? OFFSET ?
-    `).all(
-      harness ?? null,
-      harness ?? null,
-      ...filter.params,
-      limit,
-      offset,
-    ) as ConversationRow[];
+    `)
+      .all(harness ?? null, harness ?? null, ...filter.params, limit, offset) as ConversationRow[];
   }
 
   #storedCacheIssues(rootIDs: number[]): Map<number, CacheIssue[]> {
     if (rootIDs.length === 0) return new Map();
     const placeholders = rootIDs.map(() => "?").join(", ");
     // SAFETY: The static SQL projection and migrated schema define this row contract.
-    const rows = this.db.prepare(`
+    const rows = this.db
+      .prepare(`
       WITH RECURSIVE tree(conversation_id, root_id, nested) AS (
         SELECT c.id, c.id, 0 FROM conversations c
         WHERE c.id IN (${placeholders})
@@ -357,7 +342,8 @@ export class SessionBrowserRepository {
       JOIN conversation_turns turn ON turn.id = miss.turn_id
       JOIN conversations c ON c.id = tree.conversation_id
       ORDER BY tree.root_id, tree.nested, miss.started_at, miss.model_call_id
-    `).all(...rootIDs) as Array<{
+    `)
+      .all(...rootIDs) as Array<{
       root_id: number;
       nested: number;
       status: CacheIssue["status"];
@@ -371,11 +357,12 @@ export class SessionBrowserRepository {
     const issues = new Map<number, CacheIssue[]>();
     const grouped = new Map<string, CacheIssue>();
     for (const row of rows) {
-      const scope = row.nested === 0
-        ? undefined
-        : row.agent === null
-        ? row.title
-        : `${row.agent}: ${row.title}`;
+      const scope =
+        row.nested === 0
+          ? undefined
+          : row.agent === null
+            ? row.title
+            : `${row.agent}: ${row.title}`;
       const issue: CacheIssue = {
         status: row.status,
         turn: row.turn_ordinal,
@@ -389,8 +376,7 @@ export class SessionBrowserRepository {
       if (row.actual_missed_cost === null) {
         target.hasUnpricedCost = true;
       } else {
-        target.estimatedCost = (target.estimatedCost ?? 0) +
-          row.actual_missed_cost;
+        target.estimatedCost = (target.estimatedCost ?? 0) + row.actual_missed_cost;
       }
       if (existing) continue;
       grouped.set(key, issue);

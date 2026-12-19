@@ -17,17 +17,11 @@ test("Pi session detail includes full and partial cache misses", async (t) => {
   strictEqual(session.id, "astra-full1-partial2");
   strictEqual(session.harness, "pi");
   strictEqual(
-    session.turns.reduce(
-      (sum, turn) => sum + (turn.cacheSummary?.fullMisses ?? 0),
-      0,
-    ),
+    session.turns.reduce((sum, turn) => sum + (turn.cacheSummary?.fullMisses ?? 0), 0),
     1,
   );
   strictEqual(
-    session.turns.reduce(
-      (sum, turn) => sum + (turn.cacheSummary?.partialHits ?? 0),
-      0,
-    ),
+    session.turns.reduce((sum, turn) => sum + (turn.cacheSummary?.partialHits ?? 0), 0),
     2,
   );
   await assertSnapshot(t, body, "session-detail.snap");
@@ -63,27 +57,15 @@ describe("session detail and cost scenario errors", () => {
     [`${sessionPath}?harness=invalid`, 400, "Invalid harness"],
     ["/api/sessions/missing?harness=pi", 404, "Session not found"],
     [`${sessionPath}?harness=codex`, 404, "Session not found"],
-    [
-      `${sessionPath}/cost-scenario?harness=invalid&model=gpt-6-astra`,
-      400,
-      "Invalid harness",
-    ],
+    [`${sessionPath}/cost-scenario?harness=invalid&model=gpt-6-astra`, 400, "Invalid harness"],
     [`${sessionPath}/cost-scenario?harness=pi`, 400, "Invalid model"],
-    [
-      `${sessionPath}/cost-scenario?harness=pi&model=invalid`,
-      400,
-      "Invalid model",
-    ],
+    [`${sessionPath}/cost-scenario?harness=pi&model=invalid`, 400, "Invalid model"],
     [
       `${sessionPath}/cost-scenario?harness=pi&model=gpt-6-astra&cacheTtl=invalid`,
       400,
       "Invalid cache TTL",
     ],
-    [
-      "/api/sessions/missing/cost-scenario?harness=pi&model=gpt-6-astra",
-      404,
-      "Session not found",
-    ],
+    ["/api/sessions/missing/cost-scenario?harness=pi&model=gpt-6-astra", 404, "Session not found"],
   ] as const;
   for (const [path, status, error] of cases) {
     test(path, async () => {

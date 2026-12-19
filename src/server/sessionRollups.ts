@@ -73,17 +73,18 @@ function dateKey(value: number) {
 
 function visibleCalls(session: LinearConversationImport["session"]) {
   return session.turns.flatMap((turn) =>
-    turn.calls.filter((call) =>
-      !call.id.startsWith("context-operation:") &&
-      !call.id.startsWith("unmeasured:")
-    ).map((call) => ({ turn, call }))
+    turn.calls
+      .filter(
+        (call) => !call.id.startsWith("context-operation:") && !call.id.startsWith("unmeasured:"),
+      )
+      .map((call) => ({ turn, call })),
   );
 }
 
 function completeComputedCost(calls: ConversationCallImport[]) {
   if (calls.length === 0) return undefined;
   const costs = calls.map((call) =>
-    computeModelCallCost(call.tokens, call.model, call.startedAt, call.provider)
+    computeModelCallCost(call.tokens, call.model, call.startedAt, call.provider),
   );
   return costs.some((cost) => cost === undefined)
     ? undefined
@@ -94,19 +95,12 @@ function completeSum(values: (number | undefined)[]) {
   if (values.length === 0 || values.some((value) => value === undefined)) {
     return undefined;
   }
-  return values.reduce<number>(
-    (total, value) => total + (value ?? 0),
-    0,
-  );
+  return values.reduce<number>((total, value) => total + (value ?? 0), 0);
 }
 
 function sumOptional(values: (number | undefined)[]) {
-  const present = values.filter((value): value is number =>
-    value !== undefined
-  );
-  return present.length === 0
-    ? undefined
-    : present.reduce((total, value) => total + value, 0);
+  const present = values.filter((value): value is number => value !== undefined);
+  return present.length === 0 ? undefined : present.reduce((total, value) => total + value, 0);
 }
 
 function sumTokens(values: TokenUsage[]): TokenUsage {
@@ -123,18 +117,12 @@ function sumTokens(values: TokenUsage[]): TokenUsage {
   };
 }
 
-function executionEnd(
-  turn: LinearConversationImport["session"]["turns"][number],
-) {
+function executionEnd(turn: LinearConversationImport["session"]["turns"][number]) {
   let end = turn.startedAt;
   for (const call of turn.calls) {
     end = Math.max(end, call.completedAt ?? call.startedAt);
     for (const tool of call.activity.tools) {
-      end = Math.max(
-        end,
-        tool.completedAt ?? tool.startedAt ?? call.completedAt ??
-          call.startedAt,
-      );
+      end = Math.max(end, tool.completedAt ?? tool.startedAt ?? call.completedAt ?? call.startedAt);
     }
   }
   return end;
@@ -147,9 +135,7 @@ export function buildSessionRollup(
   if (sessions.length === 0) {
     throw new Error("Cannot roll up an empty session tree");
   }
-  const roots = sessions.filter((session) =>
-    session.parentExternalID === undefined
-  );
+  const roots = sessions.filter((session) => session.parentExternalID === undefined);
   if (roots.length !== 1) {
     throw new Error("A session rollup requires exactly one root");
   }
@@ -157,41 +143,41 @@ export function buildSessionRollup(
   const descendants = sessions.filter((session) => session !== root);
   const rootCalls = visibleCalls(root.session).map(({ call }) => call);
   const descendantCalls = descendants.flatMap((session) =>
-    visibleCalls(session.session).map(({ call }) => call)
+    visibleCalls(session.session).map(({ call }) => call),
   );
 
-  const thinkingCalls = root.session.turns.flatMap((turn) =>
-    turn.calls.filter((call) =>
-      !call.id.startsWith("context-operation:") &&
-      call.reasoningSetting !== undefined
+  const thinkingCalls = root.session.turns
+    .flatMap((turn) =>
+      turn.calls.filter(
+        (call) => !call.id.startsWith("context-operation:") && call.reasoningSetting !== undefined,
+      ),
     )
-  ).toSorted((a, b) =>
-    a.startedAt - b.startedAt || a.callWithinTurn - b.callWithinTurn
-  );
+    .toSorted((a, b) => a.startedAt - b.startedAt || a.callWithinTurn - b.callWithinTurn);
   const thinkingValues: string[] = [];
   for (const call of thinkingCalls) {
     const value = call.reasoningSetting!.settingValue;
     if (!thinkingValues.includes(value)) thinkingValues.push(value);
   }
 
-  const chronologicalRootCalls = root.session.turns.flatMap((turn) =>
-    turn.calls.filter((call) => !call.id.startsWith("context-operation:"))
-      .map((call) => ({ turn, call }))
-  ).toSorted((a, b) =>
-    a.call.startedAt - b.call.startedAt ||
-    a.turn.number - b.turn.number ||
-    a.call.callWithinTurn - b.call.callWithinTurn
-  );
-  const contextualRootCalls = chronologicalRootCalls.filter(({ call }) =>
-    contextSize(call.tokens) > 0
+  const chronologicalRootCalls = root.session.turns
+    .flatMap((turn) =>
+      turn.calls
+        .filter((call) => !call.id.startsWith("context-operation:"))
+        .map((call) => ({ turn, call })),
+    )
+    .toSorted(
+      (a, b) =>
+        a.call.startedAt - b.call.startedAt ||
+        a.turn.number - b.turn.number ||
+        a.call.callWithinTurn - b.call.callWithinTurn,
+    );
+  const contextualRootCalls = chronologicalRootCalls.filter(
+    ({ call }) => contextSize(call.tokens) > 0,
   );
   const latestContext = contextualRootCalls.at(-1);
-  const peakContext = contextualRootCalls.reduce<
-    (typeof contextualRootCalls)[number] | undefined
-  >(
+  const peakContext = contextualRootCalls.reduce<(typeof contextualRootCalls)[number] | undefined>(
     (peak, value) =>
-      peak === undefined || contextSize(value.call.tokens) >
-          contextSize(peak.call.tokens)
+      peak === undefined || contextSize(value.call.tokens) > contextSize(peak.call.tokens)
         ? value
         : peak,
     undefined,
@@ -203,9 +189,8 @@ export function buildSessionRollup(
   let lastActivityAt: number | undefined;
   for (const session of [root, ...descendants]) {
     for (const turn of session.session.turns) {
-      const calls = turn.calls.filter((call) =>
-        !call.id.startsWith("context-operation:") &&
-        !call.id.startsWith("unmeasured:")
+      const calls = turn.calls.filter(
+        (call) => !call.id.startsWith("context-operation:") && !call.id.startsWith("unmeasured:"),
       );
       if (calls.length === 0) continue;
       const date = dateKey(turn.startedAt);
@@ -223,9 +208,7 @@ export function buildSessionRollup(
       };
       day.turns++;
       day.firstTurnAt = Math.min(day.firstTurnAt, turn.startedAt);
-      const turnLastCall = Math.max(
-        ...calls.map((call) => call.completedAt ?? call.startedAt),
-      );
+      const turnLastCall = Math.max(...calls.map((call) => call.completedAt ?? call.startedAt));
       day.lastCallAt = Math.max(day.lastCallAt ?? turnLastCall, turnLastCall);
 
       const turnExecutionEnd = executionEnd({ ...turn, calls });
@@ -233,14 +216,8 @@ export function buildSessionRollup(
         startedAt: turn.startedAt,
         executionEndAt: turnExecutionEnd,
       });
-      firstActivityAt = Math.min(
-        firstActivityAt ?? turn.startedAt,
-        turn.startedAt,
-      );
-      lastActivityAt = Math.max(
-        lastActivityAt ?? turnExecutionEnd,
-        turnExecutionEnd,
-      );
+      firstActivityAt = Math.min(firstActivityAt ?? turn.startedAt, turn.startedAt);
+      lastActivityAt = Math.max(lastActivityAt ?? turnExecutionEnd, turnExecutionEnd);
 
       for (const call of calls) {
         const input = contextSize(call.tokens);
@@ -293,27 +270,18 @@ export function buildSessionRollup(
     contextPeakTurn: peakContext?.turn.number,
     contextPeakCall: peakContext?.call.callWithinTurn,
     subagentCount: descendants.length,
-    subagentUserTurns: descendants.reduce(
-      (sum, session) => sum + session.session.userTurns,
-      0,
-    ),
-    subagentModelCalls: descendants.reduce(
-      (sum, session) => sum + session.session.modelCalls,
-      0,
-    ),
+    subagentUserTurns: descendants.reduce((sum, session) => sum + session.session.userTurns, 0),
+    subagentModelCalls: descendants.reduce((sum, session) => sum + session.session.modelCalls, 0),
     subagentImageInputs: descendantCalls.reduce(
       (sum, call) => sum + (call.activity.images ?? 0),
       0,
     ),
-    subagentTokens: sumTokens(
-      descendants.map((session) => session.session.tokens),
-    ),
-    subagentReportedCost: completeSum(
-      descendants.map((session) => session.session.reportedCost),
-    ),
+    subagentTokens: sumTokens(descendants.map((session) => session.session.tokens)),
+    subagentReportedCost: completeSum(descendants.map((session) => session.session.reportedCost)),
     subagentComputedCost: completeComputedCost(descendantCalls),
     overview: {
-      days: [...days.values()].toSorted((a, b) => a.firstTurnAt - b.firstTurnAt)
+      days: [...days.values()]
+        .toSorted((a, b) => a.firstTurnAt - b.firstTurnAt)
         .map((day) => ({
           ...day,
           models: [...day.models.entries()].map(([model, values]) => ({
@@ -321,9 +289,7 @@ export function buildSessionRollup(
             ...values,
           })),
         })),
-      executionIntervals: executionIntervals.toSorted((a, b) =>
-        a.startedAt - b.startedAt
-      ),
+      executionIntervals: executionIntervals.toSorted((a, b) => a.startedAt - b.startedAt),
     },
   };
 }

@@ -6,12 +6,15 @@ export function createTitleWorker(generate: () => Promise<void>) {
       return active;
     }
     console.info("[generate titles] background worker started");
-    active = Promise.resolve().then(generate).catch((error) => {
-      console.error("[generate titles] background worker failed", error);
-    }).finally(() => {
-      active = undefined;
-      console.info("[generate titles] background worker finished");
-    });
+    active = Promise.resolve()
+      .then(generate)
+      .catch((error) => {
+        console.error("[generate titles] background worker failed", error);
+      })
+      .finally(() => {
+        active = undefined;
+        console.info("[generate titles] background worker finished");
+      });
     return active;
   };
 }

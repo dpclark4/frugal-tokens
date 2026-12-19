@@ -2,10 +2,7 @@ import { createElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import { expect, test } from "vitest";
 import type { SpendCompositionData } from "../../shared/sessionSchemas.ts";
-import {
-  CompositionTooltip,
-  formatContextCostRate,
-} from "./SpendComposition.tsx";
+import { CompositionTooltip, formatContextCostRate } from "./SpendComposition.tsx";
 import { otherModelColor } from "./modelColors.ts";
 
 const data: SpendCompositionData = {
@@ -23,31 +20,37 @@ const source = {
   otherSpend: 12,
   otherProcessedInput: 300,
   otherHasUnpricedCost: false,
-  otherModels: [{
-    model: "gpt-5.6-sol",
-    provider: "openai" as const,
-    tier: "sol",
-    tierRank: 0,
-    spend: 12,
-    processedInput: 300,
-    hasUnpricedCost: false,
-  }],
+  otherModels: [
+    {
+      model: "gpt-5.6-sol",
+      provider: "openai" as const,
+      tier: "sol",
+      tierRank: 0,
+      spend: 12,
+      processedInput: 300,
+      hasUnpricedCost: false,
+    },
+  ],
 };
 
 function render(metric: "spend" | "tokens", bucket = source) {
-  return renderToStaticMarkup(createElement(CompositionTooltip, {
-    active: true,
-    data,
-    metric,
-    payload: [{
-      payload: {
-        index: 0,
-        date: bucket.date,
-        source: bucket,
-        total: 12,
-      },
-    }],
-  }));
+  return renderToStaticMarkup(
+    createElement(CompositionTooltip, {
+      active: true,
+      data,
+      metric,
+      payload: [
+        {
+          payload: {
+            index: 0,
+            date: bucket.date,
+            source: bucket,
+            total: 12,
+          },
+        },
+      ],
+    }),
+  );
 }
 
 for (const metric of ["spend", "tokens"] as const) {
@@ -55,25 +58,23 @@ for (const metric of ["spend", "tokens"] as const) {
     const html = render(metric);
     expect(html).toContain(`background-color:${otherModelColor}`);
     expect(html).toContain(
-      `<span>Other</span><strong>${
-        metric === "spend" ? "$12.00" : "300"
-      }</strong>`,
+      `<span>Other</span><strong>${metric === "spend" ? "$12.00" : "300"}</strong>`,
     );
-    expect(html).toContain(
-      'class="composition-tooltip-other-model"><span>GPT 5.6 Sol</span>',
-    );
+    expect(html).toContain('class="composition-tooltip-other-model"><span>GPT 5.6 Sol</span>');
     expect(html.match(/<i /g)).toHaveLength(1);
     expect(html).not.toContain("999");
   });
 }
 
 test("omits Other when the hovered bucket has no Other usage", () => {
-  expect(render("spend", {
-    ...source,
-    otherSpend: 0,
-    otherProcessedInput: 0,
-    otherModels: [],
-  })).not.toContain("composition-tooltip-other");
+  expect(
+    render("spend", {
+      ...source,
+      otherSpend: 0,
+      otherProcessedInput: 0,
+      otherModels: [],
+    }),
+  ).not.toContain("composition-tooltip-other");
 });
 
 test("formats missing, zero, sub-cent and standard new context rates", () => {

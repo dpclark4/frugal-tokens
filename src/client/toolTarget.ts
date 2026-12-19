@@ -1,8 +1,4 @@
-import {
-  jsonObjectSchema,
-  jsonStringValue,
-  jsonValueSchema,
-} from "../shared/json.ts";
+import { jsonObjectSchema, jsonStringValue, jsonValueSchema } from "../shared/json.ts";
 
 /** Keep only complete top-level fields before a truncated object's tail. */
 function completeObjectPrefix(value: string): string | undefined {
@@ -45,20 +41,18 @@ export function toolTarget(value?: string): string | undefined {
     if (direct !== undefined) return direct.trim() ? direct : undefined;
     const object = jsonObjectSchema.safeParse(parsed);
     if (object.success) {
-      for (
-        const key of [
-          "description",
-          "prompt",
-          "task",
-          "command",
-          "filePath",
-          "file_path",
-          "name",
-          "path",
-          "pattern",
-          "query",
-        ]
-      ) {
+      for (const key of [
+        "description",
+        "prompt",
+        "task",
+        "command",
+        "filePath",
+        "file_path",
+        "name",
+        "path",
+        "pattern",
+        "query",
+      ]) {
         const candidate = jsonStringValue(object.data[key]);
         if (candidate?.trim()) return candidate;
       }

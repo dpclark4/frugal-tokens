@@ -36,8 +36,8 @@ test("does not cache a response that overlaps invalidation", async () => {
   let blockFirst = true;
   let markStarted!: () => void;
   let release!: () => void;
-  const started = new Promise<void>((resolve) => markStarted = resolve);
-  const blocked = new Promise<void>((resolve) => release = resolve);
+  const started = new Promise<void>((resolve) => (markStarted = resolve));
+  const blocked = new Promise<void>((resolve) => (release = resolve));
 
   app.use("/api/*", cache.middleware);
   app.get("/api/value", async (context) => {

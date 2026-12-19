@@ -103,8 +103,8 @@ function parseSse(text: string): ParsedResponse {
     ...(parseErrors.length > 0
       ? { parseError: `invalid SSE event JSON: ${parseErrors[0]}` }
       : payload === undefined
-      ? { parseError: "stream ended without a terminal response event" }
-      : {}),
+        ? { parseError: "stream ended without a terminal response event" }
+        : {}),
   };
 }
 
@@ -116,9 +116,10 @@ export async function postResponses(
   timeoutMs?: number,
 ): Promise<RawHttpResult> {
   const controller = new AbortController();
-  const timeout = timeoutMs !== undefined && timeoutMs > 0
-    ? setTimeout(() => controller.abort(), timeoutMs)
-    : undefined;
+  const timeout =
+    timeoutMs !== undefined && timeoutMs > 0
+      ? setTimeout(() => controller.abort(), timeoutMs)
+      : undefined;
   let response: Response | undefined;
   try {
     response = await fetch(url, {
@@ -142,11 +143,7 @@ export async function postResponses(
       bytes,
       text,
       payload: parsed.payload,
-      responseParse: stream
-        ? "sse"
-        : parsed.payload === undefined
-        ? "invalid"
-        : "json",
+      responseParse: stream ? "sse" : parsed.payload === undefined ? "invalid" : "json",
       ...(parsed.parseError ? { parseError: parsed.parseError } : {}),
     };
   } catch (error) {

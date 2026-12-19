@@ -3,16 +3,14 @@ import { contextSize } from "./contextMetrics.ts";
 import { canonicalModelId } from "./modelNames.ts";
 import { computeCacheWriteCost } from "./cacheWritePricing.ts";
 
-export type ModelRateCard =
-  & {
-    input: number;
-    cacheRead: number;
-    output: number;
-  }
-  & (
-    | { cacheWrite?: number; cacheWrite5m?: never; cacheWrite1h?: never }
-    | { cacheWrite?: never; cacheWrite5m: number; cacheWrite1h: number }
-  );
+export type ModelRateCard = {
+  input: number;
+  cacheRead: number;
+  output: number;
+} & (
+  | { cacheWrite?: number; cacheWrite5m?: never; cacheWrite1h?: never }
+  | { cacheWrite?: never; cacheWrite5m: number; cacheWrite1h: number }
+);
 
 const freeRates: ModelRateCard = {
   input: 0,
@@ -23,11 +21,13 @@ const freeRates: ModelRateCard = {
 
 // Flat cards apply at every context size. A tier with no published long
 // rate is deliberately unpriced from the first long-context token onward.
-type Rates = ModelRateCard | {
-  standard: ModelRateCard;
-  longFrom: number;
-  long?: ModelRateCard;
-};
+type Rates =
+  | ModelRateCard
+  | {
+      standard: ModelRateCard;
+      longFrom: number;
+      long?: ModelRateCard;
+    };
 
 function gpt(standard: ModelRateCard, long?: ModelRateCard): Rates {
   return { standard, longFrom: 272_000, long };
@@ -43,10 +43,7 @@ type Pricing = Rates | ReturnType<typeof change>;
 const astra = gpt({ input: 8, cacheRead: 0.4, cacheWrite: 10, output: 40 });
 const sol = { input: 2, cacheRead: 0.1, cacheWrite: 2.5, output: 10 };
 const terraLunaCut = "2026-07-30T20:00:00Z";
-const pro = gpt(
-  { input: 30, cacheRead: 0, output: 180 },
-  { input: 60, cacheRead: 0, output: 270 },
-);
+const pro = gpt({ input: 30, cacheRead: 0, output: 180 }, { input: 60, cacheRead: 0, output: 270 });
 const codex = { input: 1.75, cacheRead: 0.175, output: 14 };
 const codex5 = { input: 1.25, cacheRead: 0.125, output: 10 };
 const mini = { input: 0.25, cacheRead: 0.025, output: 2 };
@@ -110,10 +107,7 @@ const openai = {
       { input: 0.4, cacheRead: 0.04, cacheWrite: 0.5, output: 1.8 },
     ),
   ),
-  "gpt-5.5": gpt(
-    { input: 5, cacheRead: 0.5, output: 30 },
-    { input: 10, cacheRead: 1, output: 45 },
-  ),
+  "gpt-5.5": gpt({ input: 5, cacheRead: 0.5, output: 30 }, { input: 10, cacheRead: 1, output: 45 }),
   "gpt-5.5-pro": pro,
   "gpt-5.4": gpt(
     { input: 2.5, cacheRead: 0.25, output: 15 },
@@ -236,16 +230,24 @@ const anthropic = {
   },
 } satisfies Record<string, Pricing>;
 
-const carbon = change("2026-12-01T00:00:00Z", {
-  input: 2,
-  cacheRead: 0.1,
-  output: 10,
-}, { input: 4, cacheRead: 0.2, output: 20 });
-const flash = change("2027-01-01T00:00:00Z", {
-  input: 0.75,
-  cacheRead: 0.075,
-  output: 3.75,
-}, { input: 1.5, cacheRead: 0.15, output: 7.5 });
+const carbon = change(
+  "2026-12-01T00:00:00Z",
+  {
+    input: 2,
+    cacheRead: 0.1,
+    output: 10,
+  },
+  { input: 4, cacheRead: 0.2, output: 20 },
+);
+const flash = change(
+  "2027-01-01T00:00:00Z",
+  {
+    input: 0.75,
+    cacheRead: 0.075,
+    output: 3.75,
+  },
+  { input: 1.5, cacheRead: 0.15, output: 7.5 },
+);
 const geminiPro = {
   standard: { input: 2, cacheRead: 0.2, output: 12 },
   longFrom: 200_001,
@@ -315,9 +317,7 @@ const other = {
   "muse-spark-1.2": spark,
 } satisfies Record<string, Pricing>;
 
-const catalog = new Map<string, Pricing>(
-  Object.entries({ ...openai, ...anthropic, ...other }),
-);
+const catalog = new Map<string, Pricing>(Object.entries({ ...openai, ...anthropic, ...other }));
 export const pricedModelIDs = [...catalog.keys()];
 export const modelGroups = {
   OpenAI: Object.keys(openai),
@@ -336,14 +336,11 @@ export function modelRateCard(
   let pricing = catalog.get(id);
   // Prefer real model suffixes like codex-max over Cursor routing options.
   if (!pricing && provider?.toLowerCase() === "cursor") {
-    pricing = catalog.get(
-      canonicalModelId(id.replace(/-(?:high|medium|low|max|fast|slow)$/, "")),
-    );
+    pricing = catalog.get(canonicalModelId(id.replace(/-(?:high|medium|low|max|fast|slow)$/, "")));
   }
   if (!pricing) return undefined;
-  const rates = "from" in pricing
-    ? timestamp >= pricing.from ? pricing.after : pricing.before
-    : pricing;
+  const rates =
+    "from" in pricing ? (timestamp >= pricing.from ? pricing.after : pricing.before) : pricing;
   if ("longFrom" in rates) {
     return inputTokens >= rates.longFrom ? rates.long : rates.standard;
   }
@@ -363,27 +360,26 @@ export function computeModelCallCostBreakdown(
   timestamp: number,
   provider?: string,
 ): ModelCallCostBreakdown | undefined {
-  const rates = modelRateCard(
-    model,
-    timestamp,
-    contextSize(tokens),
-    provider,
-  );
+  const rates = modelRateCard(model, timestamp, contextSize(tokens), provider);
   if (!rates) return undefined;
   if (rates === freeRates) {
     return { input: 0, cacheRead: 0, cacheWrite: 0, output: 0 };
   }
-  const categorizedTokens = tokens.uncachedInput + tokens.cacheRead +
-    (tokens.cacheWrite ?? 0) + tokens.output + tokens.reasoning;
+  const categorizedTokens =
+    tokens.uncachedInput +
+    tokens.cacheRead +
+    (tokens.cacheWrite ?? 0) +
+    tokens.output +
+    tokens.reasoning;
   if (tokens.processed > 0 && categorizedTokens === 0) return undefined;
 
   const cacheWrite = computeCacheWriteCost(tokens, rates);
   if (cacheWrite === undefined) return undefined;
   return {
-    input: tokens.uncachedInput * rates.input / 1_000_000,
-    cacheRead: tokens.cacheRead * rates.cacheRead / 1_000_000,
+    input: (tokens.uncachedInput * rates.input) / 1_000_000,
+    cacheRead: (tokens.cacheRead * rates.cacheRead) / 1_000_000,
     cacheWrite,
-    output: (tokens.output + tokens.reasoning) * rates.output / 1_000_000,
+    output: ((tokens.output + tokens.reasoning) * rates.output) / 1_000_000,
   };
 }
 
@@ -393,14 +389,8 @@ export function computeModelCallCost(
   timestamp: number,
   provider?: string,
 ) {
-  const breakdown = computeModelCallCostBreakdown(
-    tokens,
-    model,
-    timestamp,
-    provider,
-  );
+  const breakdown = computeModelCallCostBreakdown(tokens, model, timestamp, provider);
   return breakdown === undefined
     ? undefined
-    : breakdown.input + breakdown.cacheRead + breakdown.cacheWrite +
-      breakdown.output;
+    : breakdown.input + breakdown.cacheRead + breakdown.cacheWrite + breakdown.output;
 }

@@ -3,18 +3,14 @@ import { dirname, join } from "node:path";
 import { homedir } from "node:os";
 
 const WIRETAP_MARKER = Symbol.for("frugal-tokens.pi-codex-wiretap");
-const wiretapFile = process.env.PI_CODEX_WIRETAP_FILE || (
-  process.env.PI_CODEX_WIRETAP_DIR
+const wiretapFile =
+  process.env.PI_CODEX_WIRETAP_FILE ||
+  (process.env.PI_CODEX_WIRETAP_DIR
     ? join(process.env.PI_CODEX_WIRETAP_DIR, `codex-websocket-${process.pid}.jsonl`)
-    : undefined
-);
+    : undefined);
 const traceAllWebSockets = process.env.PI_CODEX_WIRETAP_ALL === "1";
 
-if (
-  wiretapFile &&
-  typeof globalThis.WebSocket === "function" &&
-  !globalThis[WIRETAP_MARKER]
-) {
+if (wiretapFile && typeof globalThis.WebSocket === "function" && !globalThis[WIRETAP_MARKER]) {
   // Pi's HTTP dispatcher calls undici.install(), which assigns a new
   // WebSocket constructor to globalThis after this preload runs. Keep the
   // delegate mutable so the wiretap survives that replacement.
@@ -30,9 +26,7 @@ if (
       chmodSync(wiretapFile, 0o600);
       return true;
     } catch (error) {
-      console.error(
-        `[pi-codex-wiretap] unable to prepare ${wiretapFile}: ${formatError(error)}`,
-      );
+      console.error(`[pi-codex-wiretap] unable to prepare ${wiretapFile}: ${formatError(error)}`);
       return false;
     }
   }
@@ -48,8 +42,7 @@ if (
     const text = String(url);
     try {
       const parsed = new URL(text);
-      return /codex|responses/i.test(parsed.pathname) ||
-        /chatgpt\.com/i.test(parsed.hostname);
+      return /codex|responses/i.test(parsed.pathname) || /chatgpt\.com/i.test(parsed.hostname);
     } catch {
       return /codex|responses/i.test(text);
     }
@@ -60,17 +53,20 @@ if (
     if (!headers) return {};
     let entries;
     try {
-      entries = typeof headers.entries === "function"
-        ? [...headers.entries()]
-        : Object.entries(headers);
+      entries =
+        typeof headers.entries === "function" ? [...headers.entries()] : Object.entries(headers);
     } catch {
       return { "<unreadable>": "<omitted>" };
     }
-    return Object.fromEntries(entries.map(([name, value]) => {
-      const lower = String(name).toLowerCase();
-      const sensitive = /authorization|cookie|token|api[-_]?key|secret|account[-_]?id/.test(lower);
-      return [String(name), sensitive ? "<redacted>" : String(value)];
-    }));
+    return Object.fromEntries(
+      entries.map(([name, value]) => {
+        const lower = String(name).toLowerCase();
+        const sensitive = /authorization|cookie|token|api[-_]?key|secret|account[-_]?id/.test(
+          lower,
+        );
+        return [String(name), sensitive ? "<redacted>" : String(value)];
+      }),
+    );
   }
 
   async function decodeData(data) {
@@ -113,35 +109,37 @@ if (
   function enqueue(record, data) {
     if (!canWrite) return;
     const sequence = ++eventSequence;
-    writeQueue = writeQueue.then(async () => {
-      let frame;
-      if (data !== undefined) {
-        const decoded = await decodeData(data);
-        frame = {
-          bytes: decoded.bytes,
-          ...parsedFrame(decoded.text),
-          raw: decoded.text,
+    writeQueue = writeQueue
+      .then(async () => {
+        let frame;
+        if (data !== undefined) {
+          const decoded = await decodeData(data);
+          frame = {
+            bytes: decoded.bytes,
+            ...parsedFrame(decoded.text),
+            raw: decoded.text,
+          };
+        }
+        const line = {
+          schemaVersion: 1,
+          sequence,
+          timestamp: new Date().toISOString(),
+          pid: process.pid,
+          ...record,
+          ...(frame ? { frame } : {}),
         };
-      }
-      const line = {
-        schemaVersion: 1,
-        sequence,
-        timestamp: new Date().toISOString(),
-        pid: process.pid,
-        ...record,
-        ...(frame ? { frame } : {}),
-      };
-      try {
-        appendFileSync(wiretapFile, `${JSON.stringify(line)}\n`, {
-          encoding: "utf8",
-          mode: 0o600,
-        });
-      } catch (error) {
-        console.error(`[pi-codex-wiretap] write failed: ${formatError(error)}`);
-      }
-    }).catch((error) => {
-      console.error(`[pi-codex-wiretap] frame handling failed: ${formatError(error)}`);
-    });
+        try {
+          appendFileSync(wiretapFile, `${JSON.stringify(line)}\n`, {
+            encoding: "utf8",
+            mode: 0o600,
+          });
+        } catch (error) {
+          console.error(`[pi-codex-wiretap] write failed: ${formatError(error)}`);
+        }
+      })
+      .catch((error) => {
+        console.error(`[pi-codex-wiretap] frame handling failed: ${formatError(error)}`);
+      });
   }
 
   let connectionSequence = 0;
@@ -174,12 +172,15 @@ if (
           });
         });
         this.#socket.addEventListener("message", (message) => {
-          enqueue({
-            event: "message",
-            direction: "incoming",
-            connectionId: this.#connectionId,
-            url: this.#url,
-          }, message.data);
+          enqueue(
+            {
+              event: "message",
+              direction: "incoming",
+              connectionId: this.#connectionId,
+              url: this.#url,
+            },
+            message.data,
+          );
         });
         this.#socket.addEventListener("error", (error) => {
           enqueue({
@@ -221,12 +222,15 @@ if (
 
     send(data) {
       if (this.#trace) {
-        enqueue({
-          event: "message",
-          direction: "outgoing",
-          connectionId: this.#connectionId,
-          url: this.#url,
-        }, data);
+        enqueue(
+          {
+            event: "message",
+            direction: "outgoing",
+            connectionId: this.#connectionId,
+            url: this.#url,
+          },
+          data,
+        );
       }
       return this.#socket.send(data);
     }

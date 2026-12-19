@@ -1,11 +1,7 @@
 import { test } from "vitest";
 import { deepStrictEqual, ok, strictEqual } from "node:assert/strict";
 import type { TokenUsage } from "../shared/sessionSchemas.ts";
-import {
-  type ModelRateCard,
-  modelRateCard,
-  pricedModelIDs,
-} from "../shared/modelPricing.ts";
+import { type ModelRateCard, modelRateCard, pricedModelIDs } from "../shared/modelPricing.ts";
 import { canonicalModelId } from "../shared/modelNames.ts";
 import { computeModelCallCost, estimateModelCacheMissCost } from "./pricing.ts";
 
@@ -24,35 +20,28 @@ function tokens(values: Partial<TokenUsage>): TokenUsage {
 }
 
 function closeTo(actual: number | undefined, expected: number) {
-  strictEqual(
-    actual !== undefined && Math.abs(actual - expected) < 1e-10,
-    true,
-  );
+  strictEqual(actual !== undefined && Math.abs(actual - expected) < 1e-10, true);
 }
 
 test("free model markers have zero cost regardless of case or token coverage", () => {
-  for (
-    const model of [
-      "muse-spark-1.3-contributor-free",
-      "minimax-m2.5-FREE",
-      "kimi-k2.5-Free",
-      "provider/unknown:free",
-      "X Preview F Free",
-      "unknown_free",
-    ]
-  ) {
-    for (
-      const usage of [
-        tokens({
-          uncachedInput: 1_000_000,
-          cacheRead: 500_000,
-          cacheWrite: 100_000,
-          output: 1_000,
-          reasoning: 500,
-        }),
-        tokens({ processed: 500 }),
-      ]
-    ) {
+  for (const model of [
+    "muse-spark-1.3-contributor-free",
+    "minimax-m2.5-FREE",
+    "kimi-k2.5-Free",
+    "provider/unknown:free",
+    "X Preview F Free",
+    "unknown_free",
+  ]) {
+    for (const usage of [
+      tokens({
+        uncachedInput: 1_000_000,
+        cacheRead: 500_000,
+        cacheWrite: 100_000,
+        output: 1_000,
+        reasoning: 500,
+      }),
+      tokens({ processed: 500 }),
+    ]) {
       strictEqual(computeModelCallCost(usage, model, timestamp), 0);
     }
     const miss = estimateModelCacheMissCost(
@@ -78,15 +67,9 @@ test("each comparison model is canonical and priced through provider aliases", (
     strictEqual(canonicalModelId(model), model);
     const rates = modelRateCard(model, timestamp, 0);
     ok(rates, model);
-    deepStrictEqual(
-      modelRateCard(`provider/${model}`, timestamp, 0),
-      rates,
-      model,
-    );
+    deepStrictEqual(modelRateCard(`provider/${model}`, timestamp, 0), rates, model);
   }
-  for (
-    const id of ["claude-sonnet-4", "claude-opus-4", "gemini-3.1-pro-preview"]
-  ) {
+  for (const id of ["claude-sonnet-4", "claude-opus-4", "gemini-3.1-pro-preview"]) {
     strictEqual(pricedModelIDs.includes(id), true);
   }
   strictEqual(pricedModelIDs.includes("grok-4.6"), false);
@@ -99,10 +82,7 @@ test("Cursor routing suffixes never override an exact match", () => {
     strictEqual(modelRateCard(model, timestamp, 0, "cursor")?.cacheRead, 0.125);
   }
   strictEqual(modelRateCard("gpt-6.3-astra-high", timestamp, 0), undefined);
-  strictEqual(
-    modelRateCard("claude-opus-4.7-high", timestamp, 0, "cursor")?.input,
-    5,
-  );
+  strictEqual(modelRateCard("claude-opus-4.7-high", timestamp, 0, "cursor")?.input, 5);
 });
 
 test("GPT short-only cards stop at 272k, including provider aliases", () => {
@@ -127,8 +107,7 @@ test("GPT short-only cards stop at 272k, including provider aliases", () => {
           id,
           timestamp,
         ),
-        (rates.input + rates.cacheRead + rates.cacheWrite + rates.output) /
-          1_000,
+        (rates.input + rates.cacheRead + rates.cacheWrite + rates.output) / 1_000,
       );
       strictEqual(modelRateCard(id, timestamp, 272_000), undefined);
       strictEqual(
@@ -172,14 +151,8 @@ test("charges input, reads, writes, and output at the applicable tier", () => {
     "gpt-6-luna": { short: 0.735, long: 1.22 },
   };
   for (const [model, expected] of Object.entries(cases)) {
-    closeTo(
-      cost(model, { ...equalUsage(50_000), cacheWrite: 50_000 }),
-      expected.short / 20,
-    );
-    closeTo(
-      cost(model, { ...equalUsage(1_000_000), cacheWrite: 1_000_000 }),
-      expected.long,
-    );
+    closeTo(cost(model, { ...equalUsage(50_000), cacheWrite: 50_000 }), expected.short / 20);
+    closeTo(cost(model, { ...equalUsage(1_000_000), cacheWrite: 1_000_000 }), expected.long);
   }
   closeTo(
     cost("gpt-5.6-sol", {
@@ -223,10 +196,7 @@ test("uses published long-context input and output rates", () => {
     "gemini-3.1-pro-preview": 22,
   };
   for (const [model, total] of Object.entries(expected)) {
-    closeTo(
-      cost(model, { uncachedInput: 1_000_000, output: 1_000_000 }),
-      total,
-    );
+    closeTo(cost(model, { uncachedInput: 1_000_000, output: 1_000_000 }), total);
   }
 });
 
@@ -273,13 +243,11 @@ test("applies historical GPT price cuts at the exact instant in both tiers", () 
 });
 
 test("prices Claude Sonnet 5.5 at its published rates through aliases", () => {
-  for (
-    const model of [
-      "claude-sonnet-5-5",
-      "anthropic/claude-sonnet-5.5",
-      "us.anthropic.claude-sonnet-5-5-v1:0",
-    ]
-  ) {
+  for (const model of [
+    "claude-sonnet-5-5",
+    "anthropic/claude-sonnet-5.5",
+    "us.anthropic.claude-sonnet-5-5-v1:0",
+  ]) {
     deepStrictEqual(modelRateCard(model, timestamp, 1_000_000), {
       input: 2,
       cacheWrite5m: 2.5,
@@ -306,13 +274,11 @@ test("prices Claude Sonnet 5.5 at its published rates through aliases", () => {
 });
 
 test("prices Haiku 5.5 aliases with higher rates only above 100k", () => {
-  for (
-    const model of [
-      "claude-haiku-5-5",
-      "anthropic/claude-haiku-5.5",
-      "us.anthropic.claude-haiku-5-5-v1:0",
-    ]
-  ) {
+  for (const model of [
+    "claude-haiku-5-5",
+    "anthropic/claude-haiku-5.5",
+    "us.anthropic.claude-haiku-5-5-v1:0",
+  ]) {
     const shortRates = {
       input: 0.1,
       cacheWrite5m: 0.125,
@@ -340,14 +306,7 @@ test("prices Haiku 5.5 aliases with higher rates only above 100k", () => {
     });
     // Output does not count toward the threshold; both cache categories do.
     closeTo(computeModelCallCost(usage, model, timestamp), 0.510875);
-    closeTo(
-      computeModelCallCost(
-        { ...usage, cacheRead: 25_001 },
-        model,
-        timestamp,
-      ),
-      2.55437505,
-    );
+    closeTo(computeModelCallCost({ ...usage, cacheRead: 25_001 }, model, timestamp), 2.55437505);
     closeTo(
       computeModelCallCost(
         { ...usage, cacheWrite: 50_001, cacheWrite1h: 25_001 },
@@ -388,10 +347,7 @@ test("prices both Claude cache durations and provider aliases", () => {
     }),
     7.35,
   );
-  closeTo(
-    cost("anthropic/claude-haiku-4-5-20251001", { uncachedInput: 1_000_000 }),
-    1,
-  );
+  closeTo(cost("anthropic/claude-haiku-4-5-20251001", { uncachedInput: 1_000_000 }), 1);
   closeTo(
     cost("claude-haiku-4-5", {
       uncachedInput: 1_000_000,
@@ -406,24 +362,12 @@ test("changes only the affected Gemini models on each effective date", () => {
   const usage = equalUsage(1_000_000);
   const december = Date.parse("2026-12-01T00:00:00Z");
   const january = Date.parse("2027-01-01T00:00:00Z");
-  for (
-    const model of [
-      "gemini-4-argon",
-      "google/gemini-4-argon",
-      "gemini-4-carbon",
-    ]
-  ) {
+  for (const model of ["gemini-4-argon", "google/gemini-4-argon", "gemini-4-carbon"]) {
     closeTo(cost(model, usage, december - 1), 12.1);
     closeTo(cost(model, usage, december), 24.2);
     closeTo(cost(model, usage, january), 24.2);
   }
-  for (
-    const model of [
-      "gemini-3.8-flash",
-      "google/gemini-3.7-flash",
-      "gemini-3.6-flash",
-    ]
-  ) {
+  for (const model of ["gemini-3.8-flash", "google/gemini-3.7-flash", "gemini-3.6-flash"]) {
     closeTo(cost(model, usage, january - 1), 4.575);
     closeTo(cost(model, usage, january), 9.15);
   }
@@ -487,15 +431,9 @@ test("prices input, cached input, output and supported writes", () => {
     "minimax-m2.5": 1.905,
   };
   for (const [model, total] of Object.entries(withWrites)) {
-    closeTo(
-      cost(model, { ...equalUsage(1_000_000), cacheWrite: 1_000_000 }),
-      total,
-    );
+    closeTo(cost(model, { ...equalUsage(1_000_000), cacheWrite: 1_000_000 }), total);
   }
-  closeTo(
-    cost("grok-4.5", { ...equalUsage(1_000_000), uncachedInput: 50_000 }),
-    12.8,
-  );
+  closeTo(cost("grok-4.5", { ...equalUsage(1_000_000), uncachedInput: 50_000 }), 12.8);
 });
 
 test("keeps Muse Spark contributor pricing separate", () => {
@@ -519,12 +457,7 @@ test("keeps Muse Spark contributor pricing separate", () => {
 });
 
 test("keeps Claude Sonnet 5 at its published $2/$10 rates", () => {
-  for (
-    const at of [
-      Date.parse("2026-08-31T23:59:59.999Z"),
-      Date.parse("2026-09-01T00:00:00Z"),
-    ]
-  ) {
+  for (const at of [Date.parse("2026-08-31T23:59:59.999Z"), Date.parse("2026-09-01T00:00:00Z")]) {
     closeTo(
       computeModelCallCost(
         tokens({ uncachedInput: 1_000_000 }),
@@ -537,15 +470,9 @@ test("keeps Claude Sonnet 5 at its published $2/$10 rates", () => {
 });
 
 test("leaves models without long-context rates unpriced", () => {
-  for (
-    const model of ["gpt-5.4-mini", "gpt-5.4-nano", "gpt-5.2", "gpt-5-nano"]
-  ) {
+  for (const model of ["gpt-5.4-mini", "gpt-5.4-nano", "gpt-5.2", "gpt-5-nano"]) {
     strictEqual(
-      computeModelCallCost(
-        tokens({ uncachedInput: 272_000 }),
-        model,
-        timestamp,
-      ),
+      computeModelCallCost(tokens({ uncachedInput: 272_000 }), model, timestamp),
       undefined,
     );
   }
@@ -553,11 +480,7 @@ test("leaves models without long-context rates unpriced", () => {
 
 test("leaves aggregate-only usage unpriced", () => {
   strictEqual(
-    computeModelCallCost(
-      tokens({ processed: 7_963 }),
-      "gpt-5.6-sol",
-      timestamp,
-    ),
+    computeModelCallCost(tokens({ processed: 7_963 }), "gpt-5.6-sol", timestamp),
     undefined,
   );
 });

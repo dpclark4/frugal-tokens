@@ -4,12 +4,7 @@ import { temporaryDirectory } from "../test/temporaryDirectory.ts";
 import process from "node:process";
 import { strictEqual } from "node:assert/strict";
 import { join } from "node:path";
-import {
-  compactHomePath,
-  expandHomePath,
-  openArchiveDatabase,
-  sqlitePath,
-} from "./database.ts";
+import { compactHomePath, expandHomePath, openArchiveDatabase, sqlitePath } from "./database.ts";
 import { migrateTestDatabase } from "./databaseTestUtils.ts";
 
 test("expands and compacts home-relative paths", () => {
@@ -38,7 +33,8 @@ test("opens an archive database with the required SQLite settings", () => {
     const first = openArchiveDatabase(path);
     migrateTestDatabase(first);
     // SAFETY: The static SQL projection and migrated schema define this row contract.
-    const tables = first.prepare(`
+    const tables = first
+      .prepare(`
       SELECT COUNT(*) AS count
       FROM sqlite_schema
       WHERE type = 'table'
@@ -62,7 +58,8 @@ test("opens an archive database with the required SQLite settings", () => {
           'app_settings',
           'title_generation_runs'
         )
-    `).get() as { count: number };
+    `)
+      .get() as { count: number };
     strictEqual(tables.count, 18);
     strictEqual(first.prepare("PRAGMA foreign_keys").get()!.foreign_keys, 1);
     first.close();

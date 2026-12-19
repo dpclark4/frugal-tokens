@@ -4,8 +4,7 @@ import { createHash } from "node:crypto";
 import { isAbsolute, join, relative } from "node:path";
 import type { RunManifest } from "./types.ts";
 
-const DEFAULT_DIRECTORY =
-  "~/.local/share/frugal-tokens/diagnostics/responses-cache-lab";
+const DEFAULT_DIRECTORY = "~/.local/share/frugal-tokens/diagnostics/responses-cache-lab";
 
 function homeDirectory(): string {
   return process.env.HOME || process.env.USERPROFILE || ".";
@@ -18,9 +17,7 @@ export function resolvePath(value: string): string {
 }
 
 export function defaultOutputDirectory(): string {
-  return resolvePath(
-    process.env.RESPONSES_CACHE_LAB_DIR || DEFAULT_DIRECTORY,
-  );
+  return resolvePath(process.env.RESPONSES_CACHE_LAB_DIR || DEFAULT_DIRECTORY);
 }
 
 async function ensurePrivateDirectory(path: string): Promise<void> {
@@ -32,17 +29,10 @@ async function ensurePrivateDirectory(path: string): Promise<void> {
   }
 }
 
-async function writePrivateFile(
-  path: string,
-  data: string | Uint8Array,
-): Promise<void> {
-  await writeFile(
-    path,
-    typeof data === "string" ? new TextEncoder().encode(data) : data,
-    {
-      mode: 0o600,
-    },
-  );
+async function writePrivateFile(path: string, data: string | Uint8Array): Promise<void> {
+  await writeFile(path, typeof data === "string" ? new TextEncoder().encode(data) : data, {
+    mode: 0o600,
+  });
   try {
     await chmod(path, 0o600);
   } catch {
@@ -70,11 +60,7 @@ export interface RunStore {
   manifestPath: string;
   manifest: RunManifest;
   writeManifest(): Promise<void>;
-  writeRawResponse(
-    ordinal: number,
-    bytes: Uint8Array,
-    stream: boolean,
-  ): Promise<string>;
+  writeRawResponse(ordinal: number, bytes: Uint8Array, stream: boolean): Promise<string>;
   writeRequest(ordinal: number, body: string): Promise<string>;
 }
 
@@ -86,9 +72,7 @@ export async function createRunStore(
   await ensurePrivateDirectory(resolvedBase);
   const runDirectory = join(
     resolvedBase,
-    `${timestampStem()}-${safeStem(manifest.scenarioId)}-${
-      manifest.runId.slice(0, 12)
-    }`,
+    `${timestampStem()}-${safeStem(manifest.scenarioId)}-${manifest.runId.slice(0, 12)}`,
   );
   const rawDirectory = join(runDirectory, "raw-responses");
   const requestDirectory = join(runDirectory, "requests");
@@ -105,10 +89,7 @@ export async function createRunStore(
     manifestPath,
     manifest,
     async writeManifest() {
-      await writePrivateFile(
-        manifestPath,
-        `${JSON.stringify(manifest, null, 2)}\n`,
-      );
+      await writePrivateFile(manifestPath, `${JSON.stringify(manifest, null, 2)}\n`);
     },
     async writeRawResponse(ordinal, bytes, stream) {
       const path = join(
@@ -119,10 +100,7 @@ export async function createRunStore(
       return relative(runDirectory, path);
     },
     async writeRequest(ordinal, body) {
-      const path = join(
-        requestDirectory,
-        `${String(ordinal).padStart(4, "0")}.json`,
-      );
+      const path = join(requestDirectory, `${String(ordinal).padStart(4, "0")}.json`);
       await writePrivateFile(path, body);
       return relative(runDirectory, path);
     },

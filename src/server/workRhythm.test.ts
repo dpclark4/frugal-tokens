@@ -3,20 +3,13 @@ import { deepStrictEqual, strictEqual } from "node:assert";
 import { workRhythmDataSchema } from "../shared/sessionSchemas.ts";
 import { summarizeWorkTime } from "../shared/workTime.ts";
 import type { StoredOverviewRollup } from "./overviewAnalytics.ts";
-import {
-  aggregateWorkRhythm,
-  allTimeStart,
-  workRhythmRange,
-} from "./workRhythm.ts";
+import { aggregateWorkRhythm, allTimeStart, workRhythmRange } from "./workRhythm.ts";
 
 test("all time starts at the earliest observed local day, or today when empty", () => {
   const end = Date.parse("2026-07-02T12:00:00Z");
   const roots = [root("old", [Date.parse("2025-01-01T02:00:00Z")])];
   strictEqual(workRhythmRange("all", "America/Los_Angeles", end).start, 0);
-  strictEqual(
-    allTimeStart(roots, end, "America/Los_Angeles"),
-    Date.parse("2024-12-31T08:00:00Z"),
-  );
+  strictEqual(allTimeStart(roots, end, "America/Los_Angeles"), Date.parse("2024-12-31T08:00:00Z"));
   strictEqual(allTimeStart([], end, "UTC"), Date.parse("2026-07-02T00:00:00Z"));
 });
 
@@ -40,10 +33,12 @@ function root(
   const first = Math.min(...turns);
   return {
     rootSessionID: options.numericID ?? 1,
-    rootExecutionIntervals: options.rootIntervals ?? turns.map((startedAt) => ({
-      startedAt,
-      executionEndAt: startedAt,
-    })),
+    rootExecutionIntervals:
+      options.rootIntervals ??
+      turns.map((startedAt) => ({
+        startedAt,
+        executionEndAt: startedAt,
+      })),
     sessionID: id,
     harness: options.harness ?? "pi",
     title: options.title,
@@ -52,28 +47,35 @@ function root(
         startedAt,
         executionEndAt: startedAt,
       })),
-      days: turns.length === 0 ? [] : [{
-        date: new Date(first).toISOString().slice(0, 10),
-        turns: turns.length,
-        firstTurnAt: first,
-        lastCallAt: first,
-        input: options.input ?? 0,
-        cacheRead: 0,
-        peakContext: options.input ?? 0,
-        cost: options.spend ?? 0,
-        hasPricedCost: !options.unpriced,
-        hasUnpricedCost: options.unpriced ?? false,
-        models: options.model
-          ? [{
-            model: options.model,
-            input: options.input ?? 0,
-            cacheRead: 0,
-            cost: options.spend ?? 0,
-            hasPricedCost: !options.unpriced,
-            hasUnpricedCost: options.unpriced ?? false,
-          }]
-          : [],
-      }],
+      days:
+        turns.length === 0
+          ? []
+          : [
+              {
+                date: new Date(first).toISOString().slice(0, 10),
+                turns: turns.length,
+                firstTurnAt: first,
+                lastCallAt: first,
+                input: options.input ?? 0,
+                cacheRead: 0,
+                peakContext: options.input ?? 0,
+                cost: options.spend ?? 0,
+                hasPricedCost: !options.unpriced,
+                hasUnpricedCost: options.unpriced ?? false,
+                models: options.model
+                  ? [
+                      {
+                        model: options.model,
+                        input: options.input ?? 0,
+                        cacheRead: 0,
+                        cost: options.spend ?? 0,
+                        hasPricedCost: !options.unpriced,
+                        hasUnpricedCost: options.unpriced ?? false,
+                      },
+                    ]
+                  : [],
+              },
+            ],
     },
   };
 }
@@ -169,13 +171,16 @@ test("work rhythm extends activity between prompts within the timeout", () => {
   const shortReview = aggregateWorkRhythm(
     [
       root("short-review", [first, first + 8 * minute], {
-        rootIntervals: [{
-          startedAt: first,
-          executionEndAt: first + 12 * minute,
-        }, {
-          startedAt: first + 8 * minute,
-          executionEndAt: first + 8 * minute,
-        }],
+        rootIntervals: [
+          {
+            startedAt: first,
+            executionEndAt: first + 12 * minute,
+          },
+          {
+            startedAt: first + 8 * minute,
+            executionEndAt: first + 8 * minute,
+          },
+        ],
       }),
     ],
     start,
@@ -187,13 +192,16 @@ test("work rhythm extends activity between prompts within the timeout", () => {
   const longerReview = aggregateWorkRhythm(
     [
       root("longer-review", [first, first + 21 * minute], {
-        rootIntervals: [{
-          startedAt: first,
-          executionEndAt: first + 12 * minute,
-        }, {
-          startedAt: first + 21 * minute,
-          executionEndAt: first + 21 * minute,
-        }],
+        rootIntervals: [
+          {
+            startedAt: first,
+            executionEndAt: first + 12 * minute,
+          },
+          {
+            startedAt: first + 21 * minute,
+            executionEndAt: first + 21 * minute,
+          },
+        ],
       }),
     ],
     start,
@@ -211,13 +219,16 @@ test("work rhythm falls back to five minutes after the gap timeout", () => {
   const result = aggregateWorkRhythm(
     [
       root("returned-later", [first, followUp], {
-        rootIntervals: [{
-          startedAt: first,
-          executionEndAt: first + 12 * minute,
-        }, {
-          startedAt: followUp,
-          executionEndAt: followUp,
-        }],
+        rootIntervals: [
+          {
+            startedAt: first,
+            executionEndAt: first + 12 * minute,
+          },
+          {
+            startedAt: followUp,
+            executionEndAt: followUp,
+          },
+        ],
       }),
     ],
     start,
@@ -236,13 +247,16 @@ test("work rhythm continuity depends on prompt gaps, not execution windows", () 
   const midRun = aggregateWorkRhythm(
     [
       root("mid-run", [first, first + 8 * minute], {
-        rootIntervals: [{
-          startedAt: first,
-          executionEndAt: first + 12 * minute,
-        }, {
-          startedAt: first + 8 * minute,
-          executionEndAt: first + 8 * minute,
-        }],
+        rootIntervals: [
+          {
+            startedAt: first,
+            executionEndAt: first + 12 * minute,
+          },
+          {
+            startedAt: first + 8 * minute,
+            executionEndAt: first + 8 * minute,
+          },
+        ],
       }),
     ],
     start,
@@ -254,13 +268,16 @@ test("work rhythm continuity depends on prompt gaps, not execution windows", () 
   const immediate = aggregateWorkRhythm(
     [
       root("immediate-mid-run", [first, first + minute], {
-        rootIntervals: [{
-          startedAt: first,
-          executionEndAt: first + 12 * minute,
-        }, {
-          startedAt: first + minute,
-          executionEndAt: first + minute,
-        }],
+        rootIntervals: [
+          {
+            startedAt: first,
+            executionEndAt: first + 12 * minute,
+          },
+          {
+            startedAt: first + minute,
+            executionEndAt: first + minute,
+          },
+        ],
       }),
     ],
     start,
@@ -297,9 +314,7 @@ test("work rhythm includes inactive dates and complete weekday denominators", ()
   const start = utc("2026-07-06T00:00:00"); // Monday
   const end = utc("2026-07-19T23:59:59"); // two complete weeks
   const result = aggregateWorkRhythm(
-    [
-      root("only-monday", [utc("2026-07-06T10:00:00")]),
-    ],
+    [root("only-monday", [utc("2026-07-06T10:00:00")])],
     start,
     end,
     "UTC",
@@ -331,9 +346,7 @@ test("work rhythm has deterministic zero behavior and earlier peak-hour ties", (
   strictEqual(empty.days["2026-07-01"].intensity, 0);
 
   const tied = aggregateWorkRhythm(
-    [
-      root("tie", [utc("2026-07-01T09:00:00"), utc("2026-07-01T10:00:00")]),
-    ],
+    [root("tie", [utc("2026-07-01T09:00:00"), utc("2026-07-01T10:00:00")])],
     start,
     end,
     "UTC",
@@ -380,12 +393,7 @@ test("work rhythm ranges contain 30 or 90 local dates across DST", () => {
   const now = Date.parse("2026-11-10T20:00:00Z");
   for (const rangeDays of [30, 90] as const) {
     const range = workRhythmRange(rangeDays, "America/Los_Angeles", now);
-    const result = aggregateWorkRhythm(
-      [],
-      range.start,
-      range.end,
-      "America/Los_Angeles",
-    );
+    const result = aggregateWorkRhythm([], range.start, range.end, "America/Los_Angeles");
     strictEqual(Object.keys(result.days).length, rangeDays);
   }
 });
@@ -402,16 +410,7 @@ test("work rhythm excludes subagent turns and unions root turns across harnesses
     numericID: 2,
     harness: "codex",
   });
-  strictEqual(
-    aggregateWorkRhythm([pi, codex], start, end, "UTC").estimatedActiveMinutes,
-    6,
-  );
-  strictEqual(
-    aggregateWorkRhythm([pi], start, end, "UTC").estimatedActiveMinutes,
-    5,
-  );
-  strictEqual(
-    aggregateWorkRhythm([codex], start, end, "UTC").estimatedActiveMinutes,
-    5,
-  );
+  strictEqual(aggregateWorkRhythm([pi, codex], start, end, "UTC").estimatedActiveMinutes, 6);
+  strictEqual(aggregateWorkRhythm([pi], start, end, "UTC").estimatedActiveMinutes, 5);
+  strictEqual(aggregateWorkRhythm([codex], start, end, "UTC").estimatedActiveMinutes, 5);
 });

@@ -7,11 +7,7 @@ function required(name: string) {
   return value;
 }
 
-async function run(
-  command: string,
-  args: string[],
-  environment: NodeJS.ProcessEnv,
-) {
+async function run(command: string, args: string[], environment: NodeJS.ProcessEnv) {
   const child = spawn(command, args, {
     env: { ...process.env, ...environment },
     stdio: ["ignore", "inherit", "inherit"],
@@ -29,13 +25,17 @@ const environment = {
 const project = required("DEPLOY_PAGES_PROJECT");
 
 await run("pnpm", ["build"], environment);
-await run("pnpm", [
-  "exec",
-  "wrangler",
-  "pages",
-  "deploy",
-  "dist",
-  `--project-name=${project}`,
-  "--branch=main",
-  "--commit-dirty=true",
-], environment);
+await run(
+  "pnpm",
+  [
+    "exec",
+    "wrangler",
+    "pages",
+    "deploy",
+    "dist",
+    `--project-name=${project}`,
+    "--branch=main",
+    "--commit-dirty=true",
+  ],
+  environment,
+);

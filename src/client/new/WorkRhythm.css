@@ -37,7 +37,7 @@
 .work-rhythm-header h2 {
   margin: 0;
   font-size: var(--dashboard-type-section-title);
-  letter-spacing: -.035em;
+  letter-spacing: -0.035em;
 }
 
 .work-rhythm-header > strong {
@@ -45,7 +45,7 @@
   color: var(--dashboard-signal);
   font: 650 var(--dashboard-type-summary)/1 var(--mono);
   font-variant-numeric: tabular-nums;
-  letter-spacing: -.04em;
+  letter-spacing: -0.04em;
   white-space: nowrap;
 }
 
@@ -73,7 +73,7 @@
   margin: 0;
   color: var(--dashboard-signal);
   font: 650 var(--dashboard-type-label) var(--mono);
-  letter-spacing: .09em;
+  letter-spacing: 0.09em;
   text-transform: uppercase;
 }
 
@@ -164,7 +164,7 @@
 .day-explorer-body {
   display: grid;
   min-height: 219px;
-  grid-template-columns: minmax(225px, .95fr) minmax(250px, 1.05fr);
+  grid-template-columns: minmax(225px, 0.95fr) minmax(250px, 1.05fr);
   gap: 24px;
   padding-top: 10px;
 }
@@ -254,17 +254,17 @@
   background: #f1f4f3;
 }
 .rhythm-calendar-day.intensity-1 {
-  background: rgba(15, 113, 105, .17);
+  background: rgba(15, 113, 105, 0.17);
 }
 .rhythm-calendar-day.intensity-2 {
-  background: rgba(15, 113, 105, .34);
+  background: rgba(15, 113, 105, 0.34);
 }
 .rhythm-calendar-day.intensity-3 {
-  background: rgba(15, 113, 105, .58);
+  background: rgba(15, 113, 105, 0.58);
   color: #fff;
 }
 .rhythm-calendar-day.intensity-4 {
-  background: rgba(15, 113, 105, .88);
+  background: rgba(15, 113, 105, 0.88);
   color: #fff;
 }
 
@@ -292,7 +292,7 @@
   background: transparent;
   color: #929d99;
   cursor: default;
-  opacity: .72;
+  opacity: 0.72;
 }
 
 .rhythm-day-detail {
@@ -333,7 +333,7 @@
   overflow: hidden;
   color: #65736e;
   font: var(--dashboard-type-micro)/1.1 var(--mono);
-  letter-spacing: .035em;
+  letter-spacing: 0.035em;
   text-overflow: ellipsis;
   text-transform: uppercase;
   white-space: nowrap;
@@ -521,7 +521,7 @@
   margin: 0;
   color: var(--dashboard-signal);
   font: 650 var(--dashboard-type-label) var(--mono);
-  letter-spacing: .08em;
+  letter-spacing: 0.08em;
   text-transform: uppercase;
 }
 
@@ -643,7 +643,7 @@
   width: 14px;
   height: 14px;
   object-fit: contain;
-  opacity: .82;
+  opacity: 0.82;
 }
 
 .timeline-harness.harness-pi img {
@@ -682,17 +682,16 @@
   height: 13px;
   border-radius: 0;
   background: var(--dashboard-signal);
-  opacity: .72;
-  transition: left 120ms ease-out, width 120ms ease-out;
+  opacity: 0.72;
+  transition:
+    left 120ms ease-out,
+    width 120ms ease-out;
 }
 
 .timeline-interval.overlapping {
-  background: repeating-linear-gradient(
-    135deg,
-    rgba(105, 51, 12, .2) 0 1px,
-    transparent 1px 5px
-  ), #c47932;
-  opacity: .94;
+  background:
+    repeating-linear-gradient(135deg, rgba(105, 51, 12, 0.2) 0 1px, transparent 1px 5px), #c47932;
+  opacity: 0.94;
 }
 
 .timeline-interval.starts-interval {
@@ -713,8 +712,8 @@
   top: 0;
   bottom: 0;
   display: block;
-  border-inline: 1px solid rgba(15, 113, 105, .65);
-  background: rgba(15, 113, 105, .17);
+  border-inline: 1px solid rgba(15, 113, 105, 0.65);
+  background: rgba(15, 113, 105, 0.17);
   pointer-events: none;
 }
 
@@ -818,16 +817,13 @@
   height: 6px;
   border-radius: 2px;
   background: var(--dashboard-signal);
-  opacity: .72;
+  opacity: 0.72;
 }
 
 .timeline-legend i.overlapping {
-  background: repeating-linear-gradient(
-    135deg,
-    rgba(105, 51, 12, .2) 0 1px,
-    transparent 1px 5px
-  ), #c47932;
-  opacity: .94;
+  background:
+    repeating-linear-gradient(135deg, rgba(105, 51, 12, 0.2) 0 1px, transparent 1px 5px), #c47932;
+  opacity: 0.94;
 }
 
 .timeline-zoom {
@@ -929,7 +925,7 @@
 .timeline-zoom button:disabled {
   color: #aeb9b5;
   cursor: default;
-  opacity: .6;
+  opacity: 0.6;
 }
 
 .timeline-zoom output {

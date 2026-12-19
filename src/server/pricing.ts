@@ -3,10 +3,7 @@ import { contextSize } from "../shared/contextMetrics.ts";
 import { rollupCosts } from "../shared/costMetrics.ts";
 import { computeModelCallCost, modelRateCard } from "../shared/modelPricing.ts";
 export { computeModelCallCost } from "../shared/modelPricing.ts";
-import {
-  type CacheMissTokens,
-  estimateCacheMissCost,
-} from "./cacheMissPricing.ts";
+import { type CacheMissTokens, estimateCacheMissCost } from "./cacheMissPricing.ts";
 
 export function estimateModelCacheMissCost(
   before: CacheMissTokens,
@@ -20,14 +17,8 @@ export function estimateModelCacheMissCost(
   // model-specific card is available; reported Cursor cost remains separate.
   // A hit changes the billing category, not the request's context size. Resolve
   // short- versus long-context rates from the call where the miss occurred.
-  const rates = modelRateCard(
-    model,
-    timestamp,
-    contextSize(after),
-    provider,
-  );
-  return rates &&
-    estimateCacheMissCost(rates, before, after, previousReusableTokens);
+  const rates = modelRateCard(model, timestamp, contextSize(after), provider);
+  return rates && estimateCacheMissCost(rates, before, after, previousReusableTokens);
 }
 
 export function priceSessionDetail(session: SessionDetail): SessionDetail {
@@ -35,17 +26,10 @@ export function priceSessionDetail(session: SessionDetail): SessionDetail {
     ...turn,
     calls: turn.calls.map((call) => ({
       ...call,
-      computedCost: computeModelCallCost(
-        call.tokens,
-        call.model,
-        call.startedAt,
-        call.provider,
-      ),
+      computedCost: computeModelCallCost(call.tokens, call.model, call.startedAt, call.provider),
     })),
   }));
-  const cost = rollupCosts(
-    turns.flatMap((turn) => turn.calls.map((call) => call.computedCost)),
-  );
+  const cost = rollupCosts(turns.flatMap((turn) => turn.calls.map((call) => call.computedCost)));
   return {
     ...session,
     computedCost: cost.cost,

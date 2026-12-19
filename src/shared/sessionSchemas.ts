@@ -2,14 +2,7 @@ import { z } from "zod";
 import { jsonObjectSchema } from "./json.ts";
 import { modelProviderValues } from "./modelMetadata.ts";
 
-export const harnessSchema = z.enum([
-  "opencode",
-  "claude-code",
-  "pi",
-  "codex",
-  "cursor",
-  "amp",
-]);
+export const harnessSchema = z.enum(["opencode", "claude-code", "pi", "codex", "cursor", "amp"]);
 
 export const harnessesResponseSchema = z.object({
   harnesses: z.array(harnessSchema),
@@ -40,9 +33,7 @@ export type SessionSortKey = z.infer<typeof sessionSortKeySchema>;
 export const sessionSortDirectionSchema = z.enum(["asc", "desc"]);
 export type SessionSortDirection = z.infer<typeof sessionSortDirectionSchema>;
 
-export function parseSessionMissFilters(
-  value?: string,
-): SessionMissFilter[] | undefined {
+export function parseSessionMissFilters(value?: string): SessionMissFilter[] | undefined {
   if (value === undefined || value === "" || value === "all") return undefined;
   if (value === "none") return [];
   const values = [...new Set(value.split(","))];
@@ -100,11 +91,7 @@ export const cacheAssessmentReasonSchema = z.enum([
   "no-input-context",
 ]);
 
-export const cacheMissCauseSchema = z.enum([
-  "compaction",
-  "ttl",
-  "thinking-change",
-]);
+export const cacheMissCauseSchema = z.enum(["compaction", "ttl", "thinking-change"]);
 
 export const cacheAssessmentSchema = z.object({
   status: cacheStatusSchema,
@@ -212,12 +199,7 @@ export const compactionCheckpointItemSchema = z.object({
   sourceEntryID: z.string().optional(),
   kind: z.string().min(1),
   role: z.string().optional(),
-  contentAvailability: z.enum([
-    "plaintext",
-    "encrypted",
-    "reference-only",
-    "unavailable",
-  ]),
+  contentAvailability: z.enum(["plaintext", "encrypted", "reference-only", "unavailable"]),
   contentPreview: z.string().optional(),
   originalLength: z.number().int().nonnegative().optional(),
   truncated: z.boolean(),
@@ -228,17 +210,8 @@ export const compactionCheckpointItemSchema = z.object({
 export const compactionDetailSchema = z.object({
   sourceID: z.string().optional(),
   trigger: compactionTriggerSchema,
-  resultKind: z.enum([
-    "plaintext-summary",
-    "encrypted-checkpoint",
-    "unavailable",
-  ]),
-  checkpointCompleteness: z.enum([
-    "complete",
-    "partial",
-    "summary-only",
-    "unknown",
-  ]),
+  resultKind: z.enum(["plaintext-summary", "encrypted-checkpoint", "unavailable"]),
+  checkpointCompleteness: z.enum(["complete", "partial", "summary-only", "unknown"]),
   preContextTokens: z.number().int().nonnegative().optional(),
   postContextTokens: z.number().int().nonnegative().optional(),
   droppedContextTokens: z.number().int().nonnegative().optional(),
@@ -329,10 +302,9 @@ export type SessionDetail = z.infer<typeof sessionDetailBaseSchema> & {
   subagents: SessionDetail[];
 };
 
-export const sessionDetailSchema: z.ZodType<SessionDetail> =
-  sessionDetailBaseSchema.extend({
-    subagents: z.lazy(() => z.array(sessionDetailSchema)),
-  });
+export const sessionDetailSchema: z.ZodType<SessionDetail> = sessionDetailBaseSchema.extend({
+  subagents: z.lazy(() => z.array(sessionDetailSchema)),
+});
 
 export const costScenarioResponseSchema = z.object({
   model: z.string(),
@@ -361,66 +333,82 @@ export const sessionListResponseSchema = z.object({
 export const usageResponseSchema = z.object({
   hasUnpricedCost: z.boolean(),
   subagentCoverage: z.enum(["full", "partial", "none"]),
-  subagentDays: z.array(z.object({
-    date: z.string(),
-    rootOnly: z.number().int().nonnegative(),
-    withSubagents: z.number().int().nonnegative(),
-    withMultipleSubagents: z.number().int().nonnegative(),
-    subagents: z.number().int().nonnegative(),
-    totalInput: z.number().int().nonnegative(),
-    subagentInput: z.number().int().nonnegative(),
-    totalCost: z.number().nonnegative(),
-    subagentCost: z.number().nonnegative(),
-    hasUnpricedCost: z.boolean(),
-  })),
-  subagentWeeks: z.array(z.object({
-    date: z.string(),
-    endDate: z.string(),
-    rootOnly: z.number().int().nonnegative(),
-    withSubagents: z.number().int().nonnegative(),
-    withMultipleSubagents: z.number().int().nonnegative(),
-    subagents: z.number().int().nonnegative(),
-    totalInput: z.number().int().nonnegative(),
-    subagentInput: z.number().int().nonnegative(),
-    totalCost: z.number().nonnegative(),
-    subagentCost: z.number().nonnegative(),
-    hasUnpricedCost: z.boolean(),
-  })),
-  sessionInputDays: z.array(z.object({
-    date: z.string(),
-    median: z.number().nonnegative(),
-    p90: z.number().nonnegative(),
-    average: z.number().nonnegative(),
-    sessions: z.number().int().positive(),
-  })),
-  sessionInputWeeks: z.array(z.object({
-    date: z.string(),
-    endDate: z.string(),
-    median: z.number().nonnegative(),
-    p90: z.number().nonnegative(),
-    average: z.number().nonnegative(),
-    sessions: z.number().int().positive(),
-  })),
-  initialInputSummary: z.object({
-    median: z.number().nonnegative(),
-    average: z.number().nonnegative(),
-    sessions: z.number().int().positive(),
-  }).optional(),
-  initialInputDays: z.array(z.object({
-    date: z.string(),
-    harness: harnessSchema,
-    median: z.number().nonnegative(),
-    average: z.number().nonnegative(),
-    sessions: z.number().int().positive(),
-  })),
-  days: z.array(z.object({
-    date: z.string(),
-    models: z.array(z.object({
-      model: z.string(),
-      input: z.number().int().nonnegative(),
-      cost: z.number().nonnegative().optional(),
-    })),
-  })),
+  subagentDays: z.array(
+    z.object({
+      date: z.string(),
+      rootOnly: z.number().int().nonnegative(),
+      withSubagents: z.number().int().nonnegative(),
+      withMultipleSubagents: z.number().int().nonnegative(),
+      subagents: z.number().int().nonnegative(),
+      totalInput: z.number().int().nonnegative(),
+      subagentInput: z.number().int().nonnegative(),
+      totalCost: z.number().nonnegative(),
+      subagentCost: z.number().nonnegative(),
+      hasUnpricedCost: z.boolean(),
+    }),
+  ),
+  subagentWeeks: z.array(
+    z.object({
+      date: z.string(),
+      endDate: z.string(),
+      rootOnly: z.number().int().nonnegative(),
+      withSubagents: z.number().int().nonnegative(),
+      withMultipleSubagents: z.number().int().nonnegative(),
+      subagents: z.number().int().nonnegative(),
+      totalInput: z.number().int().nonnegative(),
+      subagentInput: z.number().int().nonnegative(),
+      totalCost: z.number().nonnegative(),
+      subagentCost: z.number().nonnegative(),
+      hasUnpricedCost: z.boolean(),
+    }),
+  ),
+  sessionInputDays: z.array(
+    z.object({
+      date: z.string(),
+      median: z.number().nonnegative(),
+      p90: z.number().nonnegative(),
+      average: z.number().nonnegative(),
+      sessions: z.number().int().positive(),
+    }),
+  ),
+  sessionInputWeeks: z.array(
+    z.object({
+      date: z.string(),
+      endDate: z.string(),
+      median: z.number().nonnegative(),
+      p90: z.number().nonnegative(),
+      average: z.number().nonnegative(),
+      sessions: z.number().int().positive(),
+    }),
+  ),
+  initialInputSummary: z
+    .object({
+      median: z.number().nonnegative(),
+      average: z.number().nonnegative(),
+      sessions: z.number().int().positive(),
+    })
+    .optional(),
+  initialInputDays: z.array(
+    z.object({
+      date: z.string(),
+      harness: harnessSchema,
+      median: z.number().nonnegative(),
+      average: z.number().nonnegative(),
+      sessions: z.number().int().positive(),
+    }),
+  ),
+  days: z.array(
+    z.object({
+      date: z.string(),
+      models: z.array(
+        z.object({
+          model: z.string(),
+          input: z.number().int().nonnegative(),
+          cost: z.number().nonnegative().optional(),
+        }),
+      ),
+    }),
+  ),
 });
 
 const distributionSchema = z.object({
@@ -464,10 +452,12 @@ const workRhythmDurationDistributionSchema = z.object({
 
 const workRhythmTimelineSessionSchema = workRhythmSessionSchema.extend({
   estimatedActiveMinutes: z.number().nonnegative(),
-  intervals: z.array(z.object({
-    start: z.number().int().nonnegative(),
-    end: z.number().int().nonnegative(),
-  })),
+  intervals: z.array(
+    z.object({
+      start: z.number().int().nonnegative(),
+      end: z.number().int().nonnegative(),
+    }),
+  ),
 });
 
 export const workRhythmDaySchema = z.object({
@@ -478,13 +468,7 @@ export const workRhythmDaySchema = z.object({
   processedInputTokens: z.number().int().nonnegative(),
   userTurns: z.number().int().nonnegative(),
   rootSessions: z.number().int().nonnegative(),
-  intensity: z.union([
-    z.literal(0),
-    z.literal(1),
-    z.literal(2),
-    z.literal(3),
-    z.literal(4),
-  ]),
+  intensity: z.union([z.literal(0), z.literal(1), z.literal(2), z.literal(3), z.literal(4)]),
   topSessions: z.array(workRhythmSessionSchema),
   sessions: z.array(workRhythmTimelineSessionSchema),
   parallelWork: workRhythmParallelWorkSchema,
@@ -500,28 +484,32 @@ export const workRhythmDataSchema = z.object({
     fallbackMinutes: z.literal(5),
     overlapsCountedOnce: z.literal(true),
   }),
-  weekdayActivity: z.array(z.object({
-    weekday: z.union([
-      z.literal(0),
-      z.literal(1),
-      z.literal(2),
-      z.literal(3),
-      z.literal(4),
-      z.literal(5),
-      z.literal(6),
-    ]),
-    label: z.string(),
-    averageMinutes: z.number().nonnegative(),
-    totalMinutes: z.number().nonnegative(),
-    occurrences: z.number().int().nonnegative(),
-    activeOccurrences: z.number().int().nonnegative(),
-  })),
-  hourlyActivity: z.array(z.object({
-    hour: z.number().int().min(0).max(23),
-    estimatedMinutes: z.number().nonnegative(),
-    shareOfTotal: z.number().min(0).max(1),
-    activeDates: z.number().int().nonnegative(),
-  })),
+  weekdayActivity: z.array(
+    z.object({
+      weekday: z.union([
+        z.literal(0),
+        z.literal(1),
+        z.literal(2),
+        z.literal(3),
+        z.literal(4),
+        z.literal(5),
+        z.literal(6),
+      ]),
+      label: z.string(),
+      averageMinutes: z.number().nonnegative(),
+      totalMinutes: z.number().nonnegative(),
+      occurrences: z.number().int().nonnegative(),
+      activeOccurrences: z.number().int().nonnegative(),
+    }),
+  ),
+  hourlyActivity: z.array(
+    z.object({
+      hour: z.number().int().min(0).max(23),
+      estimatedMinutes: z.number().nonnegative(),
+      shareOfTotal: z.number().min(0).max(1),
+      activeDates: z.number().int().nonnegative(),
+    }),
+  ),
   afterHoursShare: z.number().min(0).max(1),
   peakHour: z.number().int().min(0).max(23).optional(),
   parallelWork: workRhythmParallelWorkSchema,
@@ -545,12 +533,14 @@ export const contextEconomicsSchema = z.object({
   replayMultiplier: z.number().nonnegative().optional(),
   sessions: z.number().int().nonnegative(),
   calls: z.number().int().nonnegative(),
-  costBreakdownPer100k: z.object({
-    input: z.number().nonnegative(),
-    cacheWrite: z.number().nonnegative().optional(),
-    cacheRead: z.number().nonnegative(),
-    output: z.number().nonnegative(),
-  }).optional(),
+  costBreakdownPer100k: z
+    .object({
+      input: z.number().nonnegative(),
+      cacheWrite: z.number().nonnegative().optional(),
+      cacheRead: z.number().nonnegative(),
+      output: z.number().nonnegative(),
+    })
+    .optional(),
 });
 
 export type ModelContextEconomics = z.infer<typeof contextEconomicsSchema>;
@@ -565,11 +555,13 @@ const spendCompositionModelSchema = z.object({
   spend: z.number().nonnegative(),
   processedInput: z.number().int().nonnegative(),
   effectiveCostPerMillion: z.number().nonnegative().optional(),
-  sessionCost: z.object({
-    median: z.number().nonnegative().optional(),
-    sessions: z.number().int().nonnegative(),
-    excludedSessions: z.number().int().nonnegative(),
-  }).optional(),
+  sessionCost: z
+    .object({
+      median: z.number().nonnegative().optional(),
+      sessions: z.number().int().nonnegative(),
+      excludedSessions: z.number().int().nonnegative(),
+    })
+    .optional(),
   contextEconomics: contextEconomicsSchema.optional(),
   spendRank: z.number().int().positive(),
   tokenRank: z.number().int().positive(),
@@ -583,51 +575,61 @@ export const spendCompositionSchema = z.object({
   processedInput: z.number().int().nonnegative(),
   hasUnpricedCost: z.boolean(),
   models: z.array(spendCompositionModelSchema).max(10),
-  other: z.object({
-    spend: z.number().nonnegative(),
-    processedInput: z.number().int().nonnegative(),
-    hasUnpricedCost: z.boolean(),
-  }).optional(),
-  days: z.array(z.object({
-    date: z.string(),
-    models: z.array(z.object({
-      model: z.string(),
+  other: z
+    .object({
       spend: z.number().nonnegative(),
       processedInput: z.number().int().nonnegative(),
       hasUnpricedCost: z.boolean(),
-    })),
-    otherSpend: z.number().nonnegative(),
-    otherProcessedInput: z.number().int().nonnegative(),
-    otherHasUnpricedCost: z.boolean(),
-    otherModels: z.array(z.object({
-      model: z.string(),
-      provider: z.enum(modelProviderValues),
-      tier: z.string(),
-      tierRank: z.number().int().nonnegative(),
-      generation: z.string().optional(),
-      variant: z.string().optional(),
-      spend: z.number().nonnegative(),
-      processedInput: z.number().int().nonnegative(),
-      hasUnpricedCost: z.boolean(),
-    })),
-  })),
+    })
+    .optional(),
+  days: z.array(
+    z.object({
+      date: z.string(),
+      models: z.array(
+        z.object({
+          model: z.string(),
+          spend: z.number().nonnegative(),
+          processedInput: z.number().int().nonnegative(),
+          hasUnpricedCost: z.boolean(),
+        }),
+      ),
+      otherSpend: z.number().nonnegative(),
+      otherProcessedInput: z.number().int().nonnegative(),
+      otherHasUnpricedCost: z.boolean(),
+      otherModels: z.array(
+        z.object({
+          model: z.string(),
+          provider: z.enum(modelProviderValues),
+          tier: z.string(),
+          tierRank: z.number().int().nonnegative(),
+          generation: z.string().optional(),
+          variant: z.string().optional(),
+          spend: z.number().nonnegative(),
+          processedInput: z.number().int().nonnegative(),
+          hasUnpricedCost: z.boolean(),
+        }),
+      ),
+    }),
+  ),
 });
 
 export const sessionDiagnosticsSchema = z.object({
-  sessions: z.array(z.object({
-    id: z.string(),
-    dates: z.array(z.string()).min(1),
-    title: z.string(),
-    harness: harnessSchema.optional(),
-    primaryModel: z.string().nullable(),
-    estimatedActiveMinutes: z.number().nonnegative(),
-    observedSessionMinutes: z.number().nonnegative(),
-    spend: z.number().nonnegative(),
-    hasUnpricedSpend: z.boolean(),
-    processedInput: z.number().int().nonnegative(),
-    tokenReuse: z.number().min(0).max(1).optional(),
-    userTurns: z.number().int().nonnegative(),
-  })),
+  sessions: z.array(
+    z.object({
+      id: z.string(),
+      dates: z.array(z.string()).min(1),
+      title: z.string(),
+      harness: harnessSchema.optional(),
+      primaryModel: z.string().nullable(),
+      estimatedActiveMinutes: z.number().nonnegative(),
+      observedSessionMinutes: z.number().nonnegative(),
+      spend: z.number().nonnegative(),
+      hasUnpricedSpend: z.boolean(),
+      processedInput: z.number().int().nonnegative(),
+      tokenReuse: z.number().min(0).max(1).optional(),
+      userTurns: z.number().int().nonnegative(),
+    }),
+  ),
 });
 
 export const workRhythmOverviewResponseSchema = z.object({
@@ -649,30 +651,36 @@ export const activityOverviewResponseSchema = z.object({
     topDecileSpendShare: z.number().min(0).max(1),
   }),
   spendComposition: spendCompositionSchema,
-  days: z.array(z.object({
-    date: z.string(),
-    processedInput: z.number().int().nonnegative(),
-    spend: z.number().nonnegative(),
-    hasUnpricedCost: z.boolean(),
-    sessions: z.number().int().nonnegative(),
-    turns: z.number().int().nonnegative(),
-    estimatedActiveMs: z.number().int().nonnegative(),
-    models: z.array(z.object({
-      model: z.string(),
-      input: z.number().int().nonnegative(),
-      spend: z.number().nonnegative(),
-    })),
-    topSessions: z.array(z.object({
-      id: z.number().int().positive(),
-      title: z.string(),
-      harness: harnessSchema.optional(),
-      models: z.array(z.string()),
-      turns: z.number().int().nonnegative(),
+  days: z.array(
+    z.object({
+      date: z.string(),
       processedInput: z.number().int().nonnegative(),
       spend: z.number().nonnegative(),
       hasUnpricedCost: z.boolean(),
-    })),
-  })),
+      sessions: z.number().int().nonnegative(),
+      turns: z.number().int().nonnegative(),
+      estimatedActiveMs: z.number().int().nonnegative(),
+      models: z.array(
+        z.object({
+          model: z.string(),
+          input: z.number().int().nonnegative(),
+          spend: z.number().nonnegative(),
+        }),
+      ),
+      topSessions: z.array(
+        z.object({
+          id: z.number().int().positive(),
+          title: z.string(),
+          harness: harnessSchema.optional(),
+          models: z.array(z.string()),
+          turns: z.number().int().nonnegative(),
+          processedInput: z.number().int().nonnegative(),
+          spend: z.number().nonnegative(),
+          hasUnpricedCost: z.boolean(),
+        }),
+      ),
+    }),
+  ),
 });
 
 export const overviewResponseSchema = z.object({
@@ -706,16 +714,18 @@ export const overviewResponseSchema = z.object({
   }),
   multiDaySessions: z.number().int().nonnegative(),
   multiDaySessionRate: z.number().min(0).max(1),
-  models: z.array(z.object({
-    model: z.string(),
-    sessions: z.number().int().nonnegative(),
-    input: z.number().int().nonnegative(),
-    spend: z.number().nonnegative(),
-    spendShare: z.number().min(0).max(1),
-    efficiency: z.number().min(0).max(1).optional(),
-    hasUnpricedCost: z.boolean(),
-    isOther: z.boolean(),
-  })),
+  models: z.array(
+    z.object({
+      model: z.string(),
+      sessions: z.number().int().nonnegative(),
+      input: z.number().int().nonnegative(),
+      spend: z.number().nonnegative(),
+      spendShare: z.number().min(0).max(1),
+      efficiency: z.number().min(0).max(1).optional(),
+      hasUnpricedCost: z.boolean(),
+      isOther: z.boolean(),
+    }),
+  ),
 });
 
 const cacheLossBucketSchema = z.object({
@@ -778,14 +788,16 @@ export const toolCallsResponseSchema = z.object({
   startAt: z.number(),
   endAt: z.number(),
   expanded: z.boolean(),
-  tools: z.array(z.object({
-    tool: z.string(),
-    count: z.number().int().positive(),
-    modelCalls: z.number().int().positive(),
-    callsPerModelCall: z.number().positive(),
-    toolRuntime: runtimeDistributionSchema.optional(),
-    modelRuntime: runtimeDistributionSchema.optional(),
-  })),
+  tools: z.array(
+    z.object({
+      tool: z.string(),
+      count: z.number().int().positive(),
+      modelCalls: z.number().int().positive(),
+      callsPerModelCall: z.number().positive(),
+      toolRuntime: runtimeDistributionSchema.optional(),
+      modelRuntime: runtimeDistributionSchema.optional(),
+    }),
+  ),
 });
 
 export const ttlMissMetricsSchema = z.object({
@@ -987,9 +999,7 @@ export type SessionMissFilter = z.infer<typeof sessionMissFilterSchema>;
 export type TurnInput = z.infer<typeof turnInputSchema>;
 export type ContextEvent = z.infer<typeof contextEventSchema>;
 export type CompactionDetail = z.infer<typeof compactionDetailSchema>;
-export type CompactionCheckpointItem = z.infer<
-  typeof compactionCheckpointItemSchema
->;
+export type CompactionCheckpointItem = z.infer<typeof compactionCheckpointItemSchema>;
 export type CacheMissCause = z.infer<typeof cacheMissCauseSchema>;
 export type CacheAssessment = z.infer<typeof cacheAssessmentSchema>;
 export type CacheSummary = z.infer<typeof cacheSummarySchema>;
@@ -1016,33 +1026,31 @@ export const sessionDistributionResponseSchema = z.object({
   unpricedSessions: z.number().int().nonnegative(),
   multiDaySessions: z.number().int().nonnegative(),
   multiDaySessionRate: z.number().min(0).max(1),
-  metrics: z.array(z.object({
-    key: sessionDistributionMetricKeySchema,
-    distribution: z.object({
-      p10: z.number().nonnegative(),
-      p25: z.number().nonnegative(),
-      median: z.number().nonnegative(),
-      average: z.number().nonnegative(),
-      p75: z.number().nonnegative(),
-      p90: z.number().nonnegative(),
-    }).optional(),
-  })),
+  metrics: z.array(
+    z.object({
+      key: sessionDistributionMetricKeySchema,
+      distribution: z
+        .object({
+          p10: z.number().nonnegative(),
+          p25: z.number().nonnegative(),
+          median: z.number().nonnegative(),
+          average: z.number().nonnegative(),
+          p75: z.number().nonnegative(),
+          p90: z.number().nonnegative(),
+        })
+        .optional(),
+    }),
+  ),
 });
 
 export type WorkRhythmSession = z.infer<typeof workRhythmSessionSchema>;
 export type WorkRhythmDay = z.infer<typeof workRhythmDaySchema>;
 export type WorkRhythmData = z.infer<typeof workRhythmDataSchema>;
-export type ActivityOverviewResponse = z.infer<
-  typeof activityOverviewResponseSchema
->;
-export type WorkRhythmOverviewResponse = z.infer<
-  typeof workRhythmOverviewResponseSchema
->;
+export type ActivityOverviewResponse = z.infer<typeof activityOverviewResponseSchema>;
+export type WorkRhythmOverviewResponse = z.infer<typeof workRhythmOverviewResponseSchema>;
 export type SpendCompositionData = z.infer<typeof spendCompositionSchema>;
 export type OverviewResponse = z.infer<typeof overviewResponseSchema>;
-export type SessionDistributionResponse = z.infer<
-  typeof sessionDistributionResponseSchema
->;
+export type SessionDistributionResponse = z.infer<typeof sessionDistributionResponseSchema>;
 export type PerformanceResponse = z.infer<typeof performanceResponseSchema>;
 export type ToolCallsResponse = z.infer<typeof toolCallsResponseSchema>;
 export type TtlMissMetrics = z.infer<typeof ttlMissMetricsSchema>;

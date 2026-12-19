@@ -1,12 +1,6 @@
 import { useEffect, useId, useLayoutEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
-import {
-  ArrowUpDown,
-  ChevronDown,
-  ChevronUp,
-  Image,
-  RefreshCw,
-} from "lucide-react";
+import { ArrowUpDown, ChevronDown, ChevronUp, Image, RefreshCw } from "lucide-react";
 import type {
   SessionListResponse,
   SessionMissFilter,
@@ -17,10 +11,7 @@ import type {
 import { displayModelName } from "../../shared/modelNames.ts";
 import { rollupCosts } from "../../shared/costMetrics.ts";
 import { formatCacheMissCost } from "./formatters.ts";
-import {
-  getTitleGenerationSetting,
-  setTitleGenerationSetting,
-} from "../api.ts";
+import { getTitleGenerationSetting, setTitleGenerationSetting } from "../api.ts";
 import { harnessIcon, harnessName } from "../harness.ts";
 import type { OverviewHarness } from "./OverviewToolbar.tsx";
 import "./RecentSessionsTable.css";
@@ -87,10 +78,7 @@ type RecentSessionsTableProps = {
   onRefresh: () => Promise<void>;
   onHarnessChange: (harness: OverviewHarness) => void;
   onMissFiltersChange: (filters?: SessionMissFilter[]) => void;
-  onSortChange: (
-    sortBy?: SessionSortKey,
-    sortDirection?: SessionSortDirection,
-  ) => void;
+  onSortChange: (sortBy?: SessionSortKey, sortDirection?: SessionSortDirection) => void;
   onOpenSession: (session: SessionSummary) => void;
   onPageChange: (page: number) => void;
 };
@@ -122,7 +110,8 @@ function cacheMissBreakdown(session: SessionSummary) {
       label: "Full miss",
       shortLabel: "Full",
       test: (issue: NonNullable<SessionSummary["cacheIssues"]>[number]) =>
-        issue.status === "full-miss" && issue.cause === undefined &&
+        issue.status === "full-miss" &&
+        issue.cause === undefined &&
         issue.reason !== "model-change",
     },
     {
@@ -130,15 +119,15 @@ function cacheMissBreakdown(session: SessionSummary) {
       label: "Partial miss",
       shortLabel: "Partial",
       test: (issue: NonNullable<SessionSummary["cacheIssues"]>[number]) =>
-        issue.status === "partial-hit" && issue.cause === undefined &&
+        issue.status === "partial-hit" &&
+        issue.cause === undefined &&
         issue.reason !== "model-change",
     },
     {
       kind: "ttl",
       label: "TTL miss",
       shortLabel: "TTL",
-      test: (issue: NonNullable<SessionSummary["cacheIssues"]>[number]) =>
-        issue.cause === "ttl",
+      test: (issue: NonNullable<SessionSummary["cacheIssues"]>[number]) => issue.cause === "ttl",
     },
     {
       kind: "thinking",
@@ -167,23 +156,18 @@ function cacheMissBreakdown(session: SessionSummary) {
     const matches = issues.filter(group.test);
     if (matches.length === 0) return [];
     const cost = rollupCosts(matches.map((issue) => issue.estimatedCost));
-    return [{
-      ...group,
-      count: matches.length,
-      cost: cost.cost,
-      hasUnpricedCost: cost.hasUnpricedCost ||
-        matches.some((issue) => issue.hasUnpricedCost),
-    }];
+    return [
+      {
+        ...group,
+        count: matches.length,
+        cost: cost.cost,
+        hasUnpricedCost: cost.hasUnpricedCost || matches.some((issue) => issue.hasUnpricedCost),
+      },
+    ];
   });
 }
 
-function CacheMissCost({
-  cost,
-  hasUnpricedCost,
-}: {
-  cost?: number;
-  hasUnpricedCost: boolean;
-}) {
+function CacheMissCost({ cost, hasUnpricedCost }: { cost?: number; hasUnpricedCost: boolean }) {
   return (
     <strong className="recent-session-cache-tooltip-cost">
       <span>{hasUnpricedCost && cost !== undefined ? "*" : ""}</span>
@@ -212,21 +196,15 @@ function CacheMissSummary({ session }: { session: SessionSummary }) {
       const gap = 8;
       const left = Math.max(
         margin,
-        Math.min(
-          anchor.left + (anchor.width - width) / 2,
-          globalThis.innerWidth - width - margin,
-        ),
+        Math.min(anchor.left + (anchor.width - width) / 2, globalThis.innerWidth - width - margin),
       );
-      const fitsBelow = anchor.bottom + gap + height <=
-        globalThis.innerHeight - margin;
+      const fitsBelow = anchor.bottom + gap + height <= globalThis.innerHeight - margin;
       const top = fitsBelow ? anchor.bottom + gap : anchor.top - height - gap;
       tooltip.style.left = `${left}px`;
-      tooltip.style.top = `${
-        Math.max(
-          margin,
-          Math.min(top, globalThis.innerHeight - height - margin),
-        )
-      }px`;
+      tooltip.style.top = `${Math.max(
+        margin,
+        Math.min(top, globalThis.innerHeight - height - margin),
+      )}px`;
     };
     updatePosition();
     const observer = new ResizeObserver(updatePosition);
@@ -263,74 +241,57 @@ function CacheMissSummary({ session }: { session: SessionSummary }) {
       tabIndex={0}
       aria-describedby={open ? tooltipId : undefined}
     >
-      {showBreakdown
-        ? (
-          <span className="recent-session-cache-breakdown">
-            {breakdown.map((group) => (
-              <span
-                className="recent-session-cache-breakdown-row"
-                key={group.kind}
-              >
-                <span
-                  className={`recent-session-cache-label is-${group.kind}`}
-                >
-                  {group.shortLabel}
-                </span>
-                <strong>×{integer.format(group.count)}</strong>
+      {showBreakdown ? (
+        <span className="recent-session-cache-breakdown">
+          {breakdown.map((group) => (
+            <span className="recent-session-cache-breakdown-row" key={group.kind}>
+              <span className={`recent-session-cache-label is-${group.kind}`}>
+                {group.shortLabel}
               </span>
-            ))}
-          </span>
-        )
-        : (
-          <strong>
-            {integer.format(misses)} {misses === 1 ? "miss" : "misses"}
-          </strong>
-        )}
-      {open && createPortal(
-        <span
-          ref={tooltipRef}
-          className="tooltip-surface recent-session-cache-tooltip"
-          id={tooltipId}
-          role="tooltip"
-        >
-          <span className="recent-session-cache-tooltip-heading">
-            <strong>
-              {integer.format(misses)} cache {misses === 1 ? "miss" : "misses"}
-            </strong>
-            <span>Est. cost</span>
-          </span>
-          <span className="recent-session-cache-tooltip-rows">
-            {breakdown.map((group) => (
-              <span
-                className="recent-session-cache-tooltip-row"
-                key={group.label}
-              >
-                <span>{group.label}</span>
-                <strong>×{integer.format(group.count)}</strong>
-                <CacheMissCost
-                  cost={group.cost}
-                  hasUnpricedCost={group.hasUnpricedCost}
-                />
-              </span>
-            ))}
-            {breakdown.length > 1 && (
-              <span className="recent-session-cache-tooltip-row recent-session-cache-tooltip-total">
-                <span>Total</span>
-                <CacheMissCost
-                  cost={totalCost}
-                  hasUnpricedCost={hasUnpricedCost}
-                />
-              </span>
-            )}
-          </span>
-          {hasUnpricedCost && totalCost !== undefined && (
-            <span className="recent-session-cache-tooltip-note">
-              * Excludes unpriced calls.
+              <strong>×{integer.format(group.count)}</strong>
             </span>
-          )}
-        </span>,
-        document.body,
+          ))}
+        </span>
+      ) : (
+        <strong>
+          {integer.format(misses)} {misses === 1 ? "miss" : "misses"}
+        </strong>
       )}
+      {open &&
+        createPortal(
+          <span
+            ref={tooltipRef}
+            className="tooltip-surface recent-session-cache-tooltip"
+            id={tooltipId}
+            role="tooltip"
+          >
+            <span className="recent-session-cache-tooltip-heading">
+              <strong>
+                {integer.format(misses)} cache {misses === 1 ? "miss" : "misses"}
+              </strong>
+              <span>Est. cost</span>
+            </span>
+            <span className="recent-session-cache-tooltip-rows">
+              {breakdown.map((group) => (
+                <span className="recent-session-cache-tooltip-row" key={group.label}>
+                  <span>{group.label}</span>
+                  <strong>×{integer.format(group.count)}</strong>
+                  <CacheMissCost cost={group.cost} hasUnpricedCost={group.hasUnpricedCost} />
+                </span>
+              ))}
+              {breakdown.length > 1 && (
+                <span className="recent-session-cache-tooltip-row recent-session-cache-tooltip-total">
+                  <span>Total</span>
+                  <CacheMissCost cost={totalCost} hasUnpricedCost={hasUnpricedCost} />
+                </span>
+              )}
+            </span>
+            {hasUnpricedCost && totalCost !== undefined && (
+              <span className="recent-session-cache-tooltip-note">* Excludes unpriced calls.</span>
+            )}
+          </span>,
+          document.body,
+        )}
     </span>
   );
 }
@@ -347,16 +308,11 @@ function SortableHeader({
   sortKey: SessionSortKey;
   activeKey?: SessionSortKey;
   activeDirection?: SessionSortDirection;
-  onSortChange: (
-    sortBy?: SessionSortKey,
-    sortDirection?: SessionSortDirection,
-  ) => void;
+  onSortChange: (sortBy?: SessionSortKey, sortDirection?: SessionSortDirection) => void;
   className?: string;
 }) {
   const active = (activeKey ?? "timestamp") === sortKey;
-  const direction = active
-    ? activeDirection ?? sessionSortDefaultDirection[sortKey]
-    : undefined;
+  const direction = active ? (activeDirection ?? sessionSortDefaultDirection[sortKey]) : undefined;
 
   function handleClick() {
     if (!active) {
@@ -369,66 +325,52 @@ function SortableHeader({
   return (
     <th
       className={className}
-      aria-sort={direction === "asc"
-        ? "ascending"
-        : direction === "desc"
-        ? "descending"
-        : "none"}
+      aria-sort={direction === "asc" ? "ascending" : direction === "desc" ? "descending" : "none"}
     >
-      <button
-        type="button"
-        className="recent-sessions-sort-button"
-        onClick={handleClick}
-      >
+      <button type="button" className="recent-sessions-sort-button" onClick={handleClick}>
         <span>{label}</span>
-        {active
-          ? (
-            direction === "asc"
-              ? <ChevronUp size={12} aria-hidden="true" />
-              : <ChevronDown size={12} aria-hidden="true" />
+        {active ? (
+          direction === "asc" ? (
+            <ChevronUp size={12} aria-hidden="true" />
+          ) : (
+            <ChevronDown size={12} aria-hidden="true" />
           )
-          : (
-            <ArrowUpDown
-              size={12}
-              aria-hidden="true"
-              className="recent-sessions-sort-glyph-idle"
-            />
-          )}
+        ) : (
+          <ArrowUpDown size={12} aria-hidden="true" className="recent-sessions-sort-glyph-idle" />
+        )}
       </button>
     </th>
   );
 }
 
-function SessionRow({
-  session,
-  onOpen,
-}: {
-  session: SessionSummary;
-  onOpen: () => void;
-}) {
+function SessionRow({ session, onOpen }: { session: SessionSummary; onOpen: () => void }) {
   const tokens = session.inclusiveTokens ?? session.tokens;
   const imageInputs = session.inclusiveImageInputs ?? 0;
-  const processed = tokens.uncachedInput + tokens.cacheRead +
-    (tokens.cacheWrite ?? 0);
+  const processed = tokens.uncachedInput + tokens.cacheRead + (tokens.cacheWrite ?? 0);
   const reused = processed === 0 ? undefined : tokens.cacheRead / processed;
   const turns = session.inclusiveUserTurns ?? session.userTurns;
   const calls = session.inclusiveModelCalls ?? session.modelCalls;
   const activityAt = session.updatedAt;
   const elapsed = duration(session.startedAt, session.endedAt);
   const model = session.models.at(-1);
-  const displayModel = session.displayModel ??
-    (model ? displayModelName(model) : undefined);
+  const displayModel = session.displayModel ?? (model ? displayModelName(model) : undefined);
   const otherModels = Math.max(0, session.models.length - 1);
-  const cost = session.inclusiveComputedCost ?? session.computedCost ??
-    session.inclusiveReportedCost ?? session.reportedCost;
+  const cost =
+    session.inclusiveComputedCost ??
+    session.computedCost ??
+    session.inclusiveReportedCost ??
+    session.reportedCost;
   const location = session.workingDirectory;
   const metadata = [
     location,
     (new Date(activityAt).getFullYear() === new Date().getFullYear()
       ? sessionActivity
-      : sessionActivityWithYear).format(activityAt),
+      : sessionActivityWithYear
+    ).format(activityAt),
     elapsed,
-  ].filter(Boolean).join(" · ");
+  ]
+    .filter(Boolean)
+    .join(" · ");
 
   return (
     <tr
@@ -452,12 +394,8 @@ function SessionRow({
           <HarnessMark harness={session.harness} />
           <span className="recent-session-model-copy">
             <span className="recent-session-model-name">
-              <strong title={model}>
-                {displayModel ?? "Unknown"}
-              </strong>
-              {otherModels > 0 && (
-                <small title={session.models.join(", ")}>+{otherModels}</small>
-              )}
+              <strong title={model}>{displayModel ?? "Unknown"}</strong>
+              {otherModels > 0 && <small title={session.models.join(", ")}>+{otherModels}</small>}
             </span>
             <small>Thinking: {session.thinking?.latest ?? "unknown"}</small>
           </span>
@@ -470,19 +408,21 @@ function SessionRow({
       <td className="recent-session-usage-cell">
         <div className="recent-session-usage-layout">
           <span
-            className={`recent-session-image-slot${
-              imageInputs > 0 ? " has-images" : ""
-            }`}
-            title={imageInputs > 0
-              ? `${integer.format(imageInputs)} image input${
-                imageInputs === 1 ? "" : "s"
-              } included`
-              : undefined}
-            aria-label={imageInputs > 0
-              ? `${integer.format(imageInputs)} image input${
-                imageInputs === 1 ? "" : "s"
-              } included`
-              : undefined}
+            className={`recent-session-image-slot${imageInputs > 0 ? " has-images" : ""}`}
+            title={
+              imageInputs > 0
+                ? `${integer.format(imageInputs)} image input${
+                    imageInputs === 1 ? "" : "s"
+                  } included`
+                : undefined
+            }
+            aria-label={
+              imageInputs > 0
+                ? `${integer.format(imageInputs)} image input${
+                    imageInputs === 1 ? "" : "s"
+                  } included`
+                : undefined
+            }
             aria-hidden={imageInputs === 0 ? "true" : undefined}
           >
             {imageInputs > 0 && (
@@ -493,16 +433,12 @@ function SessionRow({
             )}
           </span>
           <span className="recent-session-usage-copy">
-            <strong
-              title={`${integer.format(processed)} processed input tokens`}
-            >
+            <strong title={`${integer.format(processed)} processed input tokens`}>
               {compact.format(processed)} processed
             </strong>
             <small>
               {compact.format(tokens.uncachedInput)} uncached
-              {reused === undefined
-                ? ""
-                : ` · ${(reused * 100).toFixed(1)}% reused`}
+              {reused === undefined ? "" : ` · ${(reused * 100).toFixed(1)}% reused`}
             </small>
           </span>
         </div>
@@ -511,9 +447,7 @@ function SessionRow({
         <strong title={`${integer.format(tokens.output)} output tokens`}>
           {compact.format(tokens.output)} output
         </strong>
-        {tokens.reasoning > 0 && (
-          <small>{compact.format(tokens.reasoning)} reasoning</small>
-        )}
+        {tokens.reasoning > 0 && <small>{compact.format(tokens.reasoning)} reasoning</small>}
       </td>
       <td className="recent-session-cache-cell">
         <CacheMissSummary session={session} />
@@ -561,19 +495,20 @@ export function RecentSessionsTable({
 
   useEffect(() => {
     let active = true;
-    getTitleGenerationSetting().then((enabled) => {
-      if (active) setGenerateTitles(enabled);
-    }).catch((reason) => {
-      if (active) {
-        setTitleSettingError(
-          reason instanceof Error
-            ? reason.message
-            : "Unable to load title setting",
-        );
-      }
-    }).finally(() => {
-      if (active) setTitleSettingLoading(false);
-    });
+    getTitleGenerationSetting()
+      .then((enabled) => {
+        if (active) setGenerateTitles(enabled);
+      })
+      .catch((reason) => {
+        if (active) {
+          setTitleSettingError(
+            reason instanceof Error ? reason.message : "Unable to load title setting",
+          );
+        }
+      })
+      .finally(() => {
+        if (active) setTitleSettingLoading(false);
+      });
     return () => {
       active = false;
     };
@@ -599,25 +534,22 @@ export function RecentSessionsTable({
     } catch (reason) {
       setGenerateTitles(previous);
       setTitleSettingError(
-        reason instanceof Error
-          ? reason.message
-          : "Unable to save title setting",
+        reason instanceof Error ? reason.message : "Unable to save title setting",
       );
     } finally {
       setTitleSettingLoading(false);
     }
   }
 
-  const activeFilterCount = selectedModels.length + selectedDirectories.length +
+  const activeFilterCount =
+    selectedModels.length +
+    selectedDirectories.length +
     (harness === "all" ? 0 : 1) +
-    (selectedMissFilters === undefined
-      ? 0
-      : Math.max(1, selectedMissFilters.length));
-  const filterSummary = activeFilterCount > 0
-    ? `${activeFilterCount} ${
-      activeFilterCount === 1 ? "filter" : "filters"
-    } applied`
-    : undefined;
+    (selectedMissFilters === undefined ? 0 : Math.max(1, selectedMissFilters.length));
+  const filterSummary =
+    activeFilterCount > 0
+      ? `${activeFilterCount} ${activeFilterCount === 1 ? "filter" : "filters"} applied`
+      : undefined;
   const page = data?.pagination.page ?? 1;
   const totalPages = data?.pagination.totalPages ?? 0;
 
@@ -627,18 +559,12 @@ export function RecentSessionsTable({
         <div>
           <h2>Recent sessions</h2>
           <div className="recent-sessions-count session-filter-summary">
-            {data && (
-              <span>{integer.format(data.pagination.totalItems)} sessions</span>
-            )}
+            {data && <span>{integer.format(data.pagination.totalItems)} sessions</span>}
             {filterSummary && (
               <>
                 {data && <span aria-hidden="true">·</span>}
                 <span>{filterSummary}</span>
-                <button
-                  type="button"
-                  className="session-filter-clear"
-                  onClick={onClearFilters}
-                >
+                <button type="button" className="session-filter-clear" onClick={onClearFilters}>
                   Clear all
                 </button>
               </>
@@ -693,20 +619,12 @@ export function RecentSessionsTable({
       </header>
 
       {(error || titleSettingError) && (
-        <div className="recent-sessions-error">
-          {error ?? titleSettingError}
-        </div>
+        <div className="recent-sessions-error">{error ?? titleSettingError}</div>
       )}
-      {!data && !error && (
-        <div className="recent-sessions-loading">Reading local sessions…</div>
-      )}
+      {!data && !error && <div className="recent-sessions-loading">Reading local sessions…</div>}
       {data && (
         <>
-          <div
-            className={`recent-sessions-table-wrap${
-              loading ? " is-loading" : ""
-            }`}
-          >
+          <div className={`recent-sessions-table-wrap${loading ? " is-loading" : ""}`}>
             <table className="recent-sessions-table" aria-busy={loading}>
               <colgroup>
                 <col className="recent-session-name-column" />
@@ -780,16 +698,13 @@ export function RecentSessionsTable({
                 {data.pagination.totalItems > 0
                   ? "No sessions on this page"
                   : activeFilterCount > 0
-                  ? "No sessions match these filters"
-                  : "No sessions yet"}
+                    ? "No sessions match these filters"
+                    : "No sessions yet"}
               </div>
             )}
           </div>
           {totalPages > 1 && (
-            <nav
-              className="recent-sessions-pagination"
-              aria-label="Session pages"
-            >
+            <nav className="recent-sessions-pagination" aria-label="Session pages">
               <button
                 type="button"
                 disabled={loading || page <= 1}
@@ -829,9 +744,8 @@ export function RecentSessionsTable({
           >
             <h2 id="recent-sessions-dialog-title">Enable title generation?</h2>
             <p>
-              Uses Codex with GPT-5.6 Luna (low reasoning) to title up to 25
-              recent sessions, then new sessions going forward. Minimal usage
-              costs may apply.
+              Uses Codex with GPT-5.6 Luna (low reasoning) to title up to 25 recent sessions, then
+              new sessions going forward. Minimal usage costs may apply.
             </p>
             <div>
               <button type="button" onClick={() => setConfirmationOpen(false)}>

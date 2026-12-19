@@ -5,14 +5,11 @@ export type CompositionBucket = Day & { endDate: string };
 
 function weekKey(date: string) {
   const value = new Date(`${date}T00:00:00Z`);
-  value.setUTCDate(value.getUTCDate() - (value.getUTCDay() + 6) % 7);
+  value.setUTCDate(value.getUTCDate() - ((value.getUTCDay() + 6) % 7));
   return value.toISOString().slice(0, 10);
 }
 
-function mergeModels<T extends Day["models"][number]>(
-  target: T[],
-  source: T[],
-) {
+function mergeModels<T extends Day["models"][number]>(target: T[], source: T[]) {
   for (const model of source) {
     const existing = target.find((item) => item.model === model.model);
     if (existing) {
@@ -25,10 +22,7 @@ function mergeModels<T extends Day["models"][number]>(
   }
 }
 
-export function compositionBuckets(
-  days: Day[],
-  weekly: boolean,
-): CompositionBucket[] {
+export function compositionBuckets(days: Day[], weekly: boolean): CompositionBucket[] {
   if (!weekly) return days.map((day) => ({ ...day, endDate: day.date }));
   const weeks = new Map<string, CompositionBucket>();
   for (const day of days) {

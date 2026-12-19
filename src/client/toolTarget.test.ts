@@ -4,34 +4,17 @@ import { toolTarget } from "./toolTarget.ts";
 
 test("tool targets recognize Claude Code and Pi file arguments", () => {
   for (const key of ["file_path", "filePath", "path"]) {
-    assertEquals(
-      toolTarget(JSON.stringify({ [key]: "src/example.ts" })),
-      "src/example.ts",
-    );
+    assertEquals(toolTarget(JSON.stringify({ [key]: "src/example.ts" })), "src/example.ts");
   }
 });
 
 test("tool targets prefer descriptions and fall back to commands", () => {
-  assertEquals(
-    toolTarget('{"description":"Show changes","command":"git diff"}'),
-    "Show changes",
-  );
-  assertEquals(
-    toolTarget('{"description":"","command":"git diff"}'),
-    "git diff",
-  );
+  assertEquals(toolTarget('{"description":"Show changes","command":"git diff"}'), "Show changes");
+  assertEquals(toolTarget('{"description":"","command":"git diff"}'), "git diff");
 });
 
 test("missing and truncated structured arguments have no target", () => {
-  for (
-    const value of [
-      undefined,
-      "",
-      "{}",
-      '{"replace_all":false,"file_path":"src/…',
-      "[]",
-    ]
-  ) {
+  for (const value of [undefined, "", "{}", '{"replace_all":false,"file_path":"src/…', "[]"]) {
     assertEquals(toolTarget(value), undefined);
   }
 });
@@ -43,10 +26,7 @@ test("truncated edits retain complete file paths", () => {
     old_string: "old body".repeat(300),
     new_string: "new body",
   });
-  assertEquals(
-    toolTarget(`${input.slice(0, 500)}…`),
-    "src/NetworkedIdentityResolver.java",
-  );
+  assertEquals(toolTarget(`${input.slice(0, 500)}…`), "src/NetworkedIdentityResolver.java");
 });
 
 test("truncated inputs respect escaping and nested field boundaries", () => {
@@ -57,10 +37,7 @@ test("truncated inputs respect escaping and nested field boundaries", () => {
     content: 'text with commas, braces }, and "quotes"'.repeat(100),
   });
   assertEquals(toolTarget(`${input.slice(0, 300)}…`), path);
-  assertEquals(
-    toolTarget('{"metadata":{"file_path":"nested.ts"},"content":"cut…'),
-    undefined,
-  );
+  assertEquals(toolTarget('{"metadata":{"file_path":"nested.ts"},"content":"cut…'), undefined);
   assertEquals(toolTarget('{"file_path":"incomplete…'), undefined);
 });
 
@@ -89,10 +66,7 @@ test("closing a preview does not recover incomplete or nested-only targets", () 
   assertEquals(toolTarget('{"metadata":{"file_path":"nested.ts"'), undefined);
   assertEquals(toolTarget('{"file_path":"src/x.ts'), undefined);
   assertEquals(toolTarget('{"file_path":'), undefined);
-  assertEquals(
-    toolTarget('{"file_path":"src/x.ts","old_string":'),
-    "src/x.ts",
-  );
+  assertEquals(toolTarget('{"file_path":"src/x.ts","old_string":'), "src/x.ts");
 });
 
 test("plain text and JSON string targets remain readable", () => {

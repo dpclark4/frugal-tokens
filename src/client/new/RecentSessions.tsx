@@ -15,10 +15,7 @@ import type {
 } from "../../shared/sessionBrowserSchemas.ts";
 import type { OverviewHarness } from "./OverviewToolbar.tsx";
 import { RecentSessionsTable } from "./RecentSessionsTable.tsx";
-import {
-  overviewReturnScrollKey,
-  saveOverviewReturnScroll,
-} from "./overviewReturnScroll.ts";
+import { overviewReturnScrollKey, saveOverviewReturnScroll } from "./overviewReturnScroll.ts";
 import "./RecentSessions.css";
 
 const route = getRouteApi("/");
@@ -37,10 +34,7 @@ type RecentSessionsProps = {
   sortDirection?: SessionSortDirection;
   onHarnessChange: (harness: OverviewHarness) => void;
   onMissesChange: (misses?: string) => void;
-  onSortChange: (
-    sortBy?: SessionSortKey,
-    sortDirection?: SessionSortDirection,
-  ) => void;
+  onSortChange: (sortBy?: SessionSortKey, sortDirection?: SessionSortDirection) => void;
   onPageChange: (page: number) => void;
   onLoadSettled?: () => void;
 };
@@ -65,16 +59,11 @@ export function RecentSessions({
 }: RecentSessionsProps) {
   const navigate = route.useNavigate();
   const missFilters = parseSessionMissFilters(misses);
-  const missFilterKey = missFilters === undefined
-    ? "all"
-    : missFilters.length === 0
-    ? "none"
-    : missFilters.join(",");
+  const missFilterKey =
+    missFilters === undefined ? "all" : missFilters.length === 0 ? "none" : missFilters.join(",");
   const modelKey = JSON.stringify(models);
   const directoryKey = JSON.stringify(directories);
-  const [directoryOptions, setDirectoryOptions] = useState<
-    SessionDirectoryOption[]
-  >([]);
+  const [directoryOptions, setDirectoryOptions] = useState<SessionDirectoryOption[]>([]);
   const [modelOptions, setModelOptions] = useState<SessionModelOption[]>([]);
   const [modelOptionsLoading, setModelOptionsLoading] = useState(true);
   const [modelOptionsError, setModelOptionsError] = useState<string>();
@@ -86,22 +75,23 @@ export function RecentSessions({
     setDirectoryOptions([]);
     setModelOptionsLoading(true);
     setModelOptionsError(undefined);
-    getSessionFilterOptions(harness).then((result) => {
-      if (active) {
-        setModelOptions(result.models);
-        setDirectoryOptions(result.directories);
-      }
-    }).catch((reason) => {
-      if (active) {
-        setModelOptionsError(
-          reason instanceof Error
-            ? reason.message
-            : "Unable to load filter options",
-        );
-      }
-    }).finally(() => {
-      if (active) setModelOptionsLoading(false);
-    });
+    getSessionFilterOptions(harness)
+      .then((result) => {
+        if (active) {
+          setModelOptions(result.models);
+          setDirectoryOptions(result.directories);
+        }
+      })
+      .catch((reason) => {
+        if (active) {
+          setModelOptionsError(
+            reason instanceof Error ? reason.message : "Unable to load filter options",
+          );
+        }
+      })
+      .finally(() => {
+        if (active) setModelOptionsLoading(false);
+      });
     return () => {
       active = false;
     };
@@ -116,11 +106,8 @@ export function RecentSessions({
   const restoredScrollRef = useRef(false);
   const [returnScrollY] = useState<number | undefined>(() => {
     try {
-      const saved = JSON.parse(
-        sessionStorage.getItem(overviewReturnScrollKey) ?? "null",
-      );
-      return saved?.href === globalThis.location.href &&
-          Number.isFinite(saved.scrollY)
+      const saved = JSON.parse(sessionStorage.getItem(overviewReturnScrollKey) ?? "null");
+      return saved?.href === globalThis.location.href && Number.isFinite(saved.scrollY)
         ? saved.scrollY
         : undefined;
     } catch {
@@ -146,9 +133,7 @@ export function RecentSessions({
       if (request === requestRef.current) setData(result);
     } catch (reason) {
       if (request === requestRef.current) {
-        setError(
-          reason instanceof Error ? reason.message : "Unable to load sessions",
-        );
+        setError(reason instanceof Error ? reason.message : "Unable to load sessions");
       }
     } finally {
       if (request === requestRef.current) setLoading(false);
@@ -165,15 +150,7 @@ export function RecentSessions({
       active = false;
       requestRef.current += 1;
     };
-  }, [
-    harness,
-    missFilterKey,
-    modelKey,
-    directoryKey,
-    page,
-    sortBy,
-    sortDirection,
-  ]);
+  }, [harness, missFilterKey, modelKey, directoryKey, page, sortBy, sortDirection]);
 
   async function refreshData() {
     setRefreshing(true);
@@ -183,9 +160,7 @@ export function RecentSessions({
       setOptionsRevision((value) => value + 1);
       await loadPage(page);
     } catch (reason) {
-      setError(
-        reason instanceof Error ? reason.message : "Unable to refresh sessions",
-      );
+      setError(reason instanceof Error ? reason.message : "Unable to refresh sessions");
     } finally {
       setRefreshing(false);
     }
@@ -193,11 +168,7 @@ export function RecentSessions({
 
   function changeMissFilters(filters?: SessionMissFilter[]) {
     onMissesChange(
-      filters === undefined
-        ? undefined
-        : filters.length === 0
-        ? "none"
-        : filters.join(","),
+      filters === undefined ? undefined : filters.length === 0 ? "none" : filters.join(","),
     );
   }
 
@@ -236,11 +207,7 @@ export function RecentSessions({
   }, [data, returnScrollY]);
 
   return (
-    <div
-      className="new-recent-sessions"
-      ref={rootRef}
-      data-screenshot-exclude
-    >
+    <div className="new-recent-sessions" ref={rootRef} data-screenshot-exclude>
       <RecentSessionsTable
         data={data}
         loading={loading}

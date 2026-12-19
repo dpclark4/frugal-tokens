@@ -31,9 +31,11 @@ export function createResponseCache(maxEntries = 250) {
 
     const contentType = context.res.headers.get("content-type");
     if (
-      requestGeneration !== generation || !context.res.ok ||
+      requestGeneration !== generation ||
+      !context.res.ok ||
       !contentType?.includes("application/json")
-    ) return;
+    )
+      return;
 
     if (responses.size >= maxEntries) {
       const oldestKey = responses.keys().next().value;

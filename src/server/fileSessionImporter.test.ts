@@ -1,11 +1,5 @@
 import { test } from "vitest";
-import {
-  mkdirSync,
-  rmSync,
-  statSync,
-  utimesSync,
-  writeFileSync,
-} from "node:fs";
+import { mkdirSync, rmSync, statSync, utimesSync, writeFileSync } from "node:fs";
 import { temporaryDirectory } from "../test/temporaryDirectory.ts";
 import { strictEqual } from "node:assert/strict";
 import { openArchiveDatabase } from "./database.ts";
@@ -45,17 +39,17 @@ test("canonical file import skips unchanged artifacts and preserves last-good da
   const discover = (): FileSessionCandidate[] => {
     try {
       const stat = statSync(sourcePath);
-      return [{
-        id: "session",
-        path: sourcePath,
-        artifactPath: "session.json",
-        updatedAt: stat.mtime?.getTime() ?? 0,
-        size: stat.size,
-      }];
+      return [
+        {
+          id: "session",
+          path: sourcePath,
+          artifactPath: "session.json",
+          updatedAt: stat.mtime?.getTime() ?? 0,
+          size: stat.size,
+        },
+      ];
     } catch (error) {
-      if (
-        error instanceof Error && "code" in error && error.code === "ENOENT"
-      ) return [];
+      if (error instanceof Error && "code" in error && error.code === "ENOENT") return [];
       throw error;
     }
   };
@@ -95,11 +89,7 @@ test("canonical file import skips unchanged artifacts and preserves last-good da
         project: (observation) => {
           if (failWrite) throw new Error("forced conversation failure");
           writer.replaceLinearConversation(
-            linearConversationImportFromFile(
-              observation,
-              observation.normalize(),
-              parserVersion,
-            ),
+            linearConversationImportFromFile(observation, observation.normalize(), parserVersion),
           );
         },
       },
@@ -113,10 +103,7 @@ test("canonical file import skips unchanged artifacts and preserves last-good da
 
     parserVersion = "fixture-2";
     strictEqual((await sync()).imported, 1);
-    strictEqual(
-      sources.projectionCheckpoint(1, "session")?.parserVersion,
-      "fixture-2",
-    );
+    strictEqual(sources.projectionCheckpoint(1, "session")?.parserVersion, "fixture-2");
 
     failWrite = true;
     writeSource('{"title":"Must not replace last good","updatedAt":2}');
@@ -129,17 +116,12 @@ test("canonical file import skips unchanged artifacts and preserves last-good da
 
     failWrite = false;
     strictEqual((await sync()).imported, 1);
-    strictEqual(
-      reads.getSession("pi", "session")?.title,
-      "Must not replace last good",
-    );
+    strictEqual(reads.getSession("pi", "session")?.title, "Must not replace last good");
 
     rmSync(sourcePath);
     strictEqual((await sync()).discovered, 0);
     strictEqual(
-      db.prepare(
-        "SELECT availability FROM source_sessions WHERE external_id = 'session'",
-      ).get()!
+      db.prepare("SELECT availability FROM source_sessions WHERE external_id = 'session'").get()!
         .availability,
       "missing",
     );

@@ -24,16 +24,12 @@ test("child exit codes distinguish cancellation from ordinary failures", () => {
 
 for (const signal of ["SIGINT", "SIGTERM"] as const) {
   test(`signal-terminated children preserve ${signal} status`, async () => {
-    const child = spawn(process.execPath, [
-      "-e",
-      `process.kill(process.pid, "${signal}")`,
-    ], { stdio: "ignore" });
+    const child = spawn(process.execPath, ["-e", `process.kill(process.pid, "${signal}")`], {
+      stdio: "ignore",
+    });
     const [code, receivedSignal] = await once(child, "close");
     strictEqual(code, null);
     strictEqual(receivedSignal, signal);
-    strictEqual(
-      childExitCode(code, receivedSignal),
-      signal === "SIGINT" ? 130 : 143,
-    );
+    strictEqual(childExitCode(code, receivedSignal), signal === "SIGINT" ? 130 : 143);
   });
 }

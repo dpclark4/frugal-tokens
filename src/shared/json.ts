@@ -7,9 +7,7 @@ export const jsonObjectSchema = z.record(z.string(), jsonValueSchema);
 export type JsonValue = z.infer<typeof jsonValueSchema>;
 export type JsonObject = z.infer<typeof jsonObjectSchema>;
 
-export function jsonStringValue(
-  value: JsonValue | undefined,
-): string | undefined {
+export function jsonStringValue(value: JsonValue | undefined): string | undefined {
   const parsed = jsonStringSchema.safeParse(value);
   return parsed.success ? parsed.data : undefined;
 }

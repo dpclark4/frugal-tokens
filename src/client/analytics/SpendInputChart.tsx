@@ -1,12 +1,4 @@
-import {
-  Bar,
-  BarChart,
-  CartesianGrid,
-  ResponsiveContainer,
-  Tooltip,
-  XAxis,
-  YAxis,
-} from "recharts";
+import { Bar, BarChart, CartesianGrid, ResponsiveContainer, Tooltip, XAxis, YAxis } from "recharts";
 import { displayModelName } from "../../shared/modelNames.ts";
 import type { UsageResponse } from "../../shared/sessionSchemas.ts";
 
@@ -40,21 +32,24 @@ const colors = [
 const visibleModels = 5;
 
 function formatValue(metric: Metric, value: number) {
-  return metric === "cost"
-    ? money.format(value)
-    : `${compact.format(value)} tokens`;
+  return metric === "cost" ? money.format(value) : `${compact.format(value)} tokens`;
 }
 
-function UsageTooltip({ active, label, payload, metric }: {
+function UsageTooltip({
+  active,
+  label,
+  payload,
+  metric,
+}: {
   active?: boolean;
   label?: string | number;
   payload?: Array<{ color?: string; name?: string; value?: number }>;
   metric: Metric;
 }) {
   if (!active || !payload?.length || label === undefined) return null;
-  const items = payload.filter(
-    (item): item is typeof item & { value: number } => item.value !== undefined,
-  ).sort((a, b) => b.value - a.value);
+  const items = payload
+    .filter((item): item is typeof item & { value: number } => item.value !== undefined)
+    .sort((a, b) => b.value - a.value);
   const total = items.reduce((sum, item) => sum + item.value, 0);
   return (
     <div className="tooltip-surface usage-tooltip">
@@ -75,26 +70,23 @@ function UsageTooltip({ active, label, payload, metric }: {
   );
 }
 
-export function SpendInputChart({ usage, metric }: {
-  usage: UsageResponse;
-  metric: Metric;
-}) {
+export function SpendInputChart({ usage, metric }: { usage: UsageResponse; metric: Metric }) {
   const totals = new Map<string, number>();
   for (const day of usage.days) {
     for (const item of day.models) {
-      totals.set(
-        item.model,
-        (totals.get(item.model) ?? 0) + (item[metric] ?? 0),
-      );
+      totals.set(item.model, (totals.get(item.model) ?? 0) + (item[metric] ?? 0));
     }
   }
-  const series = [...totals.keys()].sort().map((model, index) => ({
-    model,
-    label: displayModelName(model),
-    key: `model${index}`,
-    color: colors[index % colors.length],
-    total: totals.get(model) ?? 0,
-  })).sort((a, b) => b.total - a.total || a.model.localeCompare(b.model));
+  const series = [...totals.keys()]
+    .sort()
+    .map((model, index) => ({
+      model,
+      label: displayModelName(model),
+      key: `model${index}`,
+      color: colors[index % colors.length],
+      total: totals.get(model) ?? 0,
+    }))
+    .sort((a, b) => b.total - a.total || a.model.localeCompare(b.model));
   const keys = new Map(series.map(({ model, key }) => [model, key]));
   const data = usage.days.map((entry) => {
     const values: Record<string, number> = {};
@@ -120,71 +112,61 @@ export function SpendInputChart({ usage, metric }: {
         </p>
       </div>
       <div className="usage-chart-body">
-        {data.length === 0
-          ? <div className="chart-message">No usage in this range.</div>
-          : (
-            <ResponsiveContainer width="100%" height="100%">
-              <BarChart
-                data={data}
-                margin={{ top: 8, right: 24, left: 4, bottom: 0 }}
-              >
-                <CartesianGrid
-                  vertical={false}
-                  stroke="#dfdbd1"
-                  strokeDasharray="3 5"
-                />
-                <XAxis
-                  dataKey="timestamp"
-                  type="number"
-                  scale="time"
-                  domain={[
-                    (minimum: number) => minimum - DAY_MS / 2,
-                    (maximum: number) => maximum + DAY_MS / 2,
-                  ]}
-                  tickFormatter={(value: number) => day.format(new Date(value))}
-                  tickLine={false}
-                  axisLine={false}
-                  minTickGap={24}
-                />
-                <YAxis
-                  tickFormatter={(value: number) =>
-                    metric === "cost"
-                      ? `$${compact.format(value)}`
-                      : compact.format(value)}
-                  tickLine={false}
-                  axisLine={false}
-                  width={54}
-                />
-                <Tooltip
-                  cursor={{ fill: "rgba(70, 98, 68, .07)" }}
-                  content={(props) => (
-                    <UsageTooltip
-                      active={props.active}
-                      label={props.label}
-                      payload={
-                        /* SAFETY: Recharts wraps rows from this chart data in tooltip payload entries. */
-                        props.payload as Array<
-                          { color?: string; name?: string; value?: number }
-                        >
-                      }
-                      metric={metric}
-                    />
-                  )}
-                />
-                {series.map(({ key, label, color }) => (
-                  <Bar
-                    key={key}
-                    dataKey={key}
-                    name={label}
-                    stackId="models"
-                    fill={color}
-                    maxBarSize={48}
-                    isAnimationActive={false}
+        {data.length === 0 ? (
+          <div className="chart-message">No usage in this range.</div>
+        ) : (
+          <ResponsiveContainer width="100%" height="100%">
+            <BarChart data={data} margin={{ top: 8, right: 24, left: 4, bottom: 0 }}>
+              <CartesianGrid vertical={false} stroke="#dfdbd1" strokeDasharray="3 5" />
+              <XAxis
+                dataKey="timestamp"
+                type="number"
+                scale="time"
+                domain={[
+                  (minimum: number) => minimum - DAY_MS / 2,
+                  (maximum: number) => maximum + DAY_MS / 2,
+                ]}
+                tickFormatter={(value: number) => day.format(new Date(value))}
+                tickLine={false}
+                axisLine={false}
+                minTickGap={24}
+              />
+              <YAxis
+                tickFormatter={(value: number) =>
+                  metric === "cost" ? `$${compact.format(value)}` : compact.format(value)
+                }
+                tickLine={false}
+                axisLine={false}
+                width={54}
+              />
+              <Tooltip
+                cursor={{ fill: "rgba(70, 98, 68, .07)" }}
+                content={(props) => (
+                  <UsageTooltip
+                    active={props.active}
+                    label={props.label}
+                    payload={
+                      /* SAFETY: Recharts wraps rows from this chart data in tooltip payload entries. */
+                      props.payload as Array<{ color?: string; name?: string; value?: number }>
+                    }
+                    metric={metric}
                   />
-                ))}
-              </BarChart>
-            </ResponsiveContainer>
-          )}
+                )}
+              />
+              {series.map(({ key, label, color }) => (
+                <Bar
+                  key={key}
+                  dataKey={key}
+                  name={label}
+                  stackId="models"
+                  fill={color}
+                  maxBarSize={48}
+                  isAnimationActive={false}
+                />
+              ))}
+            </BarChart>
+          </ResponsiveContainer>
+        )}
       </div>
       {series.length > 0 && (
         <div className="model-summary" aria-label="Model totals">
@@ -197,19 +179,11 @@ export function SpendInputChart({ usage, metric }: {
           ))}
           {overflowSeries.length > 0 && (
             <span className="model-overflow">
-              <button
-                type="button"
-                aria-label={`Show ${overflowSeries.length} more models`}
-              >
+              <button type="button" aria-label={`Show ${overflowSeries.length} more models`}>
                 +{overflowSeries.length} more
               </button>
-              <span
-                className="tooltip-surface model-overflow-popover"
-                role="tooltip"
-              >
-                {overflowSeries.map((
-                  { model, label, color, total: modelTotal },
-                ) => (
+              <span className="tooltip-surface model-overflow-popover" role="tooltip">
+                {overflowSeries.map(({ model, label, color, total: modelTotal }) => (
                   <span key={model} className="model-summary-item">
                     <i style={{ background: color }} />
                     <span title={model}>{label}</span>

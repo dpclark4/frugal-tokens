@@ -15,32 +15,26 @@ const sessionMetaSchema = z.object({
 async function expectedSessionIDs() {
   const root = fileURLToPath(new URL("../../", import.meta.url));
   const piIDs: string[] = [];
-  for await (
-    const entry of await readdir(join(root, "e2e/fixtures/pi"), {
-      withFileTypes: true,
-    })
-  ) {
+  for await (const entry of await readdir(join(root, "e2e/fixtures/pi"), {
+    withFileTypes: true,
+  })) {
     if (entry.isFile() && entry.name.endsWith(".jsonl")) {
       // Pi API IDs fall back to the fixture filename.
       piIDs.push(entry.name.slice(0, -".jsonl".length));
     }
   }
   const codexIDs: string[] = [];
-  for await (
-    const entry of await readdir(join(root, "e2e/fixtures/codex"), {
-      withFileTypes: true,
-    })
-  ) {
+  for await (const entry of await readdir(join(root, "e2e/fixtures/codex"), {
+    withFileTypes: true,
+  })) {
     if (
-      !entry.isFile() || !entry.name.endsWith(".jsonl") ||
-      (!entry.name.startsWith("rollout-") &&
-        !entry.name.startsWith("rollout_"))
-    ) continue;
+      !entry.isFile() ||
+      !entry.name.endsWith(".jsonl") ||
+      (!entry.name.startsWith("rollout-") && !entry.name.startsWith("rollout_"))
+    )
+      continue;
     // Codex API IDs come from transcript session_meta payloads, not filenames.
-    const text = await readFile(
-      join(root, "e2e/fixtures/codex", entry.name),
-      "utf8",
-    );
+    const text = await readFile(join(root, "e2e/fixtures/codex", entry.name), "utf8");
     let id: string | undefined;
     for (const line of text.split("\n")) {
       if (!line.trim()) continue;
@@ -70,10 +64,7 @@ test("sessions table lists imported Pi and Codex sessions", async (t) => {
   strictEqual(body.items.length, piIDs.length + codexIDs.length);
   deepStrictEqual(
     body.items.map((item: { harness: string }) => item.harness).sort(),
-    [
-      ...codexIDs.map(() => "codex"),
-      ...piIDs.map(() => "pi"),
-    ].sort(),
+    [...codexIDs.map(() => "codex"), ...piIDs.map(() => "pi")].sort(),
   );
   deepStrictEqual(
     new Set(body.items.map((item: { id: string }) => item.id)),

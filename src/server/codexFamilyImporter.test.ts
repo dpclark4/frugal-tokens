@@ -11,11 +11,7 @@ import {
 import { temporaryDirectory } from "../test/temporaryDirectory.ts";
 import { deepStrictEqual, strictEqual } from "node:assert/strict";
 import { z } from "zod";
-import {
-  type JsonObject,
-  jsonObjectSchema,
-  parseJsonObject,
-} from "../shared/json.ts";
+import { type JsonObject, jsonObjectSchema, parseJsonObject } from "../shared/json.ts";
 import { syncCodexSessions } from "./codexImporter.ts";
 import { SessionBrowserRepository } from "./features/session-browser/repository.ts";
 import { ConversationWriteRepository } from "./conversationWriteRepository.ts";
@@ -30,30 +26,20 @@ function fixturePath(name: string) {
 }
 
 function count(db: ReturnType<typeof openArchiveDatabase>, table: string) {
-  return Number(
-    db.prepare(`SELECT COUNT(*) AS count FROM ${table}`).get()!.count,
-  );
+  return Number(db.prepare(`SELECT COUNT(*) AS count FROM ${table}`).get()!.count);
 }
 
 function copyFixture(name: string, destination: string, files?: string[]) {
   mkdirSync(destination, { recursive: true });
   for (const entry of readdirSync(fixturePath(name), { withFileTypes: true })) {
-    if (
-      !entry.isFile() || (files !== undefined && !files.includes(entry.name))
-    ) {
+    if (!entry.isFile() || (files !== undefined && !files.includes(entry.name))) {
       continue;
     }
-    copyFileSync(
-      `${fixturePath(name)}${entry.name}`,
-      `${destination}/${entry.name}`,
-    );
+    copyFileSync(`${fixturePath(name)}${entry.name}`, `${destination}/${entry.name}`);
   }
 }
 
-function rewriteFirstRecord(
-  path: string,
-  update: (record: JsonObject) => void,
-) {
+function rewriteFirstRecord(path: string, update: (record: JsonObject) => void) {
   const lines = readFileSync(path, "utf8").trim().split("\n");
   const first = parseJsonObject(lines[0]);
   update(first);
@@ -64,10 +50,7 @@ function rewriteFirstRecord(
 }
 
 function writeJsonl(path: string, records: unknown[]) {
-  writeFileSync(
-    path,
-    `${records.map((record) => JSON.stringify(record)).join("\n")}\n`,
-  );
+  writeFileSync(path, `${records.map((record) => JSON.stringify(record)).join("\n")}\n`);
 }
 
 test("Codex sibling artifacts project one canonical conversation family", async () => {
@@ -76,11 +59,7 @@ test("Codex sibling artifacts project one canonical conversation family", async 
   const sessions = new SourceArtifactRepository(db);
   const conversations = new ConversationWriteRepository(db);
   try {
-    const first = await syncCodexSessions(
-      fixturePath("sibling-forks"),
-      sessions,
-      conversations,
-    );
+    const first = await syncCodexSessions(fixturePath("sibling-forks"), sessions, conversations);
     strictEqual(first.imported, 3);
     strictEqual(count(db, "conversations"), 1);
     strictEqual(count(db, "conversation_branches"), 3);
@@ -89,11 +68,14 @@ test("Codex sibling artifacts project one canonical conversation family", async 
     strictEqual(count(db, "artifact_model_call_occurrences"), 13);
     strictEqual(count(db, "conversation_subagent_launches"), 0);
     deepStrictEqual(
-      db.prepare(`
+      db
+        .prepare(`
         SELECT occurrence_kind, COUNT(*) AS count
         FROM artifact_model_call_occurrences
         GROUP BY occurrence_kind ORDER BY occurrence_kind
-      `).all().map((row) => ({ ...row })),
+      `)
+        .all()
+        .map((row) => ({ ...row })),
       [
         { occurrence_kind: "copied", count: 6 },
         { occurrence_kind: "executed", count: 7 },
@@ -101,45 +83,55 @@ test("Codex sibling artifacts project one canonical conversation family", async 
     );
     deepStrictEqual(
       {
-        ...db.prepare(`
+        ...db
+          .prepare(`
         SELECT user_turns, model_calls FROM conversation_rollups
-      `).get()!,
+      `)
+          .get()!,
       },
       { user_turns: 7, model_calls: 7 },
     );
     strictEqual(
-      db.prepare(`
+      db
+        .prepare(`
         SELECT COUNT(*) AS count FROM conversation_branches
         WHERE forked_from_branch_id IS NOT NULL
           AND fork_point_entry_id IS NOT NULL
           AND fork_point_provenance = 'inferred-confirmed'
-      `).get()!.count,
+      `)
+        .get()!.count,
       2,
     );
     strictEqual(
-      db.prepare(`
+      db
+        .prepare(`
         SELECT COUNT(*) AS count FROM conversation_model_calls AS call
         JOIN artifact_model_call_occurrences AS occurrence
           ON occurrence.model_call_id = call.id
         WHERE call.source_call_id = 'response-shared-1'
-      `).get()!.count,
+      `)
+        .get()!.count,
       3,
     );
     strictEqual(count(db, "conversation_tool_events"), 1);
     strictEqual(
-      db.prepare(`
+      db
+        .prepare(`
         SELECT COUNT(*) AS count FROM conversation_entries
         WHERE stable_source_id = 'window-original-1'
-      `).get()!.count,
+      `)
+        .get()!.count,
       1,
     );
     strictEqual(
-      db.prepare(`
+      db
+        .prepare(`
         SELECT COUNT(*) AS count
         FROM artifact_entry_occurrences AS occurrence
         JOIN conversation_entries AS entry ON entry.id = occurrence.entry_id
         WHERE entry.stable_source_id = 'window-original-1'
-      `).get()!.count,
+      `)
+        .get()!.count,
       2,
     );
 
@@ -150,10 +142,7 @@ test("Codex sibling artifacts project one canonical conversation family", async 
       conversations,
     );
     strictEqual(unchanged.skipped, 3);
-    strictEqual(
-      db.prepare("SELECT id FROM conversations").get()!.id,
-      conversationID,
-    );
+    strictEqual(db.prepare("SELECT id FROM conversations").get()!.id, conversationID);
     strictEqual(count(db, "conversation_model_calls"), 7);
   } finally {
     db.close();
@@ -167,31 +156,29 @@ test("Codex rewind with a queued prompt projects as one branched conversation", 
   const metadata = (id: string, forkedFrom?: string) => ({
     timestamp: "2026-08-06T23:00:00.000Z",
     type: "session_meta",
-    payload: forkedFrom === undefined
-      ? { id, cwd: "/workspace/project" }
-      : { id, cwd: "/workspace/project", forked_from_id: forkedFrom },
+    payload:
+      forkedFrom === undefined
+        ? { id, cwd: "/workspace/project" }
+        : { id, cwd: "/workspace/project", forked_from_id: forkedFrom },
   });
   const task = (id: string, second: number) => ({
     timestamp: `2026-08-06T23:00:0${second}.000Z`,
     type: "event_msg",
     payload: { type: "task_started", turn_id: id, started_at: second },
   });
-  const message = (
-    id: string,
-    role: "user" | "assistant",
-    text: string,
-    second: number,
-  ) => ({
+  const message = (id: string, role: "user" | "assistant", text: string, second: number) => ({
     timestamp: `2026-08-06T23:00:0${second}.100Z`,
     type: "response_item",
     payload: {
       type: "message",
       id,
       role,
-      content: [{
-        type: role === "user" ? "input_text" : "output_text",
-        text,
-      }],
+      content: [
+        {
+          type: role === "user" ? "input_text" : "output_text",
+          text,
+        },
+      ],
     },
   });
   const usage = (second: number) => ({
@@ -254,14 +241,7 @@ test("Codex rewind with a queued prompt projects as one branched conversation", 
     strictEqual(count(db, "conversation_turns"), 4);
     strictEqual(count(db, "conversation_model_calls"), 4);
     strictEqual(count(db, "artifact_model_call_occurrences"), 6);
-    strictEqual(
-      new SessionBrowserRepository(db).listSessions(
-        1,
-        10,
-        "codex",
-      ).items.length,
-      1,
-    );
+    strictEqual(new SessionBrowserRepository(db).listSessions(1, 10, "codex").items.length, 1);
   } finally {
     db.close();
   }
@@ -273,35 +253,36 @@ test("Codex nested artifacts resolve recursive branch ancestry", async () => {
   const sessions = new SourceArtifactRepository(db);
   const conversations = new ConversationWriteRepository(db);
   try {
-    await syncCodexSessions(
-      fixturePath("nested-fork"),
-      sessions,
-      conversations,
-    );
+    await syncCodexSessions(fixturePath("nested-fork"), sessions, conversations);
     strictEqual(count(db, "conversations"), 1);
     strictEqual(count(db, "conversation_branches"), 3);
     strictEqual(count(db, "conversation_turns"), 3);
     strictEqual(count(db, "conversation_model_calls"), 3);
     strictEqual(count(db, "artifact_model_call_occurrences"), 6);
     deepStrictEqual(
-      db.prepare(`
+      db
+        .prepare(`
         SELECT occurrence_kind, COUNT(*) AS count
         FROM artifact_model_call_occurrences
         GROUP BY occurrence_kind ORDER BY occurrence_kind
-      `).all().map((row) => ({ ...row })),
+      `)
+        .all()
+        .map((row) => ({ ...row })),
       [
         { occurrence_kind: "copied", count: 3 },
         { occurrence_kind: "executed", count: 3 },
       ],
     );
     strictEqual(
-      db.prepare(`
+      db
+        .prepare(`
         SELECT COUNT(*) AS count FROM conversation_branches AS child
         JOIN conversation_branches AS parent
           ON parent.id = child.forked_from_branch_id
         WHERE child.external_id = '00000000-0000-4000-8000-000000000103'
           AND parent.external_id = '00000000-0000-4000-8000-000000000102'
-      `).get()!.count,
+      `)
+        .get()!.count,
       1,
     );
   } finally {
@@ -318,19 +299,17 @@ test("Codex family rebuilds for late, missing, and reappearing parents", async (
   const sessions = new SourceArtifactRepository(db);
   const conversations = new ConversationWriteRepository(db);
   try {
-    const provisional = await syncCodexSessions(
-      source,
-      sessions,
-      conversations,
-    );
+    const provisional = await syncCodexSessions(source, sessions, conversations);
     strictEqual(provisional.imported, 1);
     strictEqual(count(db, "conversations"), 1);
     strictEqual(count(db, "conversation_branches"), 1);
     strictEqual(
-      db.prepare(`
+      db
+        .prepare(`
         SELECT COUNT(*) AS count FROM artifact_model_call_occurrences
         WHERE occurrence_kind = 'unknown'
-      `).get()!.count,
+      `)
+        .get()!.count,
       2,
     );
 
@@ -342,21 +321,26 @@ test("Codex family rebuilds for late, missing, and reappearing parents", async (
     strictEqual(count(db, "conversation_model_calls"), 2);
     strictEqual(count(db, "artifact_model_call_occurrences"), 3);
     deepStrictEqual(
-      db.prepare(`
+      db
+        .prepare(`
         SELECT occurrence_kind, COUNT(*) AS count
         FROM artifact_model_call_occurrences
         GROUP BY occurrence_kind ORDER BY occurrence_kind
-      `).all().map((row) => ({ ...row })),
+      `)
+        .all()
+        .map((row) => ({ ...row })),
       [
         { occurrence_kind: "copied", count: 1 },
         { occurrence_kind: "executed", count: 2 },
       ],
     );
     strictEqual(
-      db.prepare(`
+      db
+        .prepare(`
         SELECT COUNT(*) AS count FROM source_artifact_lineage
         WHERE parent_source_session_id IS NOT NULL
-      `).get()!.count,
+      `)
+        .get()!.count,
       1,
     );
 
@@ -365,16 +349,15 @@ test("Codex family rebuilds for late, missing, and reappearing parents", async (
     const beforeMissing = db.prepare("SELECT id FROM conversations").get()!.id;
     const missing = await syncCodexSessions(source, sessions, conversations);
     strictEqual(missing.skipped, 1);
-    strictEqual(
-      db.prepare("SELECT id FROM conversations").get()!.id,
-      beforeMissing,
-    );
+    strictEqual(db.prepare("SELECT id FROM conversations").get()!.id, beforeMissing);
     strictEqual(count(db, "conversation_branches"), 2);
     strictEqual(
-      db.prepare(`
+      db
+        .prepare(`
         SELECT availability FROM source_sessions
         WHERE external_id = 'rollout-root'
-      `).get()!.availability,
+      `)
+        .get()!.availability,
       "missing",
     );
 
@@ -442,11 +425,7 @@ test("Codex new children rebuild only their connected family", async () => {
     strictEqual(count(db, "artifact_model_call_occurrences"), 8);
 
     copyFixture("sibling-forks", source, ["rollout-fork-b.jsonl"]);
-    const secondChild = await syncCodexSessions(
-      source,
-      sessions,
-      conversations,
-    );
+    const secondChild = await syncCodexSessions(source, sessions, conversations);
     strictEqual(secondChild.imported, 3);
     strictEqual(count(db, "conversation_branches"), 3);
     strictEqual(count(db, "conversation_model_calls"), 7);
@@ -464,9 +443,10 @@ test("Codex lineage changes rebuild both the prior and new families", async () =
   const sessionMeta = (id: string, parentID?: string) => ({
     timestamp: "2026-04-01T10:00:00.000Z",
     type: "session_meta",
-    payload: parentID === undefined
-      ? { id, cwd: "/workspace/project" }
-      : { id, cwd: "/workspace/project", forked_from_id: parentID },
+    payload:
+      parentID === undefined
+        ? { id, cwd: "/workspace/project" }
+        : { id, cwd: "/workspace/project", forked_from_id: parentID },
   });
   writeJsonl(`${source}/rollout-root-a.jsonl`, [sessionMeta("root-a")]);
   writeJsonl(`${source}/rollout-root-b.jsonl`, [sessionMeta("root-b")]);
@@ -481,13 +461,16 @@ test("Codex lineage changes rebuild both the prior and new families", async () =
     const initial = await syncCodexSessions(source, sessions, conversations);
     strictEqual(initial.imported, 3);
     deepStrictEqual(
-      db.prepare(`
+      db
+        .prepare(`
         SELECT conversation.external_id AS conversation_id,
           branch.external_id AS branch_id
         FROM conversation_branches AS branch
         JOIN conversations AS conversation ON conversation.id = branch.conversation_id
         ORDER BY conversation.external_id, branch.external_id
-      `).all().map((row) => ({ ...row })),
+      `)
+        .all()
+        .map((row) => ({ ...row })),
       [
         { conversation_id: "root-a", branch_id: "child" },
         { conversation_id: "root-a", branch_id: "root-a" },
@@ -501,13 +484,16 @@ test("Codex lineage changes rebuild both the prior and new families", async () =
     const moved = await syncCodexSessions(source, sessions, conversations);
     strictEqual(moved.imported, 3);
     deepStrictEqual(
-      db.prepare(`
+      db
+        .prepare(`
         SELECT conversation.external_id AS conversation_id,
           branch.external_id AS branch_id
         FROM conversation_branches AS branch
         JOIN conversations AS conversation ON conversation.id = branch.conversation_id
         ORDER BY conversation.external_id, branch.external_id
-      `).all().map((row) => ({ ...row })),
+      `)
+        .all()
+        .map((row) => ({ ...row })),
       [
         { conversation_id: "root-a", branch_id: "root-a" },
         { conversation_id: "root-b", branch_id: "child" },
@@ -523,10 +509,7 @@ test("Codex lineage changes rebuild both the prior and new families", async () =
 test("Codex ancestry cycle failure preserves the last good family", async () => {
   const directory = temporaryDirectory();
   const source = `${directory}/sessions`;
-  copyFixture("nested-fork", source, [
-    "rollout-root.jsonl",
-    "rollout-child.jsonl",
-  ]);
+  copyFixture("nested-fork", source, ["rollout-root.jsonl", "rollout-child.jsonl"]);
   const db = openArchiveDatabase(`${directory}/archive.sqlite`);
   migrateTestDatabase(db);
   const sessions = new SourceArtifactRepository(db);
@@ -543,10 +526,7 @@ test("Codex ancestry cycle failure preserves the last good family", async () => 
     });
     const failed = await syncCodexSessions(source, sessions, conversations);
     strictEqual(failed.failed, 2);
-    strictEqual(
-      db.prepare("SELECT id FROM conversations").get()!.id,
-      conversationID,
-    );
+    strictEqual(db.prepare("SELECT id FROM conversations").get()!.id, conversationID);
     strictEqual(count(db, "conversation_branches"), 2);
     strictEqual(count(db, "conversation_model_calls"), 2);
 
@@ -565,10 +545,7 @@ test("Codex ancestry cycle failure preserves the last good family", async () => 
 test("Codex transactional replacement retains the prior canonical family", async () => {
   const directory = temporaryDirectory();
   const source = `${directory}/sessions`;
-  copyFixture("nested-fork", source, [
-    "rollout-root.jsonl",
-    "rollout-child.jsonl",
-  ]);
+  copyFixture("nested-fork", source, ["rollout-root.jsonl", "rollout-child.jsonl"]);
   const db = openArchiveDatabase(`${directory}/archive.sqlite`);
   migrateTestDatabase(db);
   const sessions = new SourceArtifactRepository(db);
@@ -577,9 +554,7 @@ test("Codex transactional replacement retains the prior canonical family", async
   try {
     await syncCodexSessions(source, sessions, conversations);
     const conversationID = db.prepare("SELECT id FROM conversations").get()!.id;
-    const records = readFileSync(childPath, "utf8").trim().split("\n").map(
-      parseJsonObject,
-    );
+    const records = readFileSync(childPath, "utf8").trim().split("\n").map(parseJsonObject);
     const sharedResponse = records.find((record) => {
       const payload = jsonObjectSchema.safeParse(record.payload);
       return payload.success && payload.data.id === "response-nested-root-1";
@@ -598,10 +573,7 @@ test("Codex transactional replacement retains the prior canonical family", async
 
     const failed = await syncCodexSessions(source, sessions, conversations);
     strictEqual(failed.failed, 2);
-    strictEqual(
-      db.prepare("SELECT id FROM conversations").get()!.id,
-      conversationID,
-    );
+    strictEqual(db.prepare("SELECT id FROM conversations").get()!.id, conversationID);
     strictEqual(count(db, "conversation_branches"), 2);
     strictEqual(count(db, "conversation_model_calls"), 2);
     strictEqual(count(db, "artifact_model_call_occurrences"), 3);
@@ -703,20 +675,26 @@ test("Codex copies a complete multi-call tool turn without re-executing it", asy
       },
     },
   ];
-  writeJsonl(`${source}/rollout-root.jsonl`, [{
-    timestamp: "2026-03-01T10:00:00.000Z",
-    type: "session_meta",
-    payload: { id: "multi-root", cwd: "/workspace/project" },
-  }, ...pathRecords]);
-  writeJsonl(`${source}/rollout-child.jsonl`, [{
-    timestamp: "2026-03-01T11:00:00.000Z",
-    type: "session_meta",
-    payload: {
-      id: "multi-child",
-      forked_from_id: "multi-root",
-      cwd: "/workspace/project",
+  writeJsonl(`${source}/rollout-root.jsonl`, [
+    {
+      timestamp: "2026-03-01T10:00:00.000Z",
+      type: "session_meta",
+      payload: { id: "multi-root", cwd: "/workspace/project" },
     },
-  }, ...pathRecords]);
+    ...pathRecords,
+  ]);
+  writeJsonl(`${source}/rollout-child.jsonl`, [
+    {
+      timestamp: "2026-03-01T11:00:00.000Z",
+      type: "session_meta",
+      payload: {
+        id: "multi-child",
+        forked_from_id: "multi-root",
+        cwd: "/workspace/project",
+      },
+    },
+    ...pathRecords,
+  ]);
   const db = openArchiveDatabase(`${directory}/archive.sqlite`);
   migrateTestDatabase(db);
   try {
@@ -730,22 +708,27 @@ test("Codex copies a complete multi-call tool turn without re-executing it", asy
     strictEqual(count(db, "artifact_model_call_occurrences"), 4);
     strictEqual(count(db, "conversation_tool_events"), 1);
     deepStrictEqual(
-      db.prepare(`
+      db
+        .prepare(`
         SELECT occurrence_kind, COUNT(*) AS count
         FROM artifact_model_call_occurrences
         GROUP BY occurrence_kind ORDER BY occurrence_kind
-      `).all().map((row) => ({ ...row })),
+      `)
+        .all()
+        .map((row) => ({ ...row })),
       [
         { occurrence_kind: "copied", count: 2 },
         { occurrence_kind: "executed", count: 2 },
       ],
     );
     strictEqual(
-      db.prepare(`
+      db
+        .prepare(`
         SELECT COUNT(*) AS count FROM conversation_branches
         WHERE forked_from_branch_id IS NOT NULL
           AND fork_point_entry_id = head_entry_id
-      `).get()!.count,
+      `)
+        .get()!.count,
       1,
     );
   } finally {
@@ -804,17 +787,23 @@ test("Codex does not deduplicate copied-looking calls without stable identity", 
       },
     },
   ];
-  writeJsonl(`${source}/rollout-root.jsonl`, [{
-    type: "session_meta",
-    payload: { id: "unresolved-root" },
-  }, ...pathRecords]);
-  writeJsonl(`${source}/rollout-child.jsonl`, [{
-    type: "session_meta",
-    payload: {
-      id: "unresolved-child",
-      forked_from_id: "unresolved-root",
+  writeJsonl(`${source}/rollout-root.jsonl`, [
+    {
+      type: "session_meta",
+      payload: { id: "unresolved-root" },
     },
-  }, ...pathRecords]);
+    ...pathRecords,
+  ]);
+  writeJsonl(`${source}/rollout-child.jsonl`, [
+    {
+      type: "session_meta",
+      payload: {
+        id: "unresolved-child",
+        forked_from_id: "unresolved-root",
+      },
+    },
+    ...pathRecords,
+  ]);
   const db = openArchiveDatabase(`${directory}/archive.sqlite`);
   migrateTestDatabase(db);
   try {
@@ -827,17 +816,21 @@ test("Codex does not deduplicate copied-looking calls without stable identity", 
     strictEqual(count(db, "conversation_model_calls"), 2);
     strictEqual(count(db, "artifact_model_call_occurrences"), 2);
     strictEqual(
-      db.prepare(`
+      db
+        .prepare(`
         SELECT COUNT(*) AS count FROM artifact_model_call_occurrences
         WHERE occurrence_kind = 'unknown' AND identity_basis = 'unresolved'
-      `).get()!.count,
+      `)
+        .get()!.count,
       1,
     );
     strictEqual(
-      db.prepare(`
+      db
+        .prepare(`
         SELECT fork_point_provenance FROM conversation_branches
         WHERE forked_from_branch_id IS NOT NULL
-      `).get()!.fork_point_provenance,
+      `)
+        .get()!.fork_point_provenance,
       "unresolved",
     );
   } finally {

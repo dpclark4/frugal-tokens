@@ -20,9 +20,11 @@
 
 .recent-sessions-heading h2 {
   margin: 0;
-  font: 700 var(--dashboard-type-section-title)/1.2 "Avenir Next", "Segoe UI",
+  font:
+    700 var(--dashboard-type-section-title)/1.2 "Avenir Next",
+    "Segoe UI",
     sans-serif;
-  letter-spacing: -.02em;
+  letter-spacing: -0.02em;
 }
 
 .recent-sessions-count {
@@ -74,7 +76,7 @@
 
 .recent-sessions-title-setting input:focus-visible,
 .recent-sessions-filter-menu input:focus-visible {
-  outline: 2px solid rgba(15, 113, 105, .3);
+  outline: 2px solid rgba(15, 113, 105, 0.3);
   outline-offset: 2px;
 }
 
@@ -83,7 +85,7 @@
   margin-bottom: 4px;
   color: var(--dashboard-muted);
   font: 600 var(--dashboard-type-label)/1 var(--mono);
-  letter-spacing: .09em;
+  letter-spacing: 0.09em;
   text-transform: uppercase;
 }
 
@@ -100,7 +102,9 @@
   background-color: var(--dashboard-panel);
   color: var(--dashboard-ink);
   font: var(--dashboard-type-table) var(--mono);
-  transition: border-color 120ms ease, background-color 120ms ease,
+  transition:
+    border-color 120ms ease,
+    background-color 120ms ease,
     box-shadow 120ms ease;
 }
 
@@ -143,7 +147,7 @@
 .recent-sessions-refresh:focus-visible {
   border-color: var(--dashboard-signal);
   outline: none;
-  box-shadow: 0 0 0 3px rgba(15, 113, 105, .12);
+  box-shadow: 0 0 0 3px rgba(15, 113, 105, 0.12);
 }
 
 .recent-sessions-filter-menu {
@@ -157,8 +161,9 @@
   border: 1px solid #c8d3d0;
   border-radius: 7px;
   background: var(--dashboard-panel);
-  box-shadow: 0 12px 32px rgba(32, 53, 48, .12),
-    0 2px 8px rgba(32, 53, 48, .06);
+  box-shadow:
+    0 12px 32px rgba(32, 53, 48, 0.12),
+    0 2px 8px rgba(32, 53, 48, 0.06);
 }
 
 .recent-sessions-filter-menu label {
@@ -200,7 +205,7 @@
 }
 
 .recent-sessions-table-wrap.is-loading {
-  opacity: .55;
+  opacity: 0.55;
   pointer-events: none;
 }
 
@@ -242,7 +247,7 @@
   padding: 3px 12px 0;
   color: #6d7874;
   font: 600 var(--dashboard-type-label)/1 var(--mono);
-  letter-spacing: .07em;
+  letter-spacing: 0.07em;
   text-align: left;
   text-transform: uppercase;
 }
@@ -289,7 +294,7 @@
 }
 
 .recent-sessions-sort-button:focus-visible {
-  outline: 2px solid rgba(15, 113, 105, .3);
+  outline: 2px solid rgba(15, 113, 105, 0.3);
   outline-offset: 2px;
 }
 
@@ -309,7 +314,9 @@
   border-bottom: 1px solid #d4ddda;
   background: var(--dashboard-panel);
   vertical-align: middle;
-  transition: background-color 110ms ease, border-color 110ms ease,
+  transition:
+    background-color 110ms ease,
+    border-color 110ms ease,
     box-shadow 110ms ease;
 }
 
@@ -420,7 +427,7 @@
   width: 13px;
   height: 13px;
   object-fit: contain;
-  opacity: .85;
+  opacity: 0.85;
 }
 
 .recent-session-harness.harness-opencode img {
@@ -517,7 +524,7 @@
   background: #edf1ef;
   color: #56645f;
   font: 600 var(--dashboard-type-micro)/1.1 var(--mono);
-  letter-spacing: .035em;
+  letter-spacing: 0.035em;
   text-transform: uppercase;
   white-space: nowrap;
 }
@@ -557,12 +564,12 @@
 .recent-session-cache-summary:focus-visible > strong {
   color: var(--dashboard-signal);
   text-decoration: underline;
-  text-decoration-color: rgba(15, 113, 105, .4);
+  text-decoration-color: rgba(15, 113, 105, 0.4);
   text-underline-offset: 3px;
 }
 
 .recent-session-cache-summary:focus-visible .recent-session-cache-breakdown {
-  outline: 2px solid rgba(15, 113, 105, .3);
+  outline: 2px solid rgba(15, 113, 105, 0.3);
   outline-offset: 2px;
 }
 
@@ -700,14 +707,14 @@
 
 .recent-sessions-pagination button:focus-visible,
 .recent-sessions-dialog button:focus-visible {
-  outline: 2px solid rgba(15, 113, 105, .35);
+  outline: 2px solid rgba(15, 113, 105, 0.35);
   outline-offset: 2px;
 }
 
 .recent-sessions-pagination button:disabled,
 .recent-sessions-refresh:disabled {
   cursor: default;
-  opacity: .45;
+  opacity: 0.45;
 }
 
 @keyframes recent-sessions-refresh-spin {
@@ -733,7 +740,7 @@
   display: grid;
   place-items: center;
   padding: 20px;
-  background: rgba(25, 38, 34, .35);
+  background: rgba(25, 38, 34, 0.35);
 }
 
 .recent-sessions-dialog {
@@ -742,12 +749,15 @@
   border: 1px solid #bac8c4;
   border-radius: 8px;
   background: var(--dashboard-panel);
-  box-shadow: 0 18px 50px rgba(22, 38, 33, .2);
+  box-shadow: 0 18px 50px rgba(22, 38, 33, 0.2);
 }
 
 .recent-sessions-dialog h2 {
   margin: 0;
-  font: 700 19px/1.25 "Avenir Next", "Segoe UI", sans-serif;
+  font:
+    700 19px/1.25 "Avenir Next",
+    "Segoe UI",
+    sans-serif;
 }
 
 .recent-sessions-dialog p {

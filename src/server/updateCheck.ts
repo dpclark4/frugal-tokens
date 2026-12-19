@@ -12,10 +12,7 @@ const hour = 60 * 60 * 1000;
 const retryDelay = 5 * 60 * 1000;
 
 export function createUpdateChecker(request: typeof fetch = fetch) {
-  const cache = new Map<
-    string,
-    { expires: number; result: Promise<UpdateStatus> }
-  >();
+  const cache = new Map<string, { expires: number; result: Promise<UpdateStatus> }>();
   const heads = new Map<string, { expires: number; result: Promise<string> }>();
   let githubBlockedUntil = 0;
   let budgetResetsAt = 0;
@@ -43,16 +40,14 @@ export function createUpdateChecker(request: typeof fetch = fetch) {
       signal: AbortSignal.timeout(5000),
     });
     if (
-      response.status === 429 || (response.status === 403 && (
-        response.headers.get("x-ratelimit-remaining") === "0" ||
-        response.headers.has("retry-after")
-      ))
+      response.status === 429 ||
+      (response.status === 403 &&
+        (response.headers.get("x-ratelimit-remaining") === "0" ||
+          response.headers.has("retry-after")))
     ) {
       const retry = response.headers.get("retry-after");
       const seconds = retry === null ? NaN : Number(retry);
-      const retryAt = Number.isFinite(seconds)
-        ? now + seconds * 1000
-        : Date.parse(retry ?? "");
+      const retryAt = Number.isFinite(seconds) ? now + seconds * 1000 : Date.parse(retry ?? "");
       const resetAt = Number(response.headers.get("x-ratelimit-reset")) * 1000;
       githubBlockedUntil = Math.max(
         githubBlockedUntil,
@@ -86,9 +81,9 @@ export function createUpdateChecker(request: typeof fetch = fetch) {
       signal: AbortSignal.timeout(5000),
     });
     if (!response.ok) throw new Error(`UNGH returned ${response.status}`);
-    const main = branchesSchema.parse(await response.json()).branches.find(
-      (branch) => branch.name === "main",
-    );
+    const main = branchesSchema
+      .parse(await response.json())
+      .branches.find((branch) => branch.name === "main");
     if (!main) throw new Error("UNGH main branch missing");
     return main.commit.sha;
   }
@@ -102,11 +97,12 @@ export function createUpdateChecker(request: typeof fetch = fetch) {
       const comparison = comparisonSchema.parse(
         await github(`/compare/${currentCommit}...${latestCommit}`),
       );
-      const status = comparison.status === "ahead"
-        ? "available"
-        : comparison.status === "identical" || comparison.status === "behind"
-        ? "current"
-        : "unknown";
+      const status =
+        comparison.status === "ahead"
+          ? "available"
+          : comparison.status === "identical" || comparison.status === "behind"
+            ? "current"
+            : "unknown";
       return { status, currentCommit, latestCommit };
     } catch {
       if (Date.now() < githubBlockedUntil) {
@@ -147,7 +143,8 @@ export function createUpdateChecker(request: typeof fetch = fetch) {
     cache.set(currentCommit, entry);
     void entry.result.then((result) => {
       if (
-        result.status === "unknown" || result.status === "possible" ||
+        result.status === "unknown" ||
+        result.status === "possible" ||
         Date.now() < githubBlockedUntil
       ) {
         entry.expires = Date.now() + retryDelay;

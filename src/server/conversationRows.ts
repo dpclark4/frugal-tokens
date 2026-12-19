@@ -88,9 +88,8 @@ export function baseSummary(
   const workingDirectory = row.working_directory ?? undefined;
   const summary: SessionSummary = {
     id: row.public_id ?? row.external_id,
-    workingDirectory: workingDirectory === undefined
-      ? undefined
-      : compactHomePath(workingDirectory),
+    workingDirectory:
+      workingDirectory === undefined ? undefined : compactHomePath(workingDirectory),
     harness: row.harness,
     title: row.title,
     updatedAt: row.updated_at,

@@ -44,16 +44,8 @@ import { contextRange, contextSize } from "../shared/contextMetrics.ts";
 import { canonicalModelId, displayModelName } from "../shared/modelNames.ts";
 import { rollupCosts } from "../shared/costMetrics.ts";
 import { summarizeWorkTime } from "../shared/workTime.ts";
-import {
-  computeModelCallCost,
-  modelGroups,
-  pricedModelIDs,
-} from "../shared/modelPricing.ts";
-import {
-  getSession,
-  getSessionCostScenario,
-  openSessionInGhostty,
-} from "./api.ts";
+import { computeModelCallCost, modelGroups, pricedModelIDs } from "../shared/modelPricing.ts";
+import { getSession, getSessionCostScenario, openSessionInGhostty } from "./api.ts";
 import { harnessIcon, harnessName } from "./harness.ts";
 import { modelIcon } from "./modelIcons.ts";
 import { costsMismatch, CostWarning } from "./CostWarning.tsx";
@@ -138,18 +130,19 @@ function estimatedActiveDuration(milliseconds: number) {
 
 function sessionWorkTime(session: SessionDetail) {
   const executionIntervals = session.turns.flatMap((turn) => {
-    const calls = turn.calls.filter((call) =>
-      !call.id.startsWith("context-operation:") &&
-      !call.id.startsWith("unmeasured:")
+    const calls = turn.calls.filter(
+      (call) => !call.id.startsWith("context-operation:") && !call.id.startsWith("unmeasured:"),
     );
     if (calls.length === 0) return [];
-    return [{
-      startedAt: turn.startedAt,
-      executionEndAt: Math.max(
-        turn.startedAt,
-        ...calls.map((call) => call.completedAt ?? call.startedAt),
-      ),
-    }];
+    return [
+      {
+        startedAt: turn.startedAt,
+        executionEndAt: Math.max(
+          turn.startedAt,
+          ...calls.map((call) => call.completedAt ?? call.startedAt),
+        ),
+      },
+    ];
   });
   return summarizeWorkTime(executionIntervals);
 }
@@ -168,15 +161,11 @@ function HarnessMark({ harness }: { harness: SessionDetail["harness"] }) {
 
 function ModelMark({ model }: { model: string }) {
   const icon = modelIcon(model);
-  return icon
-    ? (
-      <img
-        className={`sd-model-mark is-${icon.provider}`}
-        src={icon.source}
-        alt=""
-      />
-    )
-    : <Bot size={13} />;
+  return icon ? (
+    <img className={`sd-model-mark is-${icon.provider}`} src={icon.source} alt="" />
+  ) : (
+    <Bot size={13} />
+  );
 }
 
 function sessionTree(session: SessionDetail): SessionDetail[] {
@@ -184,9 +173,7 @@ function sessionTree(session: SessionDetail): SessionDetail[] {
 }
 
 function callsInTree(session: SessionDetail) {
-  return sessionTree(session).flatMap((item) =>
-    item.turns.flatMap((turn) => turn.calls)
-  );
+  return sessionTree(session).flatMap((item) => item.turns.flatMap((turn) => turn.calls));
 }
 
 function sessionBounds(session: SessionDetail) {
@@ -197,9 +184,7 @@ function sessionBounds(session: SessionDetail) {
   ]);
   const ends = tree.flatMap((item) => [
     ...(item.endedAt === undefined ? [] : [item.endedAt]),
-    ...item.turns.flatMap((turn) =>
-      turn.calls.map((call) => call.completedAt ?? call.startedAt)
-    ),
+    ...item.turns.flatMap((turn) => turn.calls.map((call) => call.completedAt ?? call.startedAt)),
   ]);
   return {
     start: starts.length === 0 ? undefined : Math.min(...starts),
@@ -211,23 +196,11 @@ function inclusiveTokens(session: SessionDetail): TokenUsage {
   if (session.inclusiveTokens) return session.inclusiveTokens;
   const tree = sessionTree(session);
   return {
-    uncachedInput: tree.reduce(
-      (sum, item) => sum + item.tokens.uncachedInput,
-      0,
-    ),
+    uncachedInput: tree.reduce((sum, item) => sum + item.tokens.uncachedInput, 0),
     cacheRead: tree.reduce((sum, item) => sum + item.tokens.cacheRead, 0),
-    cacheWrite: tree.reduce(
-      (sum, item) => sum + (item.tokens.cacheWrite ?? 0),
-      0,
-    ),
-    cacheWrite5m: tree.reduce(
-      (sum, item) => sum + (item.tokens.cacheWrite5m ?? 0),
-      0,
-    ),
-    cacheWrite1h: tree.reduce(
-      (sum, item) => sum + (item.tokens.cacheWrite1h ?? 0),
-      0,
-    ),
+    cacheWrite: tree.reduce((sum, item) => sum + (item.tokens.cacheWrite ?? 0), 0),
+    cacheWrite5m: tree.reduce((sum, item) => sum + (item.tokens.cacheWrite5m ?? 0), 0),
+    cacheWrite1h: tree.reduce((sum, item) => sum + (item.tokens.cacheWrite1h ?? 0), 0),
     freshPrompt: tree.reduce((sum, item) => sum + item.tokens.freshPrompt, 0),
     output: tree.reduce((sum, item) => sum + item.tokens.output, 0),
     reasoning: tree.reduce((sum, item) => sum + item.tokens.reasoning, 0),
@@ -235,11 +208,7 @@ function inclusiveTokens(session: SessionDetail): TokenUsage {
   };
 }
 
-function relativePathText(
-  value: string,
-  rootDirectory: string | undefined,
-  pathMode: PathMode,
-) {
+function relativePathText(value: string, rootDirectory: string | undefined, pathMode: PathMode) {
   if (pathMode === "absolute" || !rootDirectory) return value;
   const root = rootDirectory.replace(/\/+$/, "");
   const candidates = new Set([root]);
@@ -250,9 +219,7 @@ function relativePathText(
       const index = value.indexOf(suffix, offset);
       if (index < 0) break;
       let start = index;
-      while (
-        start > 0 && !['"', "'", " ", "\n", "\t"].includes(value[start - 1])
-      ) start--;
+      while (start > 0 && !['"', "'", " ", "\n", "\t"].includes(value[start - 1])) start--;
       const candidate = value.slice(start, index + suffix.length);
       if (candidate.includes("/")) candidates.add(candidate);
       offset = index + suffix.length;
@@ -276,7 +243,8 @@ function scenarioTokens(
     canonicalModelId(targetModel).startsWith("claude-") ||
     !sourceProvider.toLowerCase().includes("anthropic") ||
     tokens.cacheWrite === undefined
-  ) return { ...tokens, reasoning };
+  )
+    return { ...tokens, reasoning };
   const cacheWrite = tokens.cacheWrite;
   return {
     uncachedInput: tokens.uncachedInput + cacheWrite,
@@ -288,11 +256,7 @@ function scenarioTokens(
   };
 }
 
-function scenarioCallCost(
-  call: ModelCall,
-  model: CostScenario,
-  thinking: string,
-) {
+function scenarioCallCost(call: ModelCall, model: CostScenario, thinking: string) {
   const targetModel = model === "recorded" ? call.model : model;
   return computeModelCallCost(
     scenarioTokens(call.tokens, targetModel, thinking, call.provider),
@@ -302,14 +266,8 @@ function scenarioCallCost(
   );
 }
 
-function scenarioCost(
-  calls: ModelCall[],
-  model: CostScenario,
-  thinking: string,
-) {
-  return rollupCosts(
-    calls.map((call) => scenarioCallCost(call, model, thinking)),
-  );
+function scenarioCost(calls: ModelCall[], model: CostScenario, thinking: string) {
+  return rollupCosts(calls.map((call) => scenarioCallCost(call, model, thinking)));
 }
 
 function turnAnchor(sessionID: string, turn: number) {
@@ -330,19 +288,17 @@ function subagentLaunchTurnPath(
     if (childPath === undefined) continue;
     const launchTurn = session.turns.find((turn) =>
       turn.calls.some((call) =>
-        call.activity.tools.some((tool) => tool.childSessionID === child.id)
-      )
+        call.activity.tools.some((tool) => tool.childSessionID === child.id),
+      ),
     );
-    return launchTurn
-      ? [turnAnchor(session.id, launchTurn.number), ...childPath]
-      : childPath;
+    return launchTurn ? [turnAnchor(session.id, launchTurn.number), ...childPath] : childPath;
   }
   return undefined;
 }
 
 function sessionTurnIDs(session: SessionDetail) {
   return sessionTree(session).flatMap((item) =>
-    item.turns.map((turn) => turnAnchor(item.id, turn.number))
+    item.turns.map((turn) => turnAnchor(item.id, turn.number)),
   );
 }
 
@@ -350,17 +306,22 @@ function defaultCollapsedTurnIDs(session: SessionDetail) {
   const turns = sessionTurnIDs(session);
   const collapsed = new Set(turns);
   const hashTarget = globalThis.location.hash.slice(1);
-  const targetedTurn = turns.find((id) =>
-    hashTarget === id || hashTarget.startsWith(`${id}-call-`)
+  const targetedTurn = turns.find(
+    (id) => hashTarget === id || hashTarget.startsWith(`${id}-call-`),
   );
   const latestTurn = session.turns.at(-1);
-  const initiallyExpanded = targetedTurn ??
-    (latestTurn ? turnAnchor(session.id, latestTurn.number) : undefined);
+  const initiallyExpanded =
+    targetedTurn ?? (latestTurn ? turnAnchor(session.id, latestTurn.number) : undefined);
   if (initiallyExpanded) collapsed.delete(initiallyExpanded);
   return collapsed;
 }
 
-function DetailMetric({ label, value, detail, detailTitle }: {
+function DetailMetric({
+  label,
+  value,
+  detail,
+  detailTitle,
+}: {
   label: string;
   value: ReactNode;
   detail?: ReactNode;
@@ -375,20 +336,14 @@ function DetailMetric({ label, value, detail, detailTitle }: {
   );
 }
 
-function CostIntegrityValue({
-  reported,
-  computed,
-}: {
-  reported?: number;
-  computed?: number;
-}) {
+function CostIntegrityValue({ reported, computed }: { reported?: number; computed?: number }) {
   const missingComputed = computed === undefined && reported !== undefined;
   const mismatch = costsMismatch(reported, computed);
   const value = missingComputed
     ? money.format(reported)
     : computed === undefined
-    ? "Unpriced"
-    : money.format(computed);
+      ? "Unpriced"
+      : money.format(computed);
   return (
     <span className={`sd-cost-value${mismatch ? " is-warning" : ""}`}>
       <CostWarning reported={reported} computed={computed} />
@@ -493,30 +448,21 @@ function breadcrumbMetric(
 ) {
   const cost = scenarioCost(calls, model, thinking).cost ?? 0;
   const value = metric === "cost" ? cost : duration;
-  const formattedValue = metric === "cost"
-    ? money.format(cost)
-    : elapsed(0, duration) ?? "Unavailable";
+  const formattedValue =
+    metric === "cost" ? money.format(cost) : (elapsed(0, duration) ?? "Unavailable");
   return { value, formattedValue };
 }
 
-function linkedSubagentsForTurn(
-  turn: SessionDetail["turns"][number],
-  session: SessionDetail,
-) {
+function linkedSubagentsForTurn(turn: SessionDetail["turns"][number], session: SessionDetail) {
   const childIDs = new Set(
     turn.calls.flatMap((call) =>
-      call.activity.tools.flatMap((tool) =>
-        tool.childSessionID ? [tool.childSessionID] : []
-      )
+      call.activity.tools.flatMap((tool) => (tool.childSessionID ? [tool.childSessionID] : [])),
     ),
   );
   return session.subagents.filter((child) => childIDs.has(child.id));
 }
 
-function callsForTurn(
-  turn: SessionDetail["turns"][number],
-  session: SessionDetail,
-) {
+function callsForTurn(turn: SessionDetail["turns"][number], session: SessionDetail) {
   const subagents = linkedSubagentsForTurn(turn, session);
   return {
     subagents,
@@ -535,46 +481,27 @@ function turnSummary(
     (latest, call) => Math.max(latest, call.completedAt ?? call.startedAt),
     turn.startedAt,
   );
-  const cost = model === "recorded" && thinking === "recorded"
-    ? rollupCosts(calls.map((call) => call.computedCost))
-    : scenarioCost(calls, model, thinking);
-  const input = calls.reduce(
-    (total, call) => total + contextSize(call.tokens),
-    0,
-  );
-  const cacheRead = calls.reduce(
-    (total, call) => total + call.tokens.cacheRead,
-    0,
-  );
+  const cost =
+    model === "recorded" && thinking === "recorded"
+      ? rollupCosts(calls.map((call) => call.computedCost))
+      : scenarioCost(calls, model, thinking);
+  const input = calls.reduce((total, call) => total + contextSize(call.tokens), 0);
+  const cacheRead = calls.reduce((total, call) => total + call.tokens.cacheRead, 0);
   return {
     elapsed: elapsed(turn.startedAt, end),
     calls: turn.calls.length,
-    tools: turn.calls.reduce(
-      (total, call) => total + call.activity.tools.length,
-      0,
-    ),
+    tools: turn.calls.reduce((total, call) => total + call.activity.tools.length, 0),
     subagents: subagents.length,
     context: contextRange(turn.calls),
     input,
     cacheRead,
-    uncachedInput: calls.reduce(
-      (total, call) => total + call.tokens.uncachedInput,
-      0,
-    ),
-    cacheWrite: calls.reduce(
-      (total, call) => total + (call.tokens.cacheWrite ?? 0),
-      0,
-    ),
+    uncachedInput: calls.reduce((total, call) => total + call.tokens.uncachedInput, 0),
+    cacheWrite: calls.reduce((total, call) => total + (call.tokens.cacheWrite ?? 0), 0),
     reuse: input === 0 ? undefined : cacheRead / input,
     output: calls.reduce((total, call) => total + call.tokens.output, 0),
-    reasoning: calls.reduce(
-      (total, call) => total + call.tokens.reasoning,
-      0,
-    ),
+    reasoning: calls.reduce((total, call) => total + call.tokens.reasoning, 0),
     cost,
-    missCost: model === "recorded" && thinking === "recorded"
-      ? sessionMissCost(calls)
-      : undefined,
+    missCost: model === "recorded" && thinking === "recorded" ? sessionMissCost(calls) : undefined,
   };
 }
 
@@ -596,22 +523,14 @@ function breadcrumbEntries(
       turn.startedAt,
     );
     const duration = Math.max(0, end - turn.startedAt);
-    const turnMetric = breadcrumbMetric(
-      calls,
-      duration,
-      metric,
-      model,
-      thinking,
-    );
+    const turnMetric = breadcrumbMetric(calls, duration, metric, model, thinking);
     const id = turnAnchor(session.id, turn.number);
     const turnEntry = {
       id,
       label: `Turn ${turn.number}`,
       description: breadcrumbDescription(
         (turn.inputs ?? []).find((input) => input.kind === "text")?.preview,
-        `${turn.calls.length} direct model call${
-          turn.calls.length === 1 ? "" : "s"
-        }`,
+        `${turn.calls.length} direct model call${turn.calls.length === 1 ? "" : "s"}`,
       ),
       depth: 0 as const,
       ...turnMetric,
@@ -620,29 +539,18 @@ function breadcrumbEntries(
     return [
       turnEntry,
       ...turn.calls.map((call) => {
-        const callDuration = Math.max(
-          0,
-          (call.completedAt ?? call.startedAt) - call.startedAt,
-        );
+        const callDuration = Math.max(0, (call.completedAt ?? call.startedAt) - call.startedAt);
         return {
           id: callAnchor(session.id, turn.number, call.id),
           label: `Turn ${turn.number}, call ${call.callWithinTurn}`,
           description: breadcrumbDescription(
             call.preview,
-            `${
-              displayModelName(call.model)
-            } · ${call.activity.tools.length} tool call${
+            `${displayModelName(call.model)} · ${call.activity.tools.length} tool call${
               call.activity.tools.length === 1 ? "" : "s"
             }`,
           ),
           depth: 1 as const,
-          ...breadcrumbMetric(
-            [call],
-            callDuration,
-            metric,
-            model,
-            thinking,
-          ),
+          ...breadcrumbMetric([call], callDuration, metric, model, thinking),
         };
       }),
     ];
@@ -653,9 +561,7 @@ function breadcrumbColor(value: number, values: number[], enabled: boolean) {
   if (!enabled) return "var(--sd-ink-3)";
   const minimum = Math.min(...values);
   const maximum = Math.max(...values);
-  const ratio = maximum === minimum
-    ? 0.5
-    : (value - minimum) / (maximum - minimum);
+  const ratio = maximum === minimum ? 0.5 : (value - minimum) / (maximum - minimum);
   return `hsl(${Math.round(142 - ratio * 142)} 62% 52%)`;
 }
 
@@ -692,16 +598,12 @@ function SessionNavigator({
 
   useEffect(() => {
     if (!activeID || entries.some((entry) => entry.id === activeID)) return;
-    const parent = entries.find((entry) =>
-      entry.depth === 0 && activeID.startsWith(entry.id)
-    );
+    const parent = entries.find((entry) => entry.depth === 0 && activeID.startsWith(entry.id));
     setActiveID(parent?.id ?? entries[0]?.id);
   }, [entryKey, activeID]);
 
   useEffect(() => {
-    const transcript = document.querySelector<HTMLElement>(
-      ".sd-layout > .sd-transcript",
-    );
+    const transcript = document.querySelector<HTMLElement>(".sd-layout > .sd-transcript");
     const depthByID = new Map(entries.map((entry) => [entry.id, entry.depth]));
     const elements = entries.flatMap((entry) => {
       const element = document.getElementById(entry.id);
@@ -712,12 +614,12 @@ function SessionNavigator({
     }
     const observer = new IntersectionObserver(
       (observations) => {
-        const visible = observations.filter((item) => item.isIntersecting)
-          .sort((a, b) =>
-            (depthByID.get(b.target.id) ?? 0) -
-              (depthByID.get(a.target.id) ?? 0) ||
-            Math.abs(a.boundingClientRect.top) -
-              Math.abs(b.boundingClientRect.top)
+        const visible = observations
+          .filter((item) => item.isIntersecting)
+          .sort(
+            (a, b) =>
+              (depthByID.get(b.target.id) ?? 0) - (depthByID.get(a.target.id) ?? 0) ||
+              Math.abs(a.boundingClientRect.top) - Math.abs(b.boundingClientRect.top),
           );
         if (visible[0]) setActiveID(visible[0].target.id);
       },
@@ -734,8 +636,7 @@ function SessionNavigator({
       (candidate) => candidate.dataset.target === activeID,
     );
     if (!button) return;
-    const top = button.offsetTop - nav.clientHeight / 2 +
-      button.offsetHeight / 2;
+    const top = button.offsetTop - nav.clientHeight / 2 + button.offsetHeight / 2;
     nav.scrollTo({ top, behavior: "smooth" });
   }, [activeID]);
 
@@ -756,9 +657,9 @@ function SessionNavigator({
       top,
       color: breadcrumbColor(
         entry.value,
-        entries.filter((candidate) => candidate.depth === entry.depth).map(
-          (candidate) => candidate.value,
-        ),
+        entries
+          .filter((candidate) => candidate.depth === entry.depth)
+          .map((candidate) => candidate.value),
         metric !== "none",
       ),
     });
@@ -771,14 +672,13 @@ function SessionNavigator({
           <button
             key={entry.id}
             type="button"
-            className={`is-depth-${entry.depth}${
-              activeID === entry.id ? " is-active" : ""
-            }`}
+            className={`is-depth-${entry.depth}${activeID === entry.id ? " is-active" : ""}`}
             data-target={entry.id}
             style={{
               backgroundColor: breadcrumbColor(
                 entry.value,
-                entries.filter((candidate) => candidate.depth === entry.depth)
+                entries
+                  .filter((candidate) => candidate.depth === entry.depth)
                   .map((candidate) => candidate.value),
                 metric !== "none",
               ),
@@ -793,9 +693,11 @@ function SessionNavigator({
               const target = document.getElementById(entry.id);
               const transcript = target?.closest<HTMLElement>(".sd-transcript");
               if (!target || !transcript) return;
-              const top = transcript.scrollTop +
+              const top =
+                transcript.scrollTop +
                 target.getBoundingClientRect().top -
-                transcript.getBoundingClientRect().top - 16;
+                transcript.getBoundingClientRect().top -
+                16;
               transcript.scrollTo({
                 behavior: "smooth",
                 top,
@@ -851,9 +753,7 @@ function cacheMissKind(call: ModelCall): CacheMissKind | undefined {
   return undefined;
 }
 
-function CacheMissIcon(
-  { kind, size = 13 }: { kind: CacheMissKind; size?: number },
-) {
+function CacheMissIcon({ kind, size = 13 }: { kind: CacheMissKind; size?: number }) {
   if (kind === "compaction") {
     return <Minimize2 size={size} aria-hidden="true" />;
   }
@@ -876,33 +776,25 @@ function cacheMissLabel(kind: CacheMissKind) {
   return "Partial miss";
 }
 
-function CacheIssue({
-  call,
-  previousMessageAt,
-}: {
-  call: ModelCall;
-  previousMessageAt?: number;
-}) {
+function CacheIssue({ call, previousMessageAt }: { call: ModelCall; previousMessageAt?: number }) {
   const kind = cacheMissKind(call);
   if (!kind) return null;
-  const timeSinceLastMessage = kind === "ttl"
-    ? elapsed(previousMessageAt, call.startedAt)
-    : undefined;
+  const timeSinceLastMessage =
+    kind === "ttl" ? elapsed(previousMessageAt, call.startedAt) : undefined;
   return (
     <>
-      <span
-        className="sd-cache-issue"
-        title={cacheMissLabel(kind)}
-      >
+      <span className="sd-cache-issue" title={cacheMissLabel(kind)}>
         <CacheMissIcon kind={kind} />
         {cacheMissLabel(kind)}
       </span>
       {timeSinceLastMessage && (
         <span
           className="sd-cache-gap"
-          title={previousMessageAt === undefined
-            ? undefined
-            : `Previous message: ${fullTimestamp.format(previousMessageAt)}`}
+          title={
+            previousMessageAt === undefined
+              ? undefined
+              : `Previous message: ${fullTimestamp.format(previousMessageAt)}`
+          }
         >
           Time since last message: {timeSinceLastMessage}
         </span>
@@ -925,8 +817,8 @@ function CacheMissBadges({
       turn.calls.flatMap((call) => {
         const kind = cacheMissKind(call);
         return kind ? [{ kind, session: item, turn, call }] : [];
-      })
-    )
+      }),
+    ),
   );
   const kinds: CacheMissKind[] = [
     "compaction",
@@ -936,10 +828,12 @@ function CacheMissBadges({
     "full-miss",
     "partial-miss",
   ];
-  const groups = kinds.map((kind) => ({
-    kind,
-    occurrences: occurrences.filter((occurrence) => occurrence.kind === kind),
-  })).filter((group) => group.occurrences.length > 0);
+  const groups = kinds
+    .map((kind) => ({
+      kind,
+      occurrences: occurrences.filter((occurrence) => occurrence.kind === kind),
+    }))
+    .filter((group) => group.occurrences.length > 0);
   const openGroup = groups.find((group) => group.kind === openKind);
 
   useEffect(() => {
@@ -947,8 +841,7 @@ function CacheMissBadges({
     const closeOnOutsidePointer = (event: PointerEvent) => {
       if (
         !containerRef.current?.contains(
-          /* SAFETY: Document pointer events target DOM nodes accepted by contains. */ event
-            .target as Node,
+          /* SAFETY: Document pointer events target DOM nodes accepted by contains. */ event.target as Node,
         )
       ) {
         setOpenKind(undefined);
@@ -977,9 +870,8 @@ function CacheMissBadges({
             aria-expanded={openKind === group.kind}
             aria-controls={`cache-miss-${group.kind}`}
             onClick={() =>
-              setOpenKind((current) =>
-                current === group.kind ? undefined : group.kind
-              )}
+              setOpenKind((current) => (current === group.kind ? undefined : group.kind))
+            }
           >
             <CacheMissIcon kind={group.kind} size={12} />
             <span>{cacheMissLabel(group.kind)}</span>
@@ -996,17 +888,14 @@ function CacheMissBadges({
         >
           <header>
             <span>
-              <CacheMissIcon kind={openGroup.kind} />{" "}
-              {cacheMissLabel(openGroup.kind)}
+              <CacheMissIcon kind={openGroup.kind} /> {cacheMissLabel(openGroup.kind)}
             </span>
             <strong>{openGroup.occurrences.length}</strong>
           </header>
           <div>
             {openGroup.occurrences.map((occurrence) => {
               const input = contextSize(occurrence.call.tokens);
-              const reuse = input === 0
-                ? undefined
-                : occurrence.call.tokens.cacheRead / input;
+              const reuse = input === 0 ? undefined : occurrence.call.tokens.cacheRead / input;
               return (
                 <button
                   key={`${occurrence.session.id}-${occurrence.call.id}`}
@@ -1017,16 +906,12 @@ function CacheMissBadges({
                   }}
                 >
                   <span>
-                    {occurrence.session.id === session.id
-                      ? "Turn"
-                      : "Subagent turn"} {occurrence.turn.number} · Call{" "}
-                    {occurrence.call.callWithinTurn}
+                    {occurrence.session.id === session.id ? "Turn" : "Subagent turn"}{" "}
+                    {occurrence.turn.number} · Call {occurrence.call.callWithinTurn}
                   </span>
                   <small>
                     {displayModelName(occurrence.call.model)}
-                    {reuse === undefined
-                      ? ""
-                      : ` · ${(reuse * 100).toFixed(1)}% reused`}
+                    {reuse === undefined ? "" : ` · ${(reuse * 100).toFixed(1)}% reused`}
                   </small>
                   {occurrence.call.cacheMissCost !== undefined && (
                     <small className="sd-cache-miss-cost">
@@ -1062,25 +947,27 @@ function ToolEvent({
   const hasDetails = Boolean(tool.inputPreview || tool.outputPreview || child);
   useEffect(() => {
     if (
-      child && focusedCallAnchor &&
+      child &&
+      focusedCallAnchor &&
       sessionTree(child).some((item) =>
         item.turns.some((turn) =>
-          turn.calls.some((call) =>
-            callAnchor(item.id, turn.number, call.id) === focusedCallAnchor
-          )
-        )
+          turn.calls.some(
+            (call) => callAnchor(item.id, turn.number, call.id) === focusedCallAnchor,
+          ),
+        ),
       )
-    ) setOpen(true);
+    )
+      setOpen(true);
   }, [child, focusedCallAnchor]);
-  const failed = ["error", "failed", "cancelled"].includes(
-    tool.status.toLowerCase(),
-  );
-  const inputPreview = tool.inputPreview === undefined
-    ? undefined
-    : relativePathText(tool.inputPreview, rootDirectory, pathMode);
-  const outputPreview = tool.outputPreview === undefined
-    ? undefined
-    : relativePathText(tool.outputPreview, rootDirectory, pathMode);
+  const failed = ["error", "failed", "cancelled"].includes(tool.status.toLowerCase());
+  const inputPreview =
+    tool.inputPreview === undefined
+      ? undefined
+      : relativePathText(tool.inputPreview, rootDirectory, pathMode);
+  const outputPreview =
+    tool.outputPreview === undefined
+      ? undefined
+      : relativePathText(tool.outputPreview, rootDirectory, pathMode);
   const target = toolTarget(inputPreview);
   const childCalls = child === undefined ? 0 : callsInTree(child).length;
   const duration = elapsed(tool.startedAt, tool.completedAt) ?? tool.status;
@@ -1095,31 +982,26 @@ function ToolEvent({
         <span className={`sd-tool-status${failed ? " is-failed" : ""}`}>
           {failed ? <X size={12} /> : <Check size={12} />}
         </span>
-        {child
-          ? (
-            <strong className="sd-subagent-tool-label">
-              <Bot size={13} />
-              {child.agent ?? "Subagent"}
-              <span>subagent</span>
-            </strong>
-          )
-          : <strong>{tool.name}</strong>}
-        {child
-          ? (
-            <span className="sd-subagent-tool-title" title={child.title}>
-              {child.title}
-            </span>
-          )
-          : target
-          ? <code title={target}>{target}</code>
-          : (
-            <span
-              className="sd-tool-target-empty"
-              aria-label="Target unavailable"
-            >
-              —
-            </span>
-          )}
+        {child ? (
+          <strong className="sd-subagent-tool-label">
+            <Bot size={13} />
+            {child.agent ?? "Subagent"}
+            <span>subagent</span>
+          </strong>
+        ) : (
+          <strong>{tool.name}</strong>
+        )}
+        {child ? (
+          <span className="sd-subagent-tool-title" title={child.title}>
+            {child.title}
+          </span>
+        ) : target ? (
+          <code title={target}>{target}</code>
+        ) : (
+          <span className="sd-tool-target-empty" aria-label="Target unavailable">
+            —
+          </span>
+        )}
         <small>
           {child && `${childCalls} call${childCalls === 1 ? "" : "s"} · `}
           {duration}
@@ -1173,9 +1055,7 @@ function ToolGroup({
 }) {
   const [open, setOpen] = useState(true);
   if (call.activity.tools.length === 0) return null;
-  const childByID = new Map(
-    session.subagents.map((child) => [child.id, child]),
-  );
+  const childByID = new Map(session.subagents.map((child) => [child.id, child]));
   return (
     <Disclosure
       open={open}
@@ -1191,9 +1071,7 @@ function ToolGroup({
           <ToolEvent
             key={`${tool.name}-${index}`}
             tool={tool}
-            child={tool.childSessionID
-              ? childByID.get(tool.childSessionID)
-              : undefined}
+            child={tool.childSessionID ? childByID.get(tool.childSessionID) : undefined}
             depth={depth}
             pathMode={pathMode}
             rootDirectory={rootDirectory}
@@ -1205,9 +1083,8 @@ function ToolGroup({
 }
 
 function ReasoningSummary({ call }: { call: ModelCall }) {
-  const hasReasoning = call.activity.hasReasoning ||
-    call.tokens.reasoning > 0 ||
-    call.reasoningSetting !== undefined;
+  const hasReasoning =
+    call.activity.hasReasoning || call.tokens.reasoning > 0 || call.reasoningSetting !== undefined;
   if (!hasReasoning) return null;
   const callDuration = elapsed(call.startedAt, call.completedAt);
   return (
@@ -1224,31 +1101,29 @@ function ContextEvents({ call }: { call: ModelCall }) {
   return (
     <div className="sd-context-events">
       {events.map((event) => {
-        const summary = event.compaction?.checkpointItems.find((item) =>
-          item.kind === "summary" && item.contentAvailability === "plaintext" &&
-          item.contentPreview !== undefined
+        const summary = event.compaction?.checkpointItems.find(
+          (item) =>
+            item.kind === "summary" &&
+            item.contentAvailability === "plaintext" &&
+            item.contentPreview !== undefined,
         );
         return (
-          <div
-            className="sd-context-event"
-            key={`${event.sourceOrder}-${event.type}`}
-          >
+          <div className="sd-context-event" key={`${event.sourceOrder}-${event.type}`}>
             <span>
               <Minimize2 size={12} />
               {event.type === "compaction" ? "Context compacted" : event.type}
               {event.compaction?.preContextTokens !== undefined &&
                 event.compaction.postContextTokens !== undefined && (
-                <small>
-                  {compact.format(event.compaction.preContextTokens)} →{" "}
-                  {compact.format(
-                    event.compaction.postContextTokens,
-                  )}
-                </small>
-              )}
+                  <small>
+                    {compact.format(event.compaction.preContextTokens)} →{" "}
+                    {compact.format(event.compaction.postContextTokens)}
+                  </small>
+                )}
             </span>
             {summary && (
               <pre className="sd-compaction-summary">
-                {summary.contentPreview}{summary.truncated ? "…" : ""}
+                {summary.contentPreview}
+                {summary.truncated ? "…" : ""}
               </pre>
             )}
           </div>
@@ -1258,10 +1133,7 @@ function ContextEvents({ call }: { call: ModelCall }) {
   );
 }
 
-function previousComparableCallStartedAt(
-  session: SessionDetail,
-  currentCall: ModelCall,
-) {
+function previousComparableCallStartedAt(session: SessionDetail, currentCall: ModelCall) {
   let previousStartedAt: number | undefined;
   for (const turn of session.turns) {
     for (const call of turn.calls) {
@@ -1295,13 +1167,12 @@ function CallBlock({
   const id = callAnchor(session.id, turnNumber, call.id);
   const missCost = sessionMissCost([call]);
   const launchedSubagents = new Set(
-    call.activity.tools.flatMap((tool) =>
-      tool.childSessionID ? [tool.childSessionID] : []
-    ),
+    call.activity.tools.flatMap((tool) => (tool.childSessionID ? [tool.childSessionID] : [])),
   ).size;
-  const previousMessageAt = call.cacheAssessment?.cause === "ttl"
-    ? previousComparableCallStartedAt(session, call)
-    : undefined;
+  const previousMessageAt =
+    call.cacheAssessment?.cause === "ttl"
+      ? previousComparableCallStartedAt(session, call)
+      : undefined;
   return (
     <section
       className={`sd-call${focusedCallAnchor === id ? " is-targeted" : ""}`}
@@ -1314,9 +1185,7 @@ function CallBlock({
         </span>
         <strong>{displayModelName(call.model)}</strong>
         <span>Call {call.callWithinTurn}</span>
-        <span>
-          {elapsed(call.startedAt, call.completedAt) ?? "Timing unavailable"}
-        </span>
+        <span>{elapsed(call.startedAt, call.completedAt) ?? "Timing unavailable"}</span>
         {effort && (
           <em className="sd-call-effort" title={`Thinking level: ${effort}`}>
             <Gauge size={11} />
@@ -1326,14 +1195,10 @@ function CallBlock({
         {launchedSubagents > 0 && (
           <span
             className="sd-call-subagent"
-            title={`Launched ${launchedSubagents} subagent${
-              launchedSubagents === 1 ? "" : "s"
-            }`}
+            title={`Launched ${launchedSubagents} subagent${launchedSubagents === 1 ? "" : "s"}`}
           >
             <Bot size={11} />
-            {launchedSubagents === 1
-              ? "Subagent"
-              : `${launchedSubagents} subagents`}
+            {launchedSubagents === 1 ? "Subagent" : `${launchedSubagents} subagents`}
           </span>
         )}
         <CacheIssue call={call} previousMessageAt={previousMessageAt} />
@@ -1359,34 +1224,25 @@ function CallBlock({
         )}
         <div className="sd-call-stats">
           <span className="sd-call-costs">
-            <CostIntegrityValue
-              reported={call.reportedCost}
-              computed={call.computedCost}
-            />
+            <CostIntegrityValue reported={call.reportedCost} computed={call.computedCost} />
             {missCost && (
               <span title={missCost.title}>
                 {" · "}
-                {missCost.amount === "unavailable"
-                  ? "miss cost unavailable"
-                  : (
-                    <>
-                      <span
-                        className={missCost.isPositive
-                          ? "sd-miss-amount"
-                          : undefined}
-                      >
-                        {missCost.amount} miss cost
-                      </span>
-                    </>
-                  )}
+                {missCost.amount === "unavailable" ? (
+                  "miss cost unavailable"
+                ) : (
+                  <>
+                    <span className={missCost.isPositive ? "sd-miss-amount" : undefined}>
+                      {missCost.amount} miss cost
+                    </span>
+                  </>
+                )}
               </span>
             )}
           </span>
           <span>{compact.format(input)} context</span>
           <span>{compact.format(call.tokens.cacheRead)} cached</span>
-          {reuse !== undefined && (
-            <span>{(reuse * 100).toFixed(1)}% reused</span>
-          )}
+          {reuse !== undefined && <span>{(reuse * 100).toFixed(1)}% reused</span>}
           <span>{compact.format(call.tokens.output)} output</span>
           {call.tokens.reasoning > 0 && (
             <span>{compact.format(call.tokens.reasoning)} reasoning</span>
@@ -1410,54 +1266,43 @@ function TurnBlock({
   pathMode: PathMode;
   rootDirectory?: string;
 }) {
-  const {
-    collapsedTurnIDs,
-    model,
-    thinking,
-    toggleTurn,
-    turnColors,
-  } = useContext(TurnCollapseContext);
+  const { collapsedTurnIDs, model, thinking, toggleTurn, turnColors } =
+    useContext(TurnCollapseContext);
   const id = turnAnchor(session.id, turn.number);
   const collapsed = collapsedTurnIDs.has(id);
   const turnColor = turnColors.get(id);
   const summary = turnSummary(turn, session, model, thinking);
-  const text = (turn.inputs ?? []).filter((input) => input.kind === "text")
-    .map((input) => input.preview).filter((value): value is string =>
-      Boolean(value)
-    )
+  const text = (turn.inputs ?? [])
+    .filter((input) => input.kind === "text")
+    .map((input) => input.preview)
+    .filter((value): value is string => Boolean(value))
     .join("\n");
   const images = (turn.inputs ?? []).filter((input) => input.kind === "image");
-  const attachments = (turn.inputs ?? []).filter((input) =>
-    input.kind !== "text" && input.kind !== "image"
+  const attachments = (turn.inputs ?? []).filter(
+    (input) => input.kind !== "text" && input.kind !== "image",
   );
-  const textTruncated = (turn.inputs ?? []).some((input) =>
-    input.kind === "text" && input.truncated
+  const textTruncated = (turn.inputs ?? []).some(
+    (input) => input.kind === "text" && input.truncated,
   );
-  const summaryCost = summary.cost.cost === undefined
-    ? "Unpriced"
-    : `${money.format(summary.cost.cost)}${
-      summary.cost.hasUnpricedCost ? "+" : ""
-    }`;
+  const summaryCost =
+    summary.cost.cost === undefined
+      ? "Unpriced"
+      : `${money.format(summary.cost.cost)}${summary.cost.hasUnpricedCost ? "+" : ""}`;
   const summaryCostTitle = summary.cost.hasUnpricedCost
     ? "Known cost; some calls could not be priced"
     : "Computed cost, including linked subagents";
+  // SAFETY: React accepts this owned CSS custom property at runtime.
+  const turnStyle = turnColor ? ({ "--sd-turn-color": turnColor } as CSSProperties) : undefined;
   return (
-    <article
-      className={`sd-turn${collapsed ? " is-collapsed" : ""}`}
-      id={id}
-      style={turnColor
-        ? (/* SAFETY: React accepts this owned CSS custom property at runtime. */ {
-          "--sd-turn-color": turnColor,
-        } as CSSProperties)
-        : undefined}
-    >
+    <article className={`sd-turn${collapsed ? " is-collapsed" : ""}`} id={id} style={turnStyle}>
       <div
         className="sd-user-message"
         onClick={(event) => {
           if (
             event.target instanceof Element &&
             event.target.closest("button, a, input, select, textarea")
-          ) return;
+          )
+            return;
           if (globalThis.getSelection()?.toString()) return;
           toggleTurn(id);
         }}
@@ -1500,19 +1345,14 @@ function TurnBlock({
               type="button"
               className="sd-turn-toggle"
               aria-expanded={!collapsed}
-              aria-label={`${
-                collapsed ? "Expand" : "Collapse"
-              } turn ${turn.number}`}
+              aria-label={`${collapsed ? "Expand" : "Collapse"} turn ${turn.number}`}
               onClick={() => toggleTurn(id)}
             >
               <ChevronDown size={14} />
             </button>
           </header>
           <div className="sd-turn-summary" aria-label="Turn summary">
-            <span
-              className="sd-turn-metric sd-turn-activity"
-              title="Direct activity"
-            >
+            <span className="sd-turn-metric sd-turn-activity" title="Direct activity">
               <strong>
                 {summary.calls} call{summary.calls === 1 ? "" : "s"}
               </strong>
@@ -1523,11 +1363,11 @@ function TurnBlock({
                       ? `${summary.tools} tool${summary.tools === 1 ? "" : "s"}`
                       : undefined,
                     summary.subagents > 0
-                      ? `${summary.subagents} subagent${
-                        summary.subagents === 1 ? "" : "s"
-                      }`
+                      ? `${summary.subagents} subagent${summary.subagents === 1 ? "" : "s"}`
                       : undefined,
-                  ].filter(Boolean).join(" · ")}
+                  ]
+                    .filter(Boolean)
+                    .join(" · ")}
                 </small>
               )}
             </span>
@@ -1542,9 +1382,7 @@ function TurnBlock({
               </strong>{" "}
               context
               {summary.context.first !== undefined && (
-                <small>
-                  {compact.format(summary.context.first.size)} start
-                </small>
+                <small>{compact.format(summary.context.first.size)} start</small>
               )}
             </span>
             <span
@@ -1561,7 +1399,9 @@ function TurnBlock({
                   summary.cacheWrite > 0
                     ? `${compact.format(summary.cacheWrite)} written`
                     : undefined,
-                ].filter(Boolean).join(" · ")}
+                ]
+                  .filter(Boolean)
+                  .join(" · ")}
               </small>
             </span>
             <span
@@ -1573,39 +1413,24 @@ function TurnBlock({
                 <small>{compact.format(summary.reasoning)} reasoning</small>
               )}
             </span>
-            <span
-              className="sd-turn-metric sd-turn-cost"
-              title={summaryCostTitle}
-            >
+            <span className="sd-turn-metric sd-turn-cost" title={summaryCostTitle}>
               <strong>{summaryCost}</strong>
               {summary.missCost && (
                 <small title={summary.missCost.title}>
-                  <span
-                    className={summary.missCost.isPositive
-                      ? "sd-miss-amount"
-                      : undefined}
-                  >
+                  <span className={summary.missCost.isPositive ? "sd-miss-amount" : undefined}>
                     miss cost {summary.missCost.amount}
                   </span>
                 </small>
               )}
             </span>
           </div>
-          {collapsed
-            ? (
-              <p className="sd-turn-collapsed-preview">
-                {text || "Non-text input"}
-              </p>
-            )
-            : text
-            ? (
-              <ExpandableText
-                text={text}
-                truncated={textTruncated}
-                threshold={520}
-              />
-            )
-            : <p className="sd-non-text-input">Non-text input</p>}
+          {collapsed ? (
+            <p className="sd-turn-collapsed-preview">{text || "Non-text input"}</p>
+          ) : text ? (
+            <ExpandableText text={text} truncated={textTruncated} threshold={520} />
+          ) : (
+            <p className="sd-non-text-input">Non-text input</p>
+          )}
           {!collapsed && (images.length > 0 || attachments.length > 0) && (
             <div className="sd-input-chips">
               {images.map((input, index) => (
@@ -1634,8 +1459,9 @@ function TurnBlock({
                   call={call}
                   session={session}
                   turnNumber={turn.number}
-                  effort={call.reasoningSetting?.settingValue ??
-                    turn.reasoningSetting?.settingValue}
+                  effort={
+                    call.reasoningSetting?.settingValue ?? turn.reasoningSetting?.settingValue
+                  }
                   depth={depth}
                   pathMode={pathMode}
                   rootDirectory={rootDirectory}
@@ -1668,12 +1494,13 @@ function SubagentDisclosure({
       focusedCallAnchor &&
       sessionTree(session).some((item) =>
         item.turns.some((turn) =>
-          turn.calls.some((call) =>
-            callAnchor(item.id, turn.number, call.id) === focusedCallAnchor
-          )
-        )
+          turn.calls.some(
+            (call) => callAnchor(item.id, turn.number, call.id) === focusedCallAnchor,
+          ),
+        ),
       )
-    ) setOpen(true);
+    )
+      setOpen(true);
   }, [focusedCallAnchor, session]);
   return (
     <Disclosure
@@ -1687,9 +1514,7 @@ function SubagentDisclosure({
       <div className="sd-subagent-heading">
         <strong>{session.title}</strong>
         <span>
-          {[...new Set(session.models.map(canonicalModelId))].map(
-            displayModelName,
-          ).join(" · ")}
+          {[...new Set(session.models.map(canonicalModelId))].map(displayModelName).join(" · ")}
         </span>
       </div>
       <SessionTranscript
@@ -1702,10 +1527,7 @@ function SubagentDisclosure({
   );
 }
 
-function branchDepth(
-  branch: ConversationBranch,
-  branches: Map<string, ConversationBranch>,
-) {
+function branchDepth(branch: ConversationBranch, branches: Map<string, ConversationBranch>) {
   let depth = 0;
   let parentID = branch.parentID;
   const visited = new Set<string>();
@@ -1728,13 +1550,11 @@ function branchPathTurns(
   visited.add(branch.id);
   const parent = branch.parentID ? branches.get(branch.parentID) : undefined;
   const ancestors = parent
-    ? branchPathTurns(parent, branches, visited).filter((turn) =>
-      branch.forkedFromTurn === undefined || turn <= branch.forkedFromTurn
-    )
+    ? branchPathTurns(parent, branches, visited).filter(
+        (turn) => branch.forkedFromTurn === undefined || turn <= branch.forkedFromTurn,
+      )
     : [];
-  return [...new Set([...ancestors, ...branch.turnNumbers])].sort((a, b) =>
-    a - b
-  );
+  return [...new Set([...ancestors, ...branch.turnNumbers])].sort((a, b) => a - b);
 }
 
 function orderedBranches(branches: ConversationBranch[]) {
@@ -1758,7 +1578,8 @@ function branchCostForTurns(
   thinking: string,
 ) {
   const selected = new Set(turnNumbers);
-  const calls = session.turns.filter((turn) => selected.has(turn.number))
+  const calls = session.turns
+    .filter((turn) => selected.has(turn.number))
     .flatMap((turn) => callsForTurn(turn, session).calls);
   return model === "recorded" && thinking === "recorded"
     ? rollupCosts(calls.map((call) => call.computedCost))
@@ -1789,8 +1610,7 @@ function BranchControl({
   const container = useRef<HTMLDivElement>(null);
   const byID = new Map(branches.map((branch) => [branch.id, branch]));
   const ordered = orderedBranches(branches);
-  const latestID = [...branches].sort((a, b) => b.updatedAt - a.updatedAt)[0]
-    ?.id;
+  const latestID = [...branches].sort((a, b) => b.updatedAt - a.updatedAt)[0]?.id;
   const allTurnNumbers = session.turns.map((turn) => turn.number);
   const allCost = branchCostForTurns(session, allTurnNumbers, model, thinking);
 
@@ -1799,10 +1619,10 @@ function BranchControl({
     const close = (event: MouseEvent) => {
       if (
         !container.current?.contains(
-          /* SAFETY: Document pointer events target DOM nodes accepted by contains. */ event
-            .target as Node,
+          /* SAFETY: Document pointer events target DOM nodes accepted by contains. */ event.target as Node,
         )
-      ) setOpen(false);
+      )
+        setOpen(false);
     };
     const escape = (event: KeyboardEvent) => {
       if (event.key === "Escape") setOpen(false);
@@ -1833,18 +1653,10 @@ function BranchControl({
         <strong>{branches.length} branches</strong>
       </button>
       {open && (
-        <div
-          className="sd-branch-panel"
-          role="dialog"
-          aria-label="Conversation branches"
-        >
+        <div className="sd-branch-panel" role="dialog" aria-label="Conversation branches">
           <div className="sd-branch-panel-heading">
             <strong>Conversation branches</strong>
-            <button
-              type="button"
-              aria-label="Close"
-              onClick={() => setOpen(false)}
-            >
+            <button type="button" aria-label="Close" onClick={() => setOpen(false)}>
               <X size={14} />
             </button>
           </div>
@@ -1869,29 +1681,15 @@ function BranchControl({
               const pathTurns = branchPathTurns(branch, byID);
               const segmentTurns = branch.turnNumbers;
               const depth = branchDepth(branch, byID);
-              const siblings = branches.filter((item) =>
-                item.parentID === branch.parentID
-              );
+              const siblings = branches.filter((item) => item.parentID === branch.parentID);
               const isLastSibling = siblings.at(-1)?.id === branch.id;
-              const segmentCost = branchCostForTurns(
-                session,
-                segmentTurns,
-                model,
-                thinking,
-              );
-              const pathCost = branchCostForTurns(
-                session,
-                pathTurns,
-                model,
-                thinking,
-              );
+              const segmentCost = branchCostForTurns(session, segmentTurns, model, thinking);
+              const pathCost = branchCostForTurns(session, pathTurns, model, thinking);
               return (
                 <button
                   type="button"
                   key={branch.id}
-                  className={`sd-branch-path${
-                    selected?.id === branch.id ? " is-selected" : ""
-                  }`}
+                  className={`sd-branch-path${selected?.id === branch.id ? " is-selected" : ""}`}
                   style={
                     // SAFETY: React accepts this owned CSS custom property at runtime.
                     {
@@ -1918,17 +1716,13 @@ function BranchControl({
                   </span>
                   <span className="sd-branch-stats">
                     <span>
-                      {depth === 0
-                        ? `${segmentTurns.length} turns`
-                        : `${segmentTurns.length} new`}
+                      {depth === 0 ? `${segmentTurns.length} turns` : `${segmentTurns.length} new`}
                     </span>
                     {depth > 0 && <small>{pathTurns.length} total</small>}
                   </span>
                   <span className="sd-branch-cost">
                     <strong>{branchCostText(segmentCost)}</strong>
-                    {depth > 0 && (
-                      <small>{branchCostText(pathCost)} path</small>
-                    )}
+                    {depth > 0 && <small>{branchCostText(pathCost)} path</small>}
                   </span>
                 </button>
               );
@@ -1958,15 +1752,11 @@ function SessionTranscript({
   const launched = new Set(
     session.turns.flatMap((turn) =>
       turn.calls.flatMap((call) =>
-        call.activity.tools.flatMap((tool) =>
-          tool.childSessionID ? [tool.childSessionID] : []
-        )
-      )
+        call.activity.tools.flatMap((tool) => (tool.childSessionID ? [tool.childSessionID] : [])),
+      ),
     ),
   );
-  const unlinkedSubagents = session.subagents.filter((child) =>
-    !launched.has(child.id)
-  );
+  const unlinkedSubagents = session.subagents.filter((child) => !launched.has(child.id));
   const shownTurns = visibleTurnNumbers
     ? session.turns.filter((turn) => visibleTurnNumbers.has(turn.number))
     : session.turns;
@@ -1975,8 +1765,7 @@ function SessionTranscript({
     <div className={`sd-transcript${depth > 0 ? " is-nested" : ""}`}>
       {shownTurns.map((turn) => (
         <Fragment key={turn.number}>
-          {turn.number === firstDivergentTurn &&
-            focusedBranch?.forkedFromTurn !== undefined && (
+          {turn.number === firstDivergentTurn && focusedBranch?.forkedFromTurn !== undefined && (
             <div className="sd-fork-divider">
               <span>Forked from Turn {focusedBranch.forkedFromTurn}</span>
             </div>
@@ -2004,7 +1793,11 @@ function SessionTranscript({
   );
 }
 
-function MetadataRow({ label, children, mono = false }: {
+function MetadataRow({
+  label,
+  children,
+  mono = false,
+}: {
   label: string;
   children: ReactNode;
   mono?: boolean;
@@ -2020,31 +1813,32 @@ function MetadataRow({ label, children, mono = false }: {
 function workBlockTimeRange(start: number, end: number) {
   const startParts = workBlockTime.formatToParts(start);
   const endParts = workBlockTime.formatToParts(end);
-  const startPeriod = startParts.find((part) => part.type === "dayPeriod")
-    ?.value;
+  const startPeriod = startParts.find((part) => part.type === "dayPeriod")?.value;
   const endPeriod = endParts.find((part) => part.type === "dayPeriod")?.value;
-  const formattedStart = startPeriod !== undefined && startPeriod === endPeriod
-    ? startParts.filter((part) => part.type !== "dayPeriod").map((part) =>
-      part.value
-    ).join("").trim()
-    : workBlockTime.format(start);
+  const formattedStart =
+    startPeriod !== undefined && startPeriod === endPeriod
+      ? startParts
+          .filter((part) => part.type !== "dayPeriod")
+          .map((part) => part.value)
+          .join("")
+          .trim()
+      : workBlockTime.format(start);
   return `${formattedStart}–${workBlockTime.format(end)}`;
 }
 
 function workBlockRange(start: number, end: number) {
   const startDate = new Date(start);
   const endDate = new Date(end);
-  const sameDate = startDate.getFullYear() === endDate.getFullYear() &&
+  const sameDate =
+    startDate.getFullYear() === endDate.getFullYear() &&
     startDate.getMonth() === endDate.getMonth() &&
     startDate.getDate() === endDate.getDate();
   const timeRange = workBlockTimeRange(start, end);
   if (sameDate) return `${workBlockDate.format(start)} · ${timeRange}`;
-  return `${workBlockDate.format(start)}, ${
-    timeRange.replace(
-      "–",
-      `–${workBlockDate.format(end)}, `,
-    )
-  }`;
+  return `${workBlockDate.format(start)}, ${timeRange.replace(
+    "–",
+    `–${workBlockDate.format(end)}, `,
+  )}`;
 }
 
 function WorkBlocks({ workTime }: { workTime: WorkTimeSummary }) {
@@ -2056,10 +1850,10 @@ function WorkBlocks({ workTime }: { workTime: WorkTimeSummary }) {
     const closeOnOutsidePointer = (event: PointerEvent) => {
       if (
         !containerRef.current?.contains(
-          /* SAFETY: Document pointer events target DOM nodes accepted by contains. */ event
-            .target as Node,
+          /* SAFETY: Document pointer events target DOM nodes accepted by contains. */ event.target as Node,
         )
-      ) setOpen(false);
+      )
+        setOpen(false);
     };
     const closeOnEscape = (event: KeyboardEvent) => {
       if (event.key === "Escape") setOpen(false);
@@ -2103,12 +1897,8 @@ function WorkBlocks({ workTime }: { workTime: WorkTimeSummary }) {
               <div className="sd-work-block-item" key={interval.start}>
                 <span>{index + 1}</span>
                 <div>
-                  <strong>
-                    {workBlockRange(interval.start, interval.end)}
-                  </strong>
-                  <small>
-                    {estimatedActiveDuration(interval.end - interval.start)}
-                  </small>
+                  <strong>{workBlockRange(interval.start, interval.end)}</strong>
+                  <small>{estimatedActiveDuration(interval.end - interval.start)}</small>
                 </div>
               </div>
             ))}
@@ -2142,9 +1932,7 @@ async function copyText(value: string) {
 
 function SessionID({ session }: { session: SessionDetail }) {
   const [copied, setCopied] = useState(false);
-  const label = session.harness === "pi"
-    ? piSessionIDLabel(session.id)
-    : session.id;
+  const label = session.harness === "pi" ? piSessionIDLabel(session.id) : session.id;
 
   async function copySessionID() {
     try {
@@ -2157,7 +1945,9 @@ function SessionID({ session }: { session: SessionDetail }) {
 
   return (
     <span className="sd-session-id">
-      <span className="sd-session-id-value" title={session.id}>{label}</span>
+      <span className="sd-session-id-value" title={session.id}>
+        {label}
+      </span>
       <button
         type="button"
         className="sd-copy-button"
@@ -2186,13 +1976,11 @@ function SubagentLinks({
       <div className="sd-subagent-links">
         {subagents.map((subagent) => {
           const calls = callsInTree(subagent);
-          const firstTurn = subagent.turns.find((turn) =>
-            turn.calls.length > 0
-          );
+          const firstTurn = subagent.turns.find((turn) => turn.calls.length > 0);
           const firstCall = firstTurn?.calls[0];
-          const cost = subagent.inclusiveComputedCost ??
-            rollupCosts(sessionTree(subagent).map((item) => item.computedCost))
-              .cost;
+          const cost =
+            subagent.inclusiveComputedCost ??
+            rollupCosts(sessionTree(subagent).map((item) => item.computedCost)).cost;
           return (
             <button
               key={subagent.id}
@@ -2219,7 +2007,9 @@ function SubagentLinks({
                     subagent.agent ?? "Subagent",
                     `${calls.length} call${calls.length === 1 ? "" : "s"}`,
                     cost === undefined ? undefined : money.format(cost),
-                  ].filter(Boolean).join(" · ")}
+                  ]
+                    .filter(Boolean)
+                    .join(" · ")}
                 </small>
               </span>
               {firstCall && <ChevronRight size={13} aria-hidden="true" />}
@@ -2280,19 +2070,15 @@ function Metadata({
   const contextLatest = context.latest?.size ?? session.contextLatest;
   const contextPeak = context.peak?.size ?? session.contextPeak;
   const contextInputs = sessionTree(session).flatMap((item) =>
-    item.turns.flatMap((turn) => turn.inputs ?? [])
+    item.turns.flatMap((turn) => turn.inputs ?? []),
   );
-  const imageInputs = calls.reduce(
-    (total, call) => total + (call.activity.images ?? 0),
-    0,
-  );
-  const fileInputs =
-    contextInputs.filter((input) => input.kind === "file").length;
-  const cacheMisses =
-    calls.filter((call) =>
+  const imageInputs = calls.reduce((total, call) => total + (call.activity.images ?? 0), 0);
+  const fileInputs = contextInputs.filter((input) => input.kind === "file").length;
+  const cacheMisses = calls.filter(
+    (call) =>
       call.cacheAssessment?.status === "partial-hit" ||
-      call.cacheAssessment?.status === "full-miss"
-    ).length;
+      call.cacheAssessment?.status === "full-miss",
+  ).length;
   const directModels = new Set<string>();
   const models = new Set<string>();
   const thinkingByModel = new Map<string, Set<string>>();
@@ -2302,8 +2088,7 @@ function Metadata({
       for (const call of turn.calls) {
         const id = canonicalModelId(call.model);
         ids.add(id);
-        const value = call.reasoningSetting?.settingValue ??
-          turn.reasoningSetting?.settingValue;
+        const value = call.reasoningSetting?.settingValue ?? turn.reasoningSetting?.settingValue;
         if (value === undefined) continue;
         const values = thinkingByModel.get(id) ?? new Set<string>();
         values.add(value);
@@ -2315,11 +2100,9 @@ function Metadata({
       if (item === session) directModels.add(id);
     }
   }
-  const delta = scenario === undefined || actualCost === undefined
-    ? undefined
-    : scenario.cost - actualCost;
-  const isAnthropicScenario = model !== "recorded" &&
-    canonicalModelId(model).startsWith("claude-");
+  const delta =
+    scenario === undefined || actualCost === undefined ? undefined : scenario.cost - actualCost;
+  const isAnthropicScenario = model !== "recorded" && canonicalModelId(model).startsWith("claude-");
   return (
     <aside className="sd-metadata">
       <section>
@@ -2329,12 +2112,8 @@ function Metadata({
             {session.workingDirectory}
           </MetadataRow>
         )}
-        <MetadataRow label="Harness">
-          {harnessName(session.harness)}
-        </MetadataRow>
-        {session.agent && (
-          <MetadataRow label="Agent type">{session.agent}</MetadataRow>
-        )}
+        <MetadataRow label="Harness">{harnessName(session.harness)}</MetadataRow>
+        {session.agent && <MetadataRow label="Agent type">{session.agent}</MetadataRow>}
         <MetadataRow label="Session ID" mono>
           <SessionID session={session} />
         </MetadataRow>
@@ -2350,7 +2129,9 @@ function Metadata({
           </button>
         )}
         {canOpenInGhostty && ghosttyError && (
-          <div className="sd-launch-error" role="alert">{ghosttyError}</div>
+          <div className="sd-launch-error" role="alert">
+            {ghosttyError}
+          </div>
         )}
       </section>
       <section>
@@ -2362,9 +2143,7 @@ function Metadata({
               <div className="sd-model-row" key={model}>
                 <span className="sd-model-identity">
                   <ModelMark model={model} />
-                  <span className="sd-model-name">
-                    {displayModelName(model)}
-                  </span>
+                  <span className="sd-model-name">{displayModelName(model)}</span>
                   {!directModels.has(model) && (
                     <span
                       className="sd-model-subagent-only"
@@ -2401,12 +2180,8 @@ function Metadata({
           <div className="sd-context-input-counts">
             {imageInputs > 0 && (
               <span
-                aria-label={`${imageInputs} image input${
-                  imageInputs === 1 ? "" : "s"
-                }`}
-                title={`${imageInputs} image input${
-                  imageInputs === 1 ? "" : "s"
-                }`}
+                aria-label={`${imageInputs} image input${imageInputs === 1 ? "" : "s"}`}
+                title={`${imageInputs} image input${imageInputs === 1 ? "" : "s"}`}
               >
                 <Image size={14} aria-hidden="true" />
                 <strong>{integer.format(imageInputs)}</strong>
@@ -2414,9 +2189,7 @@ function Metadata({
             )}
             {fileInputs > 0 && (
               <span
-                aria-label={`${fileInputs} file input${
-                  fileInputs === 1 ? "" : "s"
-                }`}
+                aria-label={`${fileInputs} file input${fileInputs === 1 ? "" : "s"}`}
                 title={`${fileInputs} file input${fileInputs === 1 ? "" : "s"}`}
               >
                 <FileText size={14} aria-hidden="true" />
@@ -2426,33 +2199,24 @@ function Metadata({
           </div>
         )}
         <MetadataRow label="Starting">
-          {contextStarting === undefined
-            ? "Unavailable"
-            : compact.format(contextStarting)}
+          {contextStarting === undefined ? "Unavailable" : compact.format(contextStarting)}
         </MetadataRow>
         <MetadataRow label="Latest">
-          {contextLatest === undefined
-            ? "Unavailable"
-            : compact.format(contextLatest)}
+          {contextLatest === undefined ? "Unavailable" : compact.format(contextLatest)}
         </MetadataRow>
         {contextPeak !== contextLatest && (
           <MetadataRow label="Peak">
-            {contextPeak === undefined
-              ? "Unavailable"
-              : compact.format(contextPeak)}
+            {contextPeak === undefined ? "Unavailable" : compact.format(contextPeak)}
           </MetadataRow>
         )}
-        <MetadataRow label="Cache misses">
-          {integer.format(cacheMisses)}
-        </MetadataRow>
+        <MetadataRow label="Cache misses">{integer.format(cacheMisses)}</MetadataRow>
         <CacheMissBadges session={session} onJumpToCall={onJumpToCall} />
       </section>
       <section>
         <h2>Estimated work</h2>
         <MetadataRow label="Total">
           <span title="Estimated from interaction cadence. It may include up to five minutes before the first recorded turn and inferred work between nearby turns.">
-            {estimatedActiveDuration(workTime.activeMilliseconds) ??
-              "Unavailable"}
+            {estimatedActiveDuration(workTime.activeMilliseconds) ?? "Unavailable"}
           </span>
         </MetadataRow>
         <WorkBlocks workTime={workTime} />
@@ -2462,11 +2226,7 @@ function Metadata({
         <h2>View</h2>
         <div className="sd-setting">
           <span>Turns</span>
-          <button
-            type="button"
-            className="sd-setting-action"
-            onClick={onToggleAllTurns}
-          >
+          <button type="button" className="sd-setting-action" onClick={onToggleAllTurns}>
             {turnsExpanded ? "Collapse all" : "Expand all"}
           </button>
         </div>
@@ -2489,11 +2249,13 @@ function Metadata({
         <div className="sd-setting">
           <span>Turn color</span>
           <span className="sd-setting-segmented is-three">
-            {([
-              ["none", "None"],
-              ["time", "Time"],
-              ["cost", "Cost"],
-            ] as const).map(([value, label]) => (
+            {(
+              [
+                ["none", "None"],
+                ["time", "Time"],
+                ["cost", "Cost"],
+              ] as const
+            ).map(([value, label]) => (
               <button
                 key={value}
                 type="button"
@@ -2511,10 +2273,7 @@ function Metadata({
         <h2>Compare model pricing</h2>
         <label className="sd-setting">
           <span>Model</span>
-          <select
-            value={model}
-            onChange={(event) => onModelChange(event.target.value)}
-          >
+          <select value={model} onChange={(event) => onModelChange(event.target.value)}>
             <option value="recorded">Select a model</option>
             {Object.entries(modelGroups).map(([label, ids]) => (
               <optgroup key={label} label={label}>
@@ -2534,9 +2293,11 @@ function Metadata({
               value={cacheTtl}
               onChange={(event) =>
                 onCacheTtlChange(
-                  /* SAFETY: The cache TTL select renders only 5m and 1h. */ event
-                    .target.value as "5m" | "1h",
-                )}
+                  /* SAFETY: The cache TTL select renders only 5m and 1h. */ event.target.value as
+                    | "5m"
+                    | "1h",
+                )
+              }
             >
               <option value="5m">5 minutes</option>
               <option value="1h">1 hour</option>
@@ -2551,14 +2312,12 @@ function Metadata({
                 {scenarioLoading
                   ? "Estimating…"
                   : scenario === undefined
-                  ? "Unavailable"
-                  : money.format(scenario.cost)}
+                    ? "Unavailable"
+                    : money.format(scenario.cost)}
               </span>
               {delta !== undefined && Math.abs(delta) > 0.00005 && (
                 <span
-                  className={`sd-cost-scenario-delta ${
-                    delta > 0 ? "is-higher" : "is-lower"
-                  }`}
+                  className={`sd-cost-scenario-delta ${delta > 0 ? "is-higher" : "is-lower"}`}
                   title={`${money.format(Math.abs(delta))} ${
                     delta > 0 ? "more" : "less"
                   } than recorded`}
@@ -2574,27 +2333,22 @@ function Metadata({
                   Input <b>{money.format(scenario.breakdown.input)}</b>
                 </span>
                 <span>
-                  Cache reads{" "}
-                  <b>{money.format(scenario.breakdown.cacheRead)}</b>
+                  Cache reads <b>{money.format(scenario.breakdown.cacheRead)}</b>
                 </span>
                 <span>
-                  Cache writes{" "}
-                  <b>{money.format(scenario.breakdown.cacheWrite)}</b>
+                  Cache writes <b>{money.format(scenario.breakdown.cacheWrite)}</b>
                 </span>
                 <span>
                   Output <b>{money.format(scenario.breakdown.output)}</b>
                 </span>
               </div>
             )}
-            {scenario?.hasUnpricedCost && (
-              <small>Some calls could not be priced</small>
-            )}
+            {scenario?.hasUnpricedCost && <small>Some calls could not be priced</small>}
           </div>
         )}
         <p className="sd-scenario-note">
-          Use this as a directional estimate. Another model or thinking level
-          may make different calls or produce different output. Subagents are
-          excluded.
+          Use this as a directional estimate. Another model or thinking level may make different
+          calls or produce different output. Subagents are excluded.
         </p>
       </section>
     </aside>
@@ -2605,7 +2359,9 @@ function LoadingSession() {
   return (
     <div className="sd-loading">
       <span className="sd-pixel-loader" aria-hidden="true">
-        {Array.from({ length: 9 }, (_, index) => <i key={index} />)}
+        {Array.from({ length: 9 }, (_, index) => (
+          <i key={index} />
+        ))}
       </span>
       <span>Reading session</span>
     </div>
@@ -2629,8 +2385,11 @@ function DetailNavigation({
         href={backHref}
         onClick={(event) => {
           if (
-            event.button !== 0 || event.metaKey || event.ctrlKey ||
-            event.shiftKey || event.altKey
+            event.button !== 0 ||
+            event.metaKey ||
+            event.ctrlKey ||
+            event.shiftKey ||
+            event.altKey
           ) {
             return;
           }
@@ -2639,7 +2398,8 @@ function DetailNavigation({
           globalThis.history.back();
         }}
       >
-        <ArrowLeft size={14} />Sessions
+        <ArrowLeft size={14} />
+        Sessions
       </a>
       <button
         className="sd-theme-toggle"
@@ -2669,19 +2429,14 @@ export function SessionDetailPage() {
   const [ghosttyOpening, setGhosttyOpening] = useState(false);
   const [ghosttyError, setGhosttyError] = useState<string>();
   const [theme, setTheme] = useState<SessionTheme>(() =>
-    localStorage.getItem(SESSION_THEME_KEY) === "dark" ? "dark" : "light"
+    localStorage.getItem(SESSION_THEME_KEY) === "dark" ? "dark" : "light",
   );
-  const [collapsedTurnIDs, setCollapsedTurnIDs] = useState<Set<string>>(
-    () => new Set(),
-  );
+  const [collapsedTurnIDs, setCollapsedTurnIDs] = useState<Set<string>>(() => new Set());
   const [focusedCallAnchor, setFocusedCallAnchor] = useState<string>();
 
   useEffect(() => {
     if (!focusedCallAnchor) return;
-    const timeout = globalThis.setTimeout(
-      () => setFocusedCallAnchor(undefined),
-      3000,
-    );
+    const timeout = globalThis.setTimeout(() => setFocusedCallAnchor(undefined), 3000);
     return () => globalThis.clearTimeout(timeout);
   }, [focusedCallAnchor]);
 
@@ -2689,18 +2444,18 @@ export function SessionDetailPage() {
     let active = true;
     setSession(undefined);
     setError(undefined);
-    getSession(sessionId, harness).then((result) => {
-      if (active) {
-        setSession(result);
-        setCollapsedTurnIDs(defaultCollapsedTurnIDs(result));
-      }
-    }).catch((reason) => {
-      if (active) {
-        setError(
-          reason instanceof Error ? reason.message : "Unable to load session",
-        );
-      }
-    });
+    getSession(sessionId, harness)
+      .then((result) => {
+        if (active) {
+          setSession(result);
+          setCollapsedTurnIDs(defaultCollapsedTurnIDs(result));
+        }
+      })
+      .catch((reason) => {
+        if (active) {
+          setError(reason instanceof Error ? reason.message : "Unable to load session");
+        }
+      });
     return () => {
       active = false;
     };
@@ -2745,9 +2500,7 @@ export function SessionDetailPage() {
     try {
       await openSessionInGhostty(sessionId, harness);
     } catch (reason) {
-      setGhosttyError(
-        reason instanceof Error ? reason.message : "Unable to open Ghostty",
-      );
+      setGhosttyError(reason instanceof Error ? reason.message : "Unable to open Ghostty");
     } finally {
       setGhosttyOpening(false);
     }
@@ -2755,11 +2508,7 @@ export function SessionDetailPage() {
   if (!session) {
     return (
       <main className={`session-detail-page is-${theme}`}>
-        <DetailNavigation
-          backHref={backHref}
-          theme={theme}
-          onThemeChange={changeTheme}
-        />
+        <DetailNavigation backHref={backHref} theme={theme} onThemeChange={changeTheme} />
         <div className="sd-shell">
           {error ? <div className="sd-error">{error}</div> : <LoadingSession />}
         </div>
@@ -2785,15 +2534,10 @@ export function SessionDetailPage() {
   const workTime = sessionWorkTime(session);
   const activeDuration = estimatedActiveDuration(workTime.activeMilliseconds);
   const turnCount = tree.reduce((sum, item) => sum + item.turns.length, 0);
-  const toolCount = calls.reduce(
-    (sum, call) => sum + call.activity.tools.length,
-    0,
-  );
-  const rootCost = session.computedCost ?? rollupCosts(
-    session.turns.flatMap((turn) =>
-      turn.calls.map((call) => call.computedCost)
-    ),
-  ).cost;
+  const toolCount = calls.reduce((sum, call) => sum + call.activity.tools.length, 0);
+  const rootCost =
+    session.computedCost ??
+    rollupCosts(session.turns.flatMap((turn) => turn.calls.map((call) => call.computedCost))).cost;
   const computed = rollupCosts(tree.map((item) => item.computedCost)).cost;
   const cost = session.inclusiveComputedCost ?? computed;
   const reportedCosts = tree.map((item) => item.reportedCost);
@@ -2801,72 +2545,69 @@ export function SessionDetailPage() {
     ? reportedCosts.reduce((total, item) => total + item!, 0)
     : undefined;
   const subagents = tree.length - 1;
-  const subagentCost = rollupCosts(
-    tree.slice(1).map((item) => item.computedCost),
+  const subagentCost = rollupCosts(tree.slice(1).map((item) => item.computedCost));
+  const subagentMissCost = tree.slice(1).reduce((sum, item) => sum + (item.cacheMissCost ?? 0), 0);
+  const hasCacheMisses = calls.some(
+    (call) =>
+      call.cacheAssessment?.status === "partial-hit" ||
+      call.cacheAssessment?.status === "full-miss",
   );
-  const subagentMissCost = tree.slice(1).reduce(
-    (sum, item) => sum + (item.cacheMissCost ?? 0),
-    0,
+  const hasPricedCacheMissCost = calls.some(
+    (call) =>
+      (call.cacheAssessment?.status === "partial-hit" ||
+        call.cacheAssessment?.status === "full-miss") &&
+      call.cacheMissCost !== undefined,
   );
-  const hasCacheMisses = calls.some((call) =>
-    call.cacheAssessment?.status === "partial-hit" ||
-    call.cacheAssessment?.status === "full-miss"
-  );
-  const hasPricedCacheMissCost = calls.some((call) =>
-    (call.cacheAssessment?.status === "partial-hit" ||
-      call.cacheAssessment?.status === "full-miss") &&
-    call.cacheMissCost !== undefined
-  );
-  const totalMissCost = !hasCacheMisses || !hasPricedCacheMissCost ||
-      session.inclusiveCacheMissCost === undefined
-    ? undefined
-    : formatMissCost(
-      session.inclusiveCacheMissCost,
-      session.inclusiveHasUnpricedCacheMissCost,
+  const totalMissCost =
+    !hasCacheMisses || !hasPricedCacheMissCost || session.inclusiveCacheMissCost === undefined
+      ? undefined
+      : formatMissCost(session.inclusiveCacheMissCost, session.inclusiveHasUnpricedCacheMissCost);
+  const subagentHasMisses = tree
+    .slice(1)
+    .some((item) =>
+      item.turns.some((turn) =>
+        turn.calls.some(
+          (call) =>
+            call.cacheAssessment?.status === "partial-hit" ||
+            call.cacheAssessment?.status === "full-miss",
+        ),
+      ),
     );
-  const subagentHasMisses = tree.slice(1).some((item) =>
-    item.turns.some((turn) =>
-      turn.calls.some((call) =>
-        call.cacheAssessment?.status === "partial-hit" ||
-        call.cacheAssessment?.status === "full-miss"
-      )
-    )
-  );
-  const subagentMissesUnpriced = tree.slice(1).some((item) =>
-    item.hasUnpricedCacheMissCost
-  );
-  const costDetail = subagents > 0 || totalMissCost !== undefined
-    ? (
+  const subagentMissesUnpriced = tree.slice(1).some((item) => item.hasUnpricedCacheMissCost);
+  const costDetail =
+    subagents > 0 || totalMissCost !== undefined ? (
       <span className="sd-cost-summary-lines">
         {subagents > 0 && (
           <span
-            title={subagentHasMisses
-              ? `${
-                formatMissCost(subagentMissCost, subagentMissesUnpriced)
-              } subagent miss cost; included in total miss cost`
-              : undefined}
+            title={
+              subagentHasMisses
+                ? `${formatMissCost(
+                    subagentMissCost,
+                    subagentMissesUnpriced,
+                  )} subagent miss cost; included in total miss cost`
+                : undefined
+            }
           >
             {subagentCost.cost === undefined
               ? "Subagents unpriced"
               : `${money.format(subagentCost.cost)}${
-                subagentCost.hasUnpricedCost ? "+" : ""
-              } subagents`}
+                  subagentCost.hasUnpricedCost ? "+" : ""
+                } subagents`}
           </span>
         )}
         {totalMissCost !== undefined && (
           <span
-            className={(session.inclusiveCacheMissCost ?? 0) > 0
-              ? "sd-miss-amount"
-              : undefined}
+            className={(session.inclusiveCacheMissCost ?? 0) > 0 ? "sd-miss-amount" : undefined}
           >
             {totalMissCost} miss cost
           </span>
         )}
       </span>
-    )
-    : undefined;
-  const canOpenInGhostty = session.harness === "pi" ||
-    session.harness === "opencode" || session.harness === "claude-code" ||
+    ) : undefined;
+  const canOpenInGhostty =
+    session.harness === "pi" ||
+    session.harness === "opencode" ||
+    session.harness === "claude-code" ||
     session.harness === "codex";
   function jumpToCall(occurrence: CallOccurrence) {
     if (selectedBranch) {
@@ -2876,14 +2617,11 @@ export function SessionDetailPage() {
         resetScroll: false,
       });
     }
-    const callID = callAnchor(
-      occurrence.session.id,
-      occurrence.turn.number,
-      occurrence.call.id,
-    );
-    const targetID = occurrence.jumpTarget === "turn"
-      ? turnAnchor(occurrence.session.id, occurrence.turn.number)
-      : callID;
+    const callID = callAnchor(occurrence.session.id, occurrence.turn.number, occurrence.call.id);
+    const targetID =
+      occurrence.jumpTarget === "turn"
+        ? turnAnchor(occurrence.session.id, occurrence.turn.number)
+        : callID;
     setFocusedCallAnchor(callID);
     const turnsToExpand = [
       ...(subagentLaunchTurnPath(rootSession, occurrence.session.id) ?? []),
@@ -2897,12 +2635,13 @@ export function SessionDetailPage() {
     let attempts = 0;
     const focusTarget = () => {
       const target = document.getElementById(targetID);
-      const transcript = target?.closest<HTMLElement>(
-        ".sd-transcript:not(.is-nested)",
-      );
+      const transcript = target?.closest<HTMLElement>(".sd-transcript:not(.is-nested)");
       if (target && transcript) {
-        const top = transcript.scrollTop + target.getBoundingClientRect().top -
-          transcript.getBoundingClientRect().top - 16;
+        const top =
+          transcript.scrollTop +
+          target.getBoundingClientRect().top -
+          transcript.getBoundingClientRect().top -
+          16;
         transcript.scrollTo({ behavior: "smooth", top });
         target.focus({ preventScroll: true });
       } else if (attempts++ < 20) {
@@ -2922,18 +2661,13 @@ export function SessionDetailPage() {
   ).filter((entry) => entry.depth === 0);
   const rootValues = rootBreadcrumbs.map((entry) => entry.value);
   const turnColors = new Map(
-    color === "none" ? [] : rootBreadcrumbs.map((entry) => [
-      entry.id,
-      breadcrumbColor(entry.value, rootValues, true),
-    ]),
+    color === "none"
+      ? []
+      : rootBreadcrumbs.map((entry) => [entry.id, breadcrumbColor(entry.value, rootValues, true)]),
   );
   return (
     <main className={`session-detail-page is-${theme}`}>
-      <DetailNavigation
-        backHref={backHref}
-        theme={theme}
-        onThemeChange={changeTheme}
-      />
+      <DetailNavigation backHref={backHref} theme={theme} onThemeChange={changeTheme} />
       <div className="sd-shell">
         <header className="sd-session-header">
           <div className="sd-session-title-row">
@@ -2954,7 +2688,8 @@ export function SessionDetailPage() {
                   search: (current) => ({ ...current, branch: branchID }),
                   replace: true,
                   resetScroll: false,
-                })}
+                })
+              }
             />
           )}
         </header>
@@ -2963,23 +2698,22 @@ export function SessionDetailPage() {
           <DetailMetric
             label="Elapsed"
             value={elapsed(bounds.start, bounds.end) ?? "Unavailable"}
-            detail={activeDuration === undefined ? undefined : (
-              <>
-                <span>{activeDuration} estimated work</span>
-                <span className="sd-detail-continuation">
-                  {integer.format(workTime.blocks)}{" "}
-                  block{workTime.blocks === 1 ? "" : "s"}
-                </span>
-              </>
-            )}
+            detail={
+              activeDuration === undefined ? undefined : (
+                <>
+                  <span>{activeDuration} estimated work</span>
+                  <span className="sd-detail-continuation">
+                    {integer.format(workTime.blocks)} block{workTime.blocks === 1 ? "" : "s"}
+                  </span>
+                </>
+              )
+            }
             detailTitle="Estimated from interaction cadence. It may include up to five minutes before the first recorded turn and inferred work between nearby turns."
           />
           <DetailMetric
             label="Activity"
             value={`${integer.format(turnCount)} turns`}
-            detail={`${integer.format(calls.length)} calls · ${
-              integer.format(toolCount)
-            } tools`}
+            detail={`${integer.format(calls.length)} calls · ${integer.format(toolCount)} tools`}
           />
           <DetailMetric
             label="Processed input"
@@ -2988,20 +2722,20 @@ export function SessionDetailPage() {
               session.harness === "claude-code"
                 ? undefined
                 : `${compact.format(tokens.uncachedInput)} uncached`,
-              reuse === undefined
-                ? "Reuse unavailable"
-                : `${(reuse * 100).toFixed(1)}% reused`,
+              reuse === undefined ? "Reuse unavailable" : `${(reuse * 100).toFixed(1)}% reused`,
               (tokens.cacheWrite ?? 0) > 0
                 ? `${compact.format(tokens.cacheWrite ?? 0)} written`
                 : undefined,
-            ].filter(Boolean).join(" · ")}
+            ]
+              .filter(Boolean)
+              .join(" · ")}
           />
           <DetailMetric
             label="Output"
             value={compact.format(tokens.output)}
-            detail={tokens.reasoning > 0
-              ? `${compact.format(tokens.reasoning)} reasoning`
-              : undefined}
+            detail={
+              tokens.reasoning > 0 ? `${compact.format(tokens.reasoning)} reasoning` : undefined
+            }
           />
           <DetailMetric
             label="Cost"
@@ -3060,33 +2794,36 @@ export function SessionDetailPage() {
               workTime={workTime}
               turnsExpanded={turnsExpanded}
               onToggleAllTurns={() =>
-                setCollapsedTurnIDs(
-                  turnsExpanded ? new Set(turnIDs) : new Set(),
-                )}
+                setCollapsedTurnIDs(turnsExpanded ? new Set(turnIDs) : new Set())
+              }
               onPathModeChange={(value) =>
                 navigate({
                   search: (current) => ({ ...current, paths: value }),
                   replace: true,
                   resetScroll: false,
-                })}
+                })
+              }
               onColorMetricChange={(value) =>
                 navigate({
                   search: (current) => ({ ...current, color: value }),
                   replace: true,
                   resetScroll: false,
-                })}
+                })
+              }
               onModelChange={(value) =>
                 navigate({
                   search: (current) => ({ ...current, model: value }),
                   replace: true,
                   resetScroll: false,
-                })}
+                })
+              }
               onCacheTtlChange={(value) =>
                 navigate({
                   search: (current) => ({ ...current, cacheTtl: value }),
                   replace: true,
                   resetScroll: false,
-                })}
+                })
+              }
               onJumpToCall={jumpToCall}
               canOpenInGhostty={canOpenInGhostty}
               ghosttyOpening={ghosttyOpening}

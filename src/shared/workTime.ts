@@ -15,8 +15,8 @@ export type WorkExecutionInterval = {
 export function estimatedWorkIntervals(
   executionIntervals: WorkExecutionInterval[],
 ): WorkInterval[] {
-  const turns = executionIntervals.toSorted((a, b) =>
-    a.startedAt - b.startedAt || a.executionEndAt - b.executionEndAt
+  const turns = executionIntervals.toSorted(
+    (a, b) => a.startedAt - b.startedAt || a.executionEndAt - b.executionEndAt,
   );
   return turns.map((turn, index) => {
     if (index === 0) {
@@ -43,11 +43,7 @@ export function mergeWorkIntervals(
   end = Number.POSITIVE_INFINITY,
 ) {
   const merged: WorkInterval[] = [];
-  for (
-    const interval of intervals.toSorted((a, b) =>
-      a.start - b.start || a.end - b.end
-    )
-  ) {
+  for (const interval of intervals.toSorted((a, b) => a.start - b.start || a.end - b.end)) {
     const clipped = {
       start: Math.max(start, interval.start),
       end: Math.min(end, interval.end),
@@ -64,14 +60,9 @@ export function mergeWorkIntervals(
 }
 
 export function summarizeWorkTime(executionIntervals: WorkExecutionInterval[]) {
-  const intervals = mergeWorkIntervals(
-    estimatedWorkIntervals(executionIntervals),
-  );
+  const intervals = mergeWorkIntervals(estimatedWorkIntervals(executionIntervals));
   return {
-    activeMilliseconds: intervals.reduce(
-      (sum, interval) => sum + interval.end - interval.start,
-      0,
-    ),
+    activeMilliseconds: intervals.reduce((sum, interval) => sum + interval.end - interval.start, 0),
     blocks: intervals.length,
     intervals,
   };
