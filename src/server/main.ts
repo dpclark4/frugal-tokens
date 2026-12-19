@@ -123,7 +123,7 @@ const ampCliPath = (() => {
     console.warn("[config] amp disabled: AMP_CLI_PATH is not set");
     return undefined;
   }
-  return configured;
+  return expandHomePath(configured);
 })();
 const cursorCapturePath = (() => {
   const explicit = process.env.CURSOR_SSE_CAPTURE_PATH;

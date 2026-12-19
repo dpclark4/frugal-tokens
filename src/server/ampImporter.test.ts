@@ -675,8 +675,27 @@ describe("syncAmpSessions", () => {
         },
         {
           role: "info",
+          protocolMessageID: "M-info1",
           createdAt: "2026-11-19T16:00:30.000Z",
-          content: [{ type: "summary", summary: { type: "message" } }],
+          content: [{
+            type: "summary",
+            summary: {
+              type: "message",
+              summary: "Compacted earlier discussion.",
+            },
+          }],
+        },
+        {
+          role: "user",
+          protocolMessageID: "M-u-empty",
+          createdAt: "2026-11-19T16:00:35.000Z",
+          content: [{ type: "text", text: "Interrupted prompt" }],
+        },
+        {
+          role: "assistant",
+          protocolMessageID: "M-a-empty",
+          createdAt: "2026-11-19T16:00:36.000Z",
+          content: [{ type: "text", text: "Partial reply without usage" }],
         },
         {
           role: "user",
@@ -718,6 +737,12 @@ describe("syncAmpSessions", () => {
           },
           content: [{ type: "text", text: "Answer 3" }],
         },
+        {
+          role: "user",
+          protocolMessageID: "M-u-trailing",
+          createdAt: "2026-11-19T16:01:20.000Z",
+          content: [{ type: "text", text: "Unanswered trailing prompt" }],
+        },
       ],
     });
 
@@ -737,6 +762,9 @@ describe("syncAmpSessions", () => {
     const detail = reads.getSession("amp", "T-amp-pricing-compaction");
     ok(detail);
     const priced = priceSessionDetail(detail);
+    // Empty turns (assistant without usage + unanswered trailing prompt) are dropped
+    strictEqual(priced.userTurns, 3);
+    deepStrictEqual(priced.turns.map((turn) => turn.number), [1, 2, 3]);
     // gpt-5.4 and grok-4-6 have no paid cache-write rate -> folded into uncachedInput
     strictEqual(priced.turns[0].calls[0].tokens.uncachedInput, 40_000);
     strictEqual(priced.turns[0].calls[0].tokens.cacheWrite, undefined);
@@ -748,10 +776,17 @@ describe("syncAmpSessions", () => {
     strictEqual(priced.turns[2].calls[0].tokens.cacheWrite, 20_000);
     ok((priced.turns[2].calls[0].computedCost ?? 0) > 0);
     ok(priced.computedCost !== undefined && priced.computedCost > 0);
-    // Compaction event is attached before the post-compaction call
+    // Compaction event carries structured detail and remaps to renumbered turn 2
+    const compactionEvent = priced.turns[1].calls[0].contextEventsBefore?.[0];
+    strictEqual(compactionEvent?.type, "compaction");
     strictEqual(
-      priced.turns[1].calls[0].contextEventsBefore?.[0]?.type,
-      "compaction",
+      compactionEvent?.compaction?.checkpointCompleteness,
+      "summary-only",
+    );
+    strictEqual(compactionEvent?.compaction?.resultKind, "plaintext-summary");
+    strictEqual(
+      compactionEvent?.compaction?.checkpointItems[0]?.contentPreview,
+      "Compacted earlier discussion.",
     );
   });
 });

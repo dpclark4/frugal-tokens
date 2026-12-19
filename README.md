@@ -1,7 +1,7 @@
 # Frugal Tokens
 
 A local, read-only view of token usage and reported cost in OpenCode, Claude
-Code, PI, Codex, and Cursor sessions.
+Code, PI, Codex, Cursor, and Amp sessions.
 
 Requires Node 26 and pnpm 12.10.1. Deno 2.9.2 is needed only for formatting.
 Node 24 is not supported because the application uses native `Temporal`.

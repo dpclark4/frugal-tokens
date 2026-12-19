@@ -16,7 +16,7 @@ import {
 
 const execFileAsync = promisify(execFile);
 
-const parserVersion = "amp-conversation-6";
+const parserVersion = "amp-conversation-7";
 const projectionName = "conversation";
 const ampSourceLocation = "amp-cli";
 const listPageSize = 100;
@@ -139,7 +139,7 @@ function isSettledAmpThread(
 ): boolean {
   const state = agentStateName(thread);
   if (state !== undefined && state !== "idle") return false;
-  return sourceModifiedAt === 0 ||
+  return sourceModifiedAt > 0 &&
     observedAt - sourceModifiedAt >= settledThreadGraceMs;
 }
 

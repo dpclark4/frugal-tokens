@@ -4,8 +4,13 @@ import { type JsonValue, jsonValueSchema } from "../shared/json.ts";
 import { modelMetadata } from "../shared/modelMetadata.ts";
 import { modelRateCard } from "../shared/modelPricing.ts";
 import type { TokenUsage } from "../shared/sessionSchemas.ts";
-import { stringValue } from "./compactionImport.ts";
+import {
+  numberCheckpointItems,
+  stringValue,
+  textCheckpointItem,
+} from "./compactionImport.ts";
 import type {
+  CompactionDetailImport,
   ConversationCallImport,
   ConversationContentImport,
   ConversationContextEventImport,
@@ -23,6 +28,13 @@ const ampContentBlockSchema = z.object({
   text: z.string().optional(),
   hidden: z.boolean().optional(),
   thinking: z.string().optional(),
+  summary: z.union([
+    z.string(),
+    z.object({
+      type: z.string().nullish(),
+      summary: z.string().nullish(),
+    }).passthrough(),
+  ]).nullish(),
   startTime: z.union([z.number(), z.string()]).nullish(),
   finalTime: z.union([z.number(), z.string()]).nullish(),
   source: z.object({
@@ -272,6 +284,46 @@ function normalizeWorkingDirectory(
   return trimmed;
 }
 
+const summaryTextSchema = z.string();
+const summaryObjectSchema = z.object({ summary: z.string().nullish() });
+
+function ampCompactionDetails(
+  blocks: AmpContentBlock[],
+  sourceEntryID: string | undefined,
+): CompactionDetailImport {
+  for (const block of blocks) {
+    if (block.type !== "summary") continue;
+    const direct = summaryTextSchema.safeParse(block.summary);
+    const nested = summaryObjectSchema.safeParse(block.summary);
+    const summaryText = (direct.success
+      ? direct.data
+      : nested.success
+      ? nested.data.summary ?? undefined
+      : block.text)?.trim();
+    if (summaryText) {
+      return numberCheckpointItems({
+        trigger: "unknown",
+        resultKind: "plaintext-summary",
+        checkpointCompleteness: "summary-only",
+        checkpointItems: [
+          textCheckpointItem({
+            kind: "summary",
+            role: "info",
+            text: summaryText,
+            sourceEntryID,
+          }),
+        ],
+      });
+    }
+  }
+  return numberCheckpointItems({
+    trigger: "unknown",
+    resultKind: "unavailable",
+    checkpointCompleteness: "unknown",
+    checkpointItems: [],
+  });
+}
+
 function normalizeAgentMode(
   value: string | null | undefined,
 ): string | undefined {
@@ -330,6 +382,7 @@ export function normalizeAmpThread(options: {
           type: "compaction",
           sourceOrder: order,
           occurredAt: timestamp,
+          compaction: ampCompactionDetails(blocks, sourceID),
         });
       }
       continue;
@@ -612,8 +665,26 @@ export function normalizeAmpThread(options: {
   }
   contextEvents.push(...pendingCompactionEvents);
 
-  const allCalls = turns.flatMap((turn) => turn.calls);
-  const startedAt = turns[0]?.startedAt ?? createdAt;
+  const turnNumberRemap = new Map<number, number>();
+  const nonEmptyTurns: ConversationTurnImport[] = [];
+  for (const turn of turns) {
+    if (turn.calls.length === 0) continue;
+    const nextNumber = nonEmptyTurns.length + 1;
+    turnNumberRemap.set(turn.number, nextNumber);
+    nonEmptyTurns.push({ ...turn, number: nextNumber });
+  }
+  const normalizedContextEvents = contextEvents.map((event) => {
+    if (event.affectedCall === undefined) return event;
+    const mappedTurn = turnNumberRemap.get(event.affectedCall.turn);
+    if (mappedTurn === undefined) return event;
+    return {
+      ...event,
+      affectedCall: { turn: mappedTurn, call: event.affectedCall.call },
+    };
+  });
+
+  const allCalls = nonEmptyTurns.flatMap((turn) => turn.calls);
+  const startedAt = nonEmptyTurns[0]?.startedAt ?? createdAt;
   const endedAt = allCalls.reduce(
     (latest, call) => Math.max(latest, call.completedAt ?? call.startedAt),
     startedAt,
@@ -643,11 +714,13 @@ export function normalizeAmpThread(options: {
       endedAt,
       providers: [...providers],
       models: [...models],
-      userTurns: turns.length,
+      userTurns: nonEmptyTurns.length,
       modelCalls: allCalls.length,
       tokens,
-      turns,
-      contextEvents: contextEvents.length === 0 ? undefined : contextEvents,
+      turns: nonEmptyTurns,
+      contextEvents: normalizedContextEvents.length === 0
+        ? undefined
+        : normalizedContextEvents,
     },
   };
 }
