@@ -1,0 +1,792 @@
+import { deepStrictEqual, ok, strictEqual } from "node:assert";
+import { describe, it } from "vitest";
+import {
+  type AmpCliClient,
+  type AmpThreadListItem,
+  syncAmpSessions,
+} from "./ampImporter.ts";
+import { analyzeSessionCache } from "./cacheAnalysis.ts";
+import { ConversationRepository } from "./conversationRepository.ts";
+import { ConversationWriteRepository } from "./conversationWriteRepository.ts";
+import { openArchiveDatabase } from "./database.ts";
+import { migrateTestDatabase } from "./databaseTestUtils.ts";
+import { priceSessionDetail } from "./pricing.ts";
+import { SourceArtifactRepository } from "./sourceArtifactRepository.ts";
+
+function createTestArchiveDatabase() {
+  const db = openArchiveDatabase(":memory:");
+  migrateTestDatabase(db);
+  return db;
+}
+
+function sampleThreadJSON(options?: {
+  id?: string;
+  title?: string;
+  updatedAt?: string;
+  extraOutputTokens?: number;
+}) {
+  const id = options?.id ?? "T-amp-sample-1";
+  const updatedAt = options?.updatedAt ?? "2026-11-19T16:05:00.000Z";
+  return JSON.stringify({
+    id,
+    title: options?.title ?? "Amp pricing check",
+    created: Date.parse("2026-11-19T16:00:00.000Z"),
+    updatedAt,
+    agentMode: "medium",
+    env: {
+      initial: {
+        workingDirectory: "/opt/example/repo",
+      },
+    },
+    meta: {
+      agentMode: "medium",
+      lastKnownAgentState: "idle",
+      threadModel: {
+        model: "anthropic/claude-opus-5-5",
+        reasoningEffort: "high",
+      },
+    },
+    messages: [
+      {
+        role: "user",
+        messageId: 1,
+        protocolMessageID: "M-u1",
+        createdAt: "2026-11-19T16:00:00.000Z",
+        content: [
+          { type: "text", text: "System hidden preamble", hidden: true },
+          { type: "text", text: "Check the pricing card" },
+        ],
+      },
+      {
+        role: "assistant",
+        messageId: 2,
+        protocolMessageID: "M-a1",
+        createdAt: "2026-11-19T16:00:02.000Z",
+        state: { type: "complete", stopReason: "tool_use" },
+        usage: {
+          model: "claude-opus-5-5",
+          timestamp: "2026-11-19T16:00:03.000Z",
+          inputTokens: 4,
+          outputTokens: 214,
+          cacheReadInputTokens: 0,
+          cacheCreationInputTokens: 64376,
+          totalInputTokens: 64380,
+        },
+        content: [
+          { type: "thinking", thinking: "Inspect pricing file" },
+          {
+            type: "tool_use",
+            id: "TU-1",
+            name: "shell_command",
+            input: { command: "ls" },
+          },
+        ],
+      },
+      {
+        role: "user",
+        messageId: 3,
+        protocolMessageID: "M-u2",
+        createdAt: "2026-11-19T16:00:04.000Z",
+        content: [
+          {
+            type: "tool_result",
+            toolUseID: "TU-1",
+            run: { status: "done", result: { exitCode: 0, output: "ok" } },
+          },
+        ],
+      },
+      {
+        role: "assistant",
+        messageId: 4,
+        protocolMessageID: "M-a2",
+        createdAt: "2026-11-19T16:00:06.000Z",
+        state: { type: "complete", stopReason: "end_turn" },
+        usage: {
+          model: "claude-opus-5-5",
+          timestamp: "2026-11-19T16:00:07.000Z",
+          inputTokens: 2,
+          outputTokens: 160 + (options?.extraOutputTokens ?? 0),
+          cacheReadInputTokens: 64376,
+          cacheCreationInputTokens: 1110,
+          totalInputTokens: 65488,
+        },
+        content: [{ type: "text", text: "Pricing card looks good." }],
+      },
+    ],
+  });
+}
+
+describe("syncAmpSessions", () => {
+  it("normalizes turns, tokens, tools, and computed cost from Amp exports", async () => {
+    const db = createTestArchiveDatabase();
+    const artifacts = new SourceArtifactRepository(db);
+    const writes = new ConversationWriteRepository(db);
+    const reads = new ConversationRepository(db);
+
+    const listItems: AmpThreadListItem[] = [
+      {
+        id: "T-amp-sample-1",
+        title: "Amp pricing check",
+        updated: "2026-11-19T16:05:00.000Z",
+        messageCount: 1,
+      },
+    ];
+    const exports = new Map<string, string>([
+      ["T-amp-sample-1", sampleThreadJSON()],
+    ]);
+    let exportCalls = 0;
+    const client: AmpCliClient = {
+      listThreads: async () => listItems,
+      exportThread: async (id) => {
+        exportCalls++;
+        const value = exports.get(id);
+        if (!value) throw new Error(`Missing ${id}`);
+        return value;
+      },
+    };
+
+    const first = await syncAmpSessions("amp", artifacts, writes, client);
+    strictEqual(first.discovered, 1);
+    strictEqual(first.imported, 1);
+    strictEqual(first.skipped, 0);
+    strictEqual(first.failed, 0);
+    strictEqual(exportCalls, 1);
+
+    const detail = reads.getSession("amp", "T-amp-sample-1");
+    ok(detail);
+    strictEqual(detail.title, "Amp pricing check");
+    strictEqual(detail.workingDirectory, "/opt/example/repo");
+    deepStrictEqual(detail.providers, ["anthropic"]);
+    deepStrictEqual(detail.models, ["claude-opus-5-5"]);
+    strictEqual(detail.userTurns, 1);
+    strictEqual(detail.modelCalls, 2);
+    strictEqual(detail.tokens.uncachedInput, 6);
+    strictEqual(detail.tokens.cacheRead, 64376);
+    strictEqual(detail.tokens.cacheWrite, 65486);
+    strictEqual(detail.tokens.cacheWrite5m, undefined);
+    strictEqual(detail.tokens.cacheWrite1h, undefined);
+    strictEqual(detail.tokens.output, 374);
+    const priced = priceSessionDetail(detail);
+    ok(priced.computedCost !== undefined && priced.computedCost > 0);
+    ok(
+      priced.turns[0].calls[0].computedCost !== undefined &&
+        priced.turns[0].calls[0].computedCost > 0,
+    );
+    deepStrictEqual(reads.listHarnesses(), ["amp"]);
+    strictEqual(detail.turns[0].inputs?.length, 1);
+    strictEqual(detail.turns[0].inputs?.[0].preview, "Check the pricing card");
+    strictEqual(detail.turns[0].calls[0].activity.hasReasoning, true);
+    strictEqual(
+      detail.turns[0].calls[0].activity.tools[0].name,
+      "shell_command",
+    );
+    strictEqual(detail.turns[0].calls[0].activity.tools[0].status, "completed");
+    strictEqual(
+      detail.turns[0].calls[0].activity.tools[0].startedAt,
+      Date.parse("2026-11-19T16:00:03.000Z"),
+    );
+    strictEqual(
+      detail.turns[0].calls[0].activity.tools[0].completedAt,
+      Date.parse("2026-11-19T16:00:04.000Z"),
+    );
+    strictEqual(
+      detail.turns[0].calls[1].startedAt,
+      Date.parse("2026-11-19T16:00:04.000Z"),
+    );
+    strictEqual(
+      detail.turns[0].calls[1].completedAt,
+      Date.parse("2026-11-19T16:00:07.000Z"),
+    );
+    const analyzed = analyzeSessionCache(priced);
+    strictEqual(analyzed.turns[0].calls[1].cacheAssessment?.status, "hit");
+    strictEqual(
+      detail.turns[0].calls[0].reasoningSetting?.settingValue,
+      "high",
+    );
+
+    // Unchanged idle thread skips exportThread entirely via changeHint.
+    const second = await syncAmpSessions("amp", artifacts, writes, client);
+    strictEqual(second.imported, 0);
+    strictEqual(second.skipped, 1);
+    strictEqual(exportCalls, 1);
+
+    // Changed list hint with identical JSON skips rewrite via SHA-256 checksum.
+    listItems[0] = {
+      ...listItems[0],
+      updated: "2026-11-19T16:06:00.000Z",
+    };
+    const third = await syncAmpSessions("amp", artifacts, writes, client);
+    strictEqual(third.imported, 0);
+    strictEqual(third.skipped, 1);
+    strictEqual(exportCalls, 2);
+
+    // Changed JSON updates the conversation.
+    listItems[0] = {
+      ...listItems[0],
+      updated: "2026-11-19T16:07:00.000Z",
+      messageCount: 2,
+    };
+    exports.set(
+      "T-amp-sample-1",
+      sampleThreadJSON({
+        updatedAt: "2026-11-19T16:07:00.000Z",
+        extraOutputTokens: 40,
+      }),
+    );
+    const fourth = await syncAmpSessions("amp", artifacts, writes, client);
+    strictEqual(fourth.imported, 1);
+    strictEqual(fourth.skipped, 0);
+    strictEqual(exportCalls, 3);
+    strictEqual(
+      reads.getSession("amp", "T-amp-sample-1")?.tokens.output,
+      414,
+    );
+  });
+
+  it("retains the last valid conversation when a later export fails", async () => {
+    const db = createTestArchiveDatabase();
+    const artifacts = new SourceArtifactRepository(db);
+    const writes = new ConversationWriteRepository(db);
+    const reads = new ConversationRepository(db);
+
+    let shouldFail = false;
+    const listItems: AmpThreadListItem[] = [
+      {
+        id: "T-amp-flaky",
+        title: "Flaky thread",
+        updated: "2026-11-19T16:05:00.000Z",
+        messageCount: 1,
+      },
+    ];
+    const client: AmpCliClient = {
+      listThreads: async () => listItems,
+      exportThread: async () => {
+        if (shouldFail) throw new Error("network timeout");
+        return sampleThreadJSON({ id: "T-amp-flaky", title: "Flaky thread" });
+      },
+    };
+
+    const initial = await syncAmpSessions("amp", artifacts, writes, client);
+    strictEqual(initial.imported, 1);
+    const saved = reads.getSession("amp", "T-amp-flaky");
+    ok(saved);
+
+    shouldFail = true;
+    listItems[0] = {
+      ...listItems[0],
+      updated: "2026-11-19T16:10:00.000Z",
+      messageCount: 2,
+    };
+    const failed = await syncAmpSessions("amp", artifacts, writes, client);
+    strictEqual(failed.failed, 1);
+    strictEqual(failed.imported, 0);
+    deepStrictEqual(reads.getSession("amp", "T-amp-flaky"), saved);
+  });
+
+  it("maps Gemini cacheCreationInputTokens as uncached input so implicit-cache models price accurately", async () => {
+    const db = createTestArchiveDatabase();
+    const artifacts = new SourceArtifactRepository(db);
+    const writes = new ConversationWriteRepository(db);
+    const reads = new ConversationRepository(db);
+
+    const geminiThread = JSON.stringify({
+      id: "T-amp-gemini",
+      title: "Greeting",
+      created: Date.parse("2026-12-19T16:19:15.000Z"),
+      updatedAt: "2026-12-19T16:21:11.000Z",
+      agentMode: "google-vertex/gemini-4-neon",
+      env: {
+        initial: {
+          workingDirectory: "file:///opt/example/amp-repo",
+        },
+      },
+      meta: {
+        agentMode: "google-vertex/gemini-4-neon",
+        threadModel: {
+          model: "google-vertex/gemini-4-neon",
+          reasoningEffort: "high",
+        },
+      },
+      messages: [
+        {
+          role: "user",
+          messageId: 1,
+          createdAt: "2026-12-19T16:19:15.000Z",
+          content: [{ type: "text", text: "hey there" }],
+        },
+        {
+          role: "assistant",
+          messageId: 2,
+          createdAt: "2026-12-19T16:19:39.000Z",
+          state: { type: "complete", stopReason: "end_turn" },
+          usage: {
+            model: "gemini-4-neon",
+            timestamp: "2026-12-19T16:19:39.352Z",
+            inputTokens: 0,
+            outputTokens: 57,
+            cacheReadInputTokens: 0,
+            cacheCreationInputTokens: 50701,
+          },
+          content: [{ type: "text", text: "Hello!" }],
+        },
+        {
+          role: "user",
+          messageId: 3,
+          createdAt: "2026-12-19T16:20:00.000Z",
+          content: [{ type: "text", text: "how are you?" }],
+        },
+        {
+          role: "assistant",
+          messageId: 4,
+          createdAt: "2026-12-19T16:20:10.000Z",
+          state: { type: "complete", stopReason: "end_turn" },
+          usage: {
+            model: "gemini-4-neon",
+            timestamp: "2026-12-19T16:20:10.165Z",
+            inputTokens: 0,
+            outputTokens: 159,
+            cacheReadInputTokens: 48652,
+            cacheCreationInputTokens: 2206,
+          },
+          content: [{ type: "text", text: "Doing well!" }],
+        },
+      ],
+    });
+
+    const client: AmpCliClient = {
+      listThreads: async () => [{
+        id: "T-amp-gemini",
+        title: "Greeting",
+        updated: "2026-12-19T16:21:11.000Z",
+        messageCount: 2,
+      }],
+      exportThread: async () => geminiThread,
+    };
+
+    const result = await syncAmpSessions("amp", artifacts, writes, client);
+    strictEqual(result.imported, 1);
+
+    const detail = reads.getSession("amp", "T-amp-gemini");
+    ok(detail);
+    strictEqual(detail.workingDirectory, "/opt/example/amp-repo");
+    strictEqual(detail.agent, undefined);
+    deepStrictEqual(detail.providers, ["google"]);
+    strictEqual(detail.tokens.uncachedInput, 52907);
+    strictEqual(detail.tokens.cacheRead, 48652);
+    strictEqual(detail.tokens.cacheWrite, undefined);
+
+    const priced = priceSessionDetail(detail);
+    ok(priced.computedCost !== undefined && priced.computedCost > 0);
+  });
+
+  it("keeps consecutive multiplayer user messages, tracks image inputs, and avoids bogus commit-time call durations", async () => {
+    const db = createTestArchiveDatabase();
+    const artifacts = new SourceArtifactRepository(db);
+    const writes = new ConversationWriteRepository(db);
+    const reads = new ConversationRepository(db);
+
+    const multiplayerThread = JSON.stringify({
+      id: "T-amp-multiplayer",
+      title: "Multiplayer check",
+      created: Date.parse("2026-12-19T16:30:31.000Z"),
+      updatedAt: "2026-12-19T16:30:50.000Z",
+      meta: {
+        threadModel: { model: "google-vertex/gemini-4-neon" },
+      },
+      messages: [
+        {
+          role: "user",
+          protocolMessageID: "M-u1",
+          createdAt: "2026-12-19T16:30:31.641Z",
+          content: [
+            {
+              type: "image",
+              source: { type: "url", url: "https://example.com/a.png" },
+            },
+            { type: "text", text: "First prompt from owner" },
+          ],
+        },
+        {
+          role: "user",
+          protocolMessageID: "M-u2",
+          createdAt: "2026-12-19T16:30:32.116Z",
+          content: [{
+            type: "text",
+            text: "Follow-up prompt from contributor",
+          }],
+        },
+        {
+          role: "assistant",
+          protocolMessageID: "M-a1",
+          createdAt: "2026-12-19T16:30:40.000Z",
+          state: { type: "complete", stopReason: "end_turn" },
+          usage: {
+            model: "gemini-4-neon",
+            timestamp: "2026-12-19T16:30:40.015Z",
+            inputTokens: 0,
+            outputTokens: 120,
+            cacheReadInputTokens: 0,
+            cacheCreationInputTokens: 10000,
+          },
+          content: [{ type: "text", text: "Answered both." }],
+        },
+      ],
+    });
+
+    const client: AmpCliClient = {
+      listThreads: async () => [{
+        id: "T-amp-multiplayer",
+        title: "Multiplayer check",
+        updated: "2026-12-19T16:30:50.000Z",
+        messageCount: 2,
+      }],
+      exportThread: async () => multiplayerThread,
+    };
+
+    const result = await syncAmpSessions("amp", artifacts, writes, client);
+    strictEqual(result.imported, 1);
+
+    const detail = reads.getSession("amp", "T-amp-multiplayer");
+    ok(detail);
+    strictEqual(detail.userTurns, 1);
+    deepStrictEqual(
+      detail.turns[0].inputs?.map((input) => ({
+        kind: input.kind,
+        preview: input.preview,
+      })),
+      [
+        { kind: "text", preview: "First prompt from owner" },
+        { kind: "image", preview: undefined },
+        { kind: "text", preview: "Follow-up prompt from contributor" },
+      ],
+    );
+    strictEqual(detail.turns[0].calls[0].activity.images, 1);
+    strictEqual(
+      detail.turns[0].calls[0].startedAt,
+      Date.parse("2026-12-19T16:30:32.116Z"),
+    );
+    strictEqual(
+      detail.turns[0].calls[0].completedAt,
+      Date.parse("2026-12-19T16:30:40.015Z"),
+    );
+  });
+
+  it("handles missing or failing amp CLI without throwing or dropping archived sessions", async () => {
+    const db = createTestArchiveDatabase();
+    const artifacts = new SourceArtifactRepository(db);
+    const writes = new ConversationWriteRepository(db);
+    const reads = new ConversationRepository(db);
+
+    const workingClient: AmpCliClient = {
+      listThreads: async () => [{
+        id: "T-amp-keep",
+        title: "Keep me",
+        updated: "2026-11-19T16:05:00.000Z",
+        messageCount: 2,
+      }],
+      exportThread: async () => sampleThreadJSON({ id: "T-amp-keep" }),
+    };
+    const first = await syncAmpSessions(
+      "amp",
+      artifacts,
+      writes,
+      workingClient,
+    );
+    strictEqual(first.imported, 1);
+
+    const missingError = Object.assign(new Error("spawn amp ENOENT"), {
+      code: "ENOENT",
+    });
+    const missingClient: AmpCliClient = {
+      listThreads: async () => {
+        throw missingError;
+      },
+      exportThread: async () => "",
+    };
+    const missingResult = await syncAmpSessions(
+      "/no/such/amp",
+      artifacts,
+      writes,
+      missingClient,
+    );
+    strictEqual(missingResult.discovered, 0);
+    strictEqual(missingResult.failed, 0);
+    ok(reads.getSession("amp", "T-amp-keep"));
+
+    const authClient: AmpCliClient = {
+      listThreads: async () => {
+        throw new Error("not logged in");
+      },
+      exportThread: async () => "",
+    };
+    const authResult = await syncAmpSessions(
+      "amp",
+      artifacts,
+      writes,
+      authClient,
+    );
+    strictEqual(authResult.failed, 1);
+    ok(reads.getSession("amp", "T-amp-keep"));
+  });
+
+  it("re-exports in-flight threads after the grace window until observed idle and settled", async () => {
+    const db = createTestArchiveDatabase();
+    const artifacts = new SourceArtifactRepository(db);
+    const writes = new ConversationWriteRepository(db);
+    const reads = new ConversationRepository(db);
+
+    const staleListTime = new Date(Date.now() - 25 * 60 * 1_000).toISOString();
+    const listItem: AmpThreadListItem = {
+      id: "T-amp-inflight",
+      title: "Long turn",
+      updated: staleListTime,
+      messageCount: 1,
+    };
+
+    let stage: "running" | "finished" = "running";
+    let exportCalls = 0;
+    const client: AmpCliClient = {
+      listThreads: async () => [listItem],
+      exportThread: async () => {
+        exportCalls++;
+        if (stage === "running") {
+          return JSON.stringify({
+            id: "T-amp-inflight",
+            title: "Long turn",
+            created: Date.parse(staleListTime),
+            updatedAt: staleListTime,
+            meta: {
+              lastKnownAgentState: { state: "streaming" },
+              threadModel: { model: "anthropic/claude-opus-5-5" },
+            },
+            messages: [
+              {
+                role: "user",
+                protocolMessageID: "M-u1",
+                createdAt: staleListTime,
+                content: [{ type: "text", text: "Run long job" }],
+              },
+              {
+                role: "assistant",
+                protocolMessageID: "M-a1",
+                createdAt: staleListTime,
+                usage: {
+                  model: "claude-opus-5-5",
+                  timestamp: staleListTime,
+                  inputTokens: 4,
+                  outputTokens: 100,
+                  cacheReadInputTokens: 0,
+                  cacheCreationInputTokens: 5000,
+                },
+                content: [{ type: "text", text: "Working..." }],
+              },
+            ],
+          });
+        }
+        return JSON.stringify({
+          id: "T-amp-inflight",
+          title: "Long turn",
+          created: Date.parse(staleListTime),
+          updatedAt: staleListTime,
+          meta: {
+            lastKnownAgentState: { state: "idle" },
+            threadModel: { model: "anthropic/claude-opus-5-5" },
+          },
+          messages: [
+            {
+              role: "user",
+              protocolMessageID: "M-u1",
+              createdAt: staleListTime,
+              content: [{ type: "text", text: "Run long job" }],
+            },
+            {
+              role: "assistant",
+              protocolMessageID: "M-a1",
+              createdAt: staleListTime,
+              usage: {
+                model: "claude-opus-5-5",
+                timestamp: staleListTime,
+                inputTokens: 4,
+                outputTokens: 300,
+                cacheReadInputTokens: 0,
+                cacheCreationInputTokens: 5000,
+              },
+              content: [{ type: "text", text: "Finished." }],
+            },
+          ],
+        });
+      },
+    };
+
+    const first = await syncAmpSessions("amp", artifacts, writes, client);
+    strictEqual(first.imported, 1);
+    strictEqual(exportCalls, 1);
+    strictEqual(reads.getSession("amp", "T-amp-inflight")?.tokens.output, 100);
+
+    // Even with unchanged list metadata past the 15-minute window, the running
+    // thread was not sealed, so the next sync picks up the finished tokens.
+    stage = "finished";
+    const second = await syncAmpSessions("amp", artifacts, writes, client);
+    strictEqual(second.imported, 1);
+    strictEqual(exportCalls, 2);
+    strictEqual(reads.getSession("amp", "T-amp-inflight")?.tokens.output, 300);
+
+    // Now that the thread was observed idle and settled, the third sync skips.
+    const third = await syncAmpSessions("amp", artifacts, writes, client);
+    strictEqual(third.skipped, 1);
+    strictEqual(exportCalls, 2);
+  });
+
+  it("folds implicit cache writes by rate card and attaches info compaction events", async () => {
+    const db = createTestArchiveDatabase();
+    const artifacts = new SourceArtifactRepository(db);
+    const writes = new ConversationWriteRepository(db);
+    const reads = new ConversationRepository(db);
+
+    const mixedThread = JSON.stringify({
+      id: "T-amp-pricing-compaction",
+      title: "Mixed models and compaction",
+      created: Date.parse("2026-11-19T16:00:00.000Z"),
+      updatedAt: "2026-11-19T16:02:00.000Z",
+      meta: {
+        lastKnownAgentState: { state: "idle" },
+        threadModel: { model: "openai/gpt-5.4" },
+      },
+      messages: [
+        {
+          role: "user",
+          protocolMessageID: "M-u1",
+          createdAt: "2026-11-19T16:00:00.000Z",
+          content: [{ type: "text", text: "First question" }],
+        },
+        {
+          role: "assistant",
+          protocolMessageID: "M-a1",
+          createdAt: "2026-11-19T16:00:10.000Z",
+          usage: {
+            model: "gpt-5.4",
+            timestamp: "2026-11-19T16:00:10.000Z",
+            inputTokens: 0,
+            outputTokens: 500,
+            cacheReadInputTokens: 0,
+            cacheCreationInputTokens: 40_000,
+          },
+          content: [{ type: "text", text: "Answer 1" }],
+        },
+        {
+          role: "info",
+          protocolMessageID: "M-info1",
+          createdAt: "2026-11-19T16:00:30.000Z",
+          content: [{
+            type: "summary",
+            summary: {
+              type: "message",
+              summary: "Compacted earlier discussion.",
+            },
+          }],
+        },
+        {
+          role: "user",
+          protocolMessageID: "M-u-empty",
+          createdAt: "2026-11-19T16:00:35.000Z",
+          content: [{ type: "text", text: "Interrupted prompt" }],
+        },
+        {
+          role: "assistant",
+          protocolMessageID: "M-a-empty",
+          createdAt: "2026-11-19T16:00:36.000Z",
+          content: [{ type: "text", text: "Partial reply without usage" }],
+        },
+        {
+          role: "user",
+          protocolMessageID: "M-u2",
+          createdAt: "2026-11-19T16:00:40.000Z",
+          content: [{ type: "text", text: "After compaction" }],
+        },
+        {
+          role: "assistant",
+          protocolMessageID: "M-a2",
+          createdAt: "2026-11-19T16:00:50.000Z",
+          usage: {
+            model: "grok-4-6",
+            timestamp: "2026-11-19T16:00:50.000Z",
+            inputTokens: 0,
+            outputTokens: 200,
+            cacheReadInputTokens: 0,
+            cacheCreationInputTokens: 10_000,
+          },
+          content: [{ type: "text", text: "Answer 2" }],
+        },
+        {
+          role: "user",
+          protocolMessageID: "M-u3",
+          createdAt: "2026-11-19T16:01:00.000Z",
+          content: [{ type: "text", text: "Paid cache write check" }],
+        },
+        {
+          role: "assistant",
+          protocolMessageID: "M-a3",
+          createdAt: "2026-11-19T16:01:10.000Z",
+          usage: {
+            model: "global.openai.gpt-6-astra",
+            timestamp: "2026-11-19T16:01:10.000Z",
+            inputTokens: 0,
+            outputTokens: 100,
+            cacheReadInputTokens: 0,
+            cacheCreationInputTokens: 20_000,
+          },
+          content: [{ type: "text", text: "Answer 3" }],
+        },
+        {
+          role: "user",
+          protocolMessageID: "M-u-trailing",
+          createdAt: "2026-11-19T16:01:20.000Z",
+          content: [{ type: "text", text: "Unanswered trailing prompt" }],
+        },
+      ],
+    });
+
+    const client: AmpCliClient = {
+      listThreads: async () => [{
+        id: "T-amp-pricing-compaction",
+        title: "Mixed models and compaction",
+        updated: "2026-11-19T16:02:00.000Z",
+        messageCount: 3,
+      }],
+      exportThread: async () => mixedThread,
+    };
+
+    const result = await syncAmpSessions("amp", artifacts, writes, client);
+    strictEqual(result.imported, 1);
+
+    const detail = reads.getSession("amp", "T-amp-pricing-compaction");
+    ok(detail);
+    const priced = priceSessionDetail(detail);
+    // Empty turns (assistant without usage + unanswered trailing prompt) are dropped
+    strictEqual(priced.userTurns, 3);
+    deepStrictEqual(priced.turns.map((turn) => turn.number), [1, 2, 3]);
+    // gpt-5.4 and grok-4-6 have no paid cache-write rate -> folded into uncachedInput
+    strictEqual(priced.turns[0].calls[0].tokens.uncachedInput, 40_000);
+    strictEqual(priced.turns[0].calls[0].tokens.cacheWrite, undefined);
+    ok((priced.turns[0].calls[0].computedCost ?? 0) > 0);
+    strictEqual(priced.turns[1].calls[0].tokens.uncachedInput, 10_000);
+    strictEqual(priced.turns[1].calls[0].tokens.cacheWrite, undefined);
+    ok((priced.turns[1].calls[0].computedCost ?? 0) > 0);
+    // global.openai.gpt-6-astra has a paid cacheWrite rate -> stays in cacheWrite
+    strictEqual(priced.turns[2].calls[0].tokens.cacheWrite, 20_000);
+    ok((priced.turns[2].calls[0].computedCost ?? 0) > 0);
+    ok(priced.computedCost !== undefined && priced.computedCost > 0);
+    // Compaction event carries structured detail and remaps to renumbered turn 2
+    const compactionEvent = priced.turns[1].calls[0].contextEventsBefore?.[0];
+    strictEqual(compactionEvent?.type, "compaction");
+    strictEqual(
+      compactionEvent?.compaction?.checkpointCompleteness,
+      "summary-only",
+    );
+    strictEqual(compactionEvent?.compaction?.resultKind, "plaintext-summary");
+    strictEqual(
+      compactionEvent?.compaction?.checkpointItems[0]?.contentPreview,
+      "Compacted earlier discussion.",
+    );
+  });
+});

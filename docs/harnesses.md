@@ -307,6 +307,35 @@ versioned model rate cards and emits `computedCost`; it leaves that field absent
 for unknown models or aggregate-only cache writes that cannot be classified by
 TTL. Reported and computed costs remain separate values.
 
+## Amp
+
+Observed CLI format: `amp threads list --json --include-archived` and
+`amp threads export <id>` (opt-in via `AMP_CLI_PATH`).
+
+- **Storage & discovery:** Threads live server-side and are fetched via the
+  `amp` CLI. List items provide `(id, title, updated, messageCount)` as a
+  change hint; checkpoints seal that hint only after an export observes
+  `meta.lastKnownAgentState === "idle"` and 15 minutes without updates, while
+  raw export SHA-256 checksums prevent redundant archive writes.
+- **Mapping:** Each thread maps to one linear session (`subagentCoverage:
+  "none"`). Consecutive user messages before an assistant reply merge into one
+  turn; empty turns without non-zero usage calls are dropped and remaining turns
+  renumbered. Assistant `tool_use` blocks match user `tool_result` blocks by
+  `toolUseID`, `role: "info"` summary messages emit `compaction` context events
+  with `summary-only` (or `unknown`) detail, and `file://` working directories
+  decode to local paths.
+- **Tokens & cost:** `amp threads export` contains only `Agent` requests
+  (in-thread `Task` subagents and auxiliary calls are omitted by the export).
+  `cacheCreationInputTokens` stays in `cacheWrite` when `modelRateCard` defines
+  a paid cache-write rate (such as Anthropic or GPT-6) and folds into
+  `uncachedInput` for implicit-cache models (Gemini, GPT-5.x, Grok). Amp
+  exports do not report per-call dollar cost or 5m/1h cache-write splits, so
+  `reportedCost`, `cacheWrite5m`, and `cacheWrite1h` remain absent.
+- **Privacy & adapters:** Hidden system preamble text blocks (`hidden: true`)
+  and raw user identifiers stay out of normalized turn inputs. Adapter paths:
+  `src/server/ampImporter.ts`, `src/server/ampRepository.ts`, and
+  `src/server/ampImporter.test.ts`.
+
 ## Adding A Harness
 
 For each new harness, record only:

@@ -104,7 +104,15 @@ const oldRoute = createRoute({
   getParentRoute: () => rootRoute,
   path: "/old",
   validateSearch: z.object({
-    harness: z.enum(["all", "opencode", "claude-code", "pi", "codex", "cursor"])
+    harness: z.enum([
+      "all",
+      "opencode",
+      "claude-code",
+      "pi",
+      "codex",
+      "cursor",
+      "amp",
+    ])
       .catch(
         "all",
       ),
@@ -116,7 +124,15 @@ const newRoute = createRoute({
   getParentRoute: () => rootRoute,
   path: "/",
   validateSearch: z.object({
-    harness: z.enum(["all", "opencode", "claude-code", "pi", "codex", "cursor"])
+    harness: z.enum([
+      "all",
+      "opencode",
+      "claude-code",
+      "pi",
+      "codex",
+      "cursor",
+      "amp",
+    ])
       .catch(
         "all",
       ),
@@ -160,6 +176,7 @@ const performanceRoute = createRoute({
       "pi",
       "codex",
       "cursor",
+      "amp",
     ]).catch("all"),
     leftModel: z.string().catch("all").transform(canonicalModelId),
     rightLab: z.enum(["openai", "anthropic"]).catch("openai"),
@@ -170,6 +187,7 @@ const performanceRoute = createRoute({
       "pi",
       "codex",
       "cursor",
+      "amp",
     ]).catch("pi"),
     rightModel: z.string().catch("all").transform(canonicalModelId),
   }),
@@ -179,7 +197,15 @@ const toolCallsRoute = createRoute({
   getParentRoute: () => rootRoute,
   path: "/tool-calls",
   validateSearch: z.object({
-    harness: z.enum(["all", "opencode", "claude-code", "pi", "codex", "cursor"])
+    harness: z.enum([
+      "all",
+      "opencode",
+      "claude-code",
+      "pi",
+      "codex",
+      "cursor",
+      "amp",
+    ])
       .catch(
         "all",
       ),
@@ -206,7 +232,14 @@ const sessionDetailRoute = createRoute({
     branch: z.string().optional(),
   }),
   parseParams: (params) => ({
-    harness: z.enum(["opencode", "claude-code", "pi", "codex", "cursor"]).parse(
+    harness: z.enum([
+      "opencode",
+      "claude-code",
+      "pi",
+      "codex",
+      "cursor",
+      "amp",
+    ]).parse(
       params.harness,
     ),
     sessionId: params.sessionId,
