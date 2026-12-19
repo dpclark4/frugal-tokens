@@ -797,9 +797,9 @@ app.get("/api/overview", (context) => {
     new Date().setHours(0, 0, 0, 0) - (range - 1) * 86_400_000,
   ).getTime();
   const end = Date.now();
-  const coverage = harness === "pi" || harness === "codex" || harness === "amp"
+  const coverage = harness === "pi" || harness === "codex"
     ? "none"
-    : harness === "all"
+    : harness === "all" || harness === "amp"
     ? "partial"
     : "full";
   const initialInputStartedAt = performance.now();
@@ -888,10 +888,9 @@ app.get("/api/usage", (context) => {
   );
   const databaseDuration = performance.now() - sourceStartedAt;
 
-  const subagentCoverage = harness === "pi" || harness === "codex" ||
-      harness === "amp"
+  const subagentCoverage = harness === "pi" || harness === "codex"
     ? "none"
-    : harness === "all"
+    : harness === "all" || harness === "amp"
     ? "partial"
     : "full";
   const aggregationStartedAt = performance.now();

@@ -321,6 +321,24 @@ export class ConversationWriteRepository {
     `).run(sourceSessionID);
   }
 
+  listSubagentLinks(
+    sourceID: number,
+  ): Array<{ parentExternalID: string; childExternalID: string }> {
+    // SAFETY: The static SQL projection and migrated schema define this row contract.
+    return this.#prepare(`
+      SELECT
+        parent.external_id AS parentExternalID,
+        child.external_id AS childExternalID
+      FROM conversation_subagent_launches launch
+      JOIN conversations parent ON parent.id = launch.parent_conversation_id
+      JOIN conversations child ON child.id = launch.child_conversation_id
+      WHERE parent.source_id = ? AND child.source_id = ?
+    `).all(sourceID, sourceID) as Array<{
+      parentExternalID: string;
+      childExternalID: string;
+    }>;
+  }
+
   replaceLinearConversation(value: LinearConversationImport) {
     this.replaceLinearConversationTree([value]);
   }
