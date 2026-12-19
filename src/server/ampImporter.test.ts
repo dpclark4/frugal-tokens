@@ -10,6 +10,7 @@ import { ConversationRepository } from "./conversationRepository.ts";
 import { ConversationWriteRepository } from "./conversationWriteRepository.ts";
 import { openArchiveDatabase } from "./database.ts";
 import { migrateTestDatabase } from "./databaseTestUtils.ts";
+import { SessionBrowserRepository } from "./features/session-browser/repository.ts";
 import { priceSessionDetail } from "./pricing.ts";
 import { SourceArtifactRepository } from "./sourceArtifactRepository.ts";
 
@@ -788,5 +789,228 @@ describe("syncAmpSessions", () => {
       compactionEvent?.compaction?.checkpointItems[0]?.contentPreview,
       "Compacted earlier discussion.",
     );
+  });
+
+  it("links create_thread child orb threads as subagents and preserves links across incremental syncs", async () => {
+    const db = createTestArchiveDatabase();
+    const artifacts = new SourceArtifactRepository(db);
+    const writes = new ConversationWriteRepository(db);
+    const reads = new ConversationRepository(db);
+
+    const parentUpdated1 = "2026-11-19T16:10:00.000Z";
+    const parentUpdated2 = "2026-11-19T16:15:00.000Z";
+    const childUpdated = "2026-11-19T16:08:00.000Z";
+    let parentExtraOutput = 0;
+    let parentListUpdated = parentUpdated1;
+    let parentMessageCount = 1;
+
+    const buildParent = () =>
+      JSON.stringify({
+        id: "T-amp-parent",
+        title: "Parent thread",
+        created: Date.parse("2026-11-19T16:00:00.000Z"),
+        updatedAt: parentListUpdated,
+        meta: {
+          lastKnownAgentState: { state: "idle" },
+          threadModel: { model: "google-vertex/gemini-4-neon" },
+        },
+        messages: [
+          {
+            role: "user",
+            protocolMessageID: "M-pu1",
+            createdAt: "2026-11-19T16:00:00.000Z",
+            content: [{ type: "text", text: "Run adversarial review" }],
+          },
+          {
+            role: "assistant",
+            protocolMessageID: "M-pa1",
+            createdAt: "2026-11-19T16:01:00.000Z",
+            usage: {
+              model: "gemini-4-neon",
+              timestamp: "2026-11-19T16:01:00.000Z",
+              inputTokens: 0,
+              outputTokens: 200 + parentExtraOutput,
+              cacheReadInputTokens: 0,
+              cacheCreationInputTokens: 20_000,
+            },
+            content: [{
+              type: "tool_use",
+              id: "TU-create-1",
+              name: "create_thread",
+              input: { title: "Child review" },
+            }],
+          },
+          {
+            role: "user",
+            protocolMessageID: "M-pu2",
+            createdAt: "2026-11-19T16:01:02.000Z",
+            content: [{
+              type: "tool_result",
+              toolUseID: "TU-create-1",
+              run: {
+                status: "done",
+                result: {
+                  threadID: "T-amp-child",
+                  url: "https://ampcode.com/threads/T-amp-child",
+                },
+              },
+            }],
+          },
+        ],
+      });
+
+    const childJSON = JSON.stringify({
+      id: "T-amp-child",
+      title: "Child review",
+      created: Date.parse("2026-11-19T16:01:03.000Z"),
+      updatedAt: childUpdated,
+      meta: {
+        lastKnownAgentState: { state: "idle" },
+        threadModel: { model: "anthropic/claude-opus-5-5" },
+      },
+      messages: [
+        {
+          role: "user",
+          protocolMessageID: "M-cu1",
+          createdAt: "2026-11-19T16:01:03.000Z",
+          meta: {
+            sentAt: Date.parse("2026-11-19T16:01:03.000Z"),
+            fromExecutorThreadID: "T-amp-parent",
+            fromToolUseID: "TU-create-1",
+          },
+          content: [{ type: "text", text: "Review the diff" }],
+        },
+        {
+          role: "assistant",
+          protocolMessageID: "M-ca1",
+          createdAt: "2026-11-19T16:02:00.000Z",
+          usage: {
+            model: "claude-opus-5-5",
+            timestamp: "2026-11-19T16:02:00.000Z",
+            inputTokens: 4,
+            outputTokens: 500,
+            cacheReadInputTokens: 0,
+            cacheCreationInputTokens: 30_000,
+          },
+          content: [{ type: "text", text: "Found two issues." }],
+        },
+      ],
+    });
+
+    const orphanChildJSON = JSON.stringify({
+      id: "T-amp-orphan",
+      title: "Orphan child",
+      created: Date.parse("2026-11-19T16:05:00.000Z"),
+      updatedAt: "2026-11-19T16:06:00.000Z",
+      meta: {
+        lastKnownAgentState: { state: "idle" },
+        threadModel: { model: "google-vertex/gemini-4-neon" },
+      },
+      messages: [
+        {
+          role: "user",
+          protocolMessageID: "M-ou1",
+          createdAt: "2026-11-19T16:05:00.000Z",
+          meta: {
+            fromExecutorThreadID: "T-amp-missing-parent",
+            fromToolUseID: "TU-missing",
+          },
+          content: [{ type: "text", text: "Standalone child" }],
+        },
+        {
+          role: "assistant",
+          protocolMessageID: "M-oa1",
+          createdAt: "2026-11-19T16:06:00.000Z",
+          usage: {
+            model: "gemini-4-neon",
+            timestamp: "2026-11-19T16:06:00.000Z",
+            inputTokens: 0,
+            outputTokens: 50,
+            cacheReadInputTokens: 0,
+            cacheCreationInputTokens: 1_000,
+          },
+          content: [{ type: "text", text: "Done." }],
+        },
+      ],
+    });
+
+    const exportCounts = new Map<string, number>();
+    const client: AmpCliClient = {
+      listThreads: async () => [
+        {
+          id: "T-amp-parent",
+          title: "Parent thread",
+          updated: parentListUpdated,
+          messageCount: parentMessageCount,
+        },
+        {
+          id: "T-amp-child",
+          title: "Child review",
+          updated: childUpdated,
+          messageCount: 1,
+        },
+        {
+          id: "T-amp-orphan",
+          title: "Orphan child",
+          updated: "2026-11-19T16:06:00.000Z",
+          messageCount: 1,
+        },
+      ],
+      exportThread: async (id) => {
+        exportCounts.set(id, (exportCounts.get(id) ?? 0) + 1);
+        if (id === "T-amp-parent") return buildParent();
+        if (id === "T-amp-child") return childJSON;
+        return orphanChildJSON;
+      },
+    };
+
+    const first = await syncAmpSessions("amp", artifacts, writes, client);
+    strictEqual(first.imported, 3);
+    strictEqual(first.failed, 0);
+
+    // Child rolls up under parent and is excluded from root sessions; orphan stays root.
+    const browser = new SessionBrowserRepository(db);
+    const roots = browser.listSessions(1, 20, "amp").items;
+    deepStrictEqual(
+      roots.map((item) => item.id).sort(),
+      ["T-amp-orphan", "T-amp-parent"],
+    );
+    const parentSummary = roots.find((item) => item.id === "T-amp-parent");
+    ok(parentSummary);
+    strictEqual(parentSummary.subagentCount, 1);
+    strictEqual(parentSummary.inclusiveModelCalls, 2);
+
+    const detail = reads.getSession("amp", "T-amp-parent");
+    ok(detail);
+    strictEqual(detail.subagents.length, 1);
+    strictEqual(detail.subagents[0].id, "T-amp-child");
+    strictEqual(
+      detail.turns[0].calls[0].activity.tools[0].childSessionID,
+      "T-amp-child",
+    );
+
+    // Settled unchanged sync skips all 3 without exporting.
+    const second = await syncAmpSessions("amp", artifacts, writes, client);
+    strictEqual(second.skipped, 3);
+    strictEqual(exportCounts.get("T-amp-parent"), 1);
+    strictEqual(exportCounts.get("T-amp-child"), 1);
+    strictEqual(exportCounts.get("T-amp-orphan"), 1);
+
+    // Updating only the parent re-exports its settled child to preserve the link
+    // without touching the unrelated orphan thread.
+    parentExtraOutput = 150;
+    parentListUpdated = parentUpdated2;
+    parentMessageCount = 2;
+    const third = await syncAmpSessions("amp", artifacts, writes, client);
+    strictEqual(third.imported, 1);
+    strictEqual(third.skipped, 2);
+    strictEqual(exportCounts.get("T-amp-orphan"), 1);
+
+    const refreshed = reads.getSession("amp", "T-amp-parent");
+    ok(refreshed);
+    strictEqual(refreshed.tokens.output, 350);
+    strictEqual(refreshed.subagents.length, 1);
+    strictEqual(refreshed.subagents[0].id, "T-amp-child");
+    strictEqual(refreshed.subagents[0].tokens.output, 500);
   });
 });

@@ -6,6 +6,7 @@ import { modelRateCard } from "../shared/modelPricing.ts";
 import type { TokenUsage } from "../shared/sessionSchemas.ts";
 import {
   numberCheckpointItems,
+  objectValue,
   stringValue,
   textCheckpointItem,
 } from "./compactionImport.ts";
@@ -70,6 +71,8 @@ const ampMessageSchema = z.object({
   createdAt: z.string().nullish(),
   meta: z.object({
     sentAt: z.number().nullish(),
+    fromExecutorThreadID: z.string().nullish(),
+    fromToolUseID: z.string().nullish(),
   }).passthrough().nullish(),
   state: z.object({
     type: z.string().nullish(),
@@ -338,6 +341,44 @@ export function parseAmpThreadExport(text: string): AmpThreadExport {
   return ampThreadExportSchema.parse(JSON.parse(text));
 }
 
+export function ampThreadParentLink(
+  thread: AmpThreadExport,
+): { parentExternalID: string; toolUseID?: string } | undefined {
+  const firstMeta = thread.messages[0]?.meta;
+  const parentExternalID = firstMeta?.fromExecutorThreadID?.trim();
+  if (!parentExternalID || parentExternalID === thread.id) return undefined;
+  const toolUseID = firstMeta?.fromToolUseID?.trim() || undefined;
+  return toolUseID === undefined
+    ? { parentExternalID }
+    : { parentExternalID, toolUseID };
+}
+
+export function ampThreadSpawnedChildIDs(thread: AmpThreadExport): string[] {
+  const createThreadToolIDs = new Set<string>();
+  const childIDs = new Set<string>();
+  for (const message of thread.messages) {
+    for (const block of contentBlocks(message)) {
+      if (
+        block.type === "tool_use" && block.name === "create_thread" && block.id
+      ) {
+        createThreadToolIDs.add(block.id);
+      } else if (
+        block.type === "tool_result" &&
+        block.toolUseID !== undefined &&
+        createThreadToolIDs.has(block.toolUseID)
+      ) {
+        const childID = stringValue(
+          objectValue(block.run?.result)?.threadID,
+        )?.trim();
+        if (childID && childID !== thread.id) {
+          childIDs.add(childID);
+        }
+      }
+    }
+  }
+  return [...childIDs];
+}
+
 export function normalizeAmpThread(options: {
   thread: AmpThreadExport;
   sourceID: number;
@@ -485,6 +526,15 @@ export function normalizeAmpThread(options: {
         if (output !== undefined) {
           tool.output = output;
           tool.outputPreview = output.preview;
+        }
+        if (tool.name === "create_thread") {
+          const childThreadID = stringValue(
+            objectValue(block.run?.result)?.threadID,
+          )?.trim();
+          if (childThreadID && childThreadID !== thread.id) {
+            tool.childExternalID = childThreadID;
+            tool.sourceChildSessionID = childThreadID;
+          }
         }
         tool.outputSourceEntryID = sourceID;
         tool.sourceOrderEnd = order;
@@ -697,9 +747,12 @@ export function normalizeAmpThread(options: {
   const title = thread.title?.trim() || fallbackTitle ||
     `Amp thread ${thread.id.slice(0, 10)}`;
 
+  const parentLink = ampThreadParentLink(thread);
+
   return {
     sourceID: options.sourceID,
     externalID: thread.id,
+    parentExternalID: parentLink?.parentExternalID,
     artifactPath: `thread:${thread.id}`,
     workingDirectory: normalizeWorkingDirectory(
       thread.env?.initial?.workingDirectory,
