@@ -1,9 +1,8 @@
 services:
   web:
-    command: pnpm start
+    command: NODE_OPTIONS="${NODE_OPTIONS:+$NODE_OPTIONS }--max-old-space-size=4096" pnpm start
     env:
       AMP_CLI_PATH: amp
-      NODE_OPTIONS: --max-old-space-size=4096
     health: /api/harnesses
     portal:
       url: /

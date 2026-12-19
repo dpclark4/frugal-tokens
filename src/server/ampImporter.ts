@@ -540,6 +540,12 @@ export async function syncAmpSessions(
     }
   }
 
+  for (const [childID, currentParent] of parentByChild) {
+    if (currentParent !== existingParentByChild.get(childID)) {
+      dirtyIDs.add(childID);
+    }
+  }
+
   const deferredIDs = new Set<string>();
   const processedRoots = new Set<string>();
   for (const dirtyID of dirtyIDs) {

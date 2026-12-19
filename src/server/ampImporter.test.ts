@@ -1237,4 +1237,125 @@ describe("syncAmpSessions", () => {
     );
     strictEqual(browser.listSessions(1, 20, "amp").items.length, 4);
   });
+
+  it("links parent-only subagent edges when child streams standalone before parent finishes", async () => {
+    const db = createTestArchiveDatabase();
+    const artifacts = new SourceArtifactRepository(db);
+    const writes = new ConversationWriteRepository(db);
+    const reads = new ConversationRepository(db);
+    const browser = new SessionBrowserRepository(db);
+
+    const recentUpdated = new Date(Date.now() - 60_000).toISOString();
+    const parentJSON = JSON.stringify({
+      id: "T-amp-parent-edge",
+      title: "Parent thread",
+      created: Date.parse(recentUpdated) - 10_000,
+      updatedAt: recentUpdated,
+      meta: {
+        lastKnownAgentState: { state: "idle" },
+        threadModel: { model: "gemini-4-neon" },
+      },
+      messages: [
+        {
+          role: "user",
+          protocolMessageID: "M-pe-u1",
+          createdAt: recentUpdated,
+          content: [{ type: "text", text: "Spawn child thread" }],
+        },
+        {
+          role: "assistant",
+          protocolMessageID: "M-pe-a1",
+          createdAt: recentUpdated,
+          usage: {
+            model: "gemini-4-neon",
+            timestamp: recentUpdated,
+            inputTokens: 0,
+            outputTokens: 100,
+            cacheReadInputTokens: 0,
+            cacheCreationInputTokens: 10_000,
+          },
+          content: [{
+            type: "tool_use",
+            id: "TU-pe-1",
+            name: "create_thread",
+            input: { title: "Child thread" },
+          }],
+        },
+        {
+          role: "user",
+          protocolMessageID: "M-pe-u2",
+          createdAt: recentUpdated,
+          content: [{
+            type: "tool_result",
+            toolUseID: "TU-pe-1",
+            run: {
+              status: "done",
+              result: {
+                threadID: "T-amp-child-fast",
+                url: "https://ampcode.com/threads/T-amp-child-fast",
+              },
+            },
+          }],
+        },
+      ],
+    });
+    const childJSON = sampleThreadJSON({
+      id: "T-amp-child-fast",
+      title: "Child thread",
+    });
+
+    let includeChild = false;
+    const client: AmpCliClient = {
+      listThreads: async () =>
+        includeChild
+          ? [
+            {
+              id: "T-amp-child-fast",
+              title: "Child thread",
+              updated: recentUpdated,
+              messageCount: 2,
+            },
+            {
+              id: "T-amp-parent-edge",
+              title: "Parent thread",
+              updated: recentUpdated,
+              messageCount: 3,
+            },
+          ]
+          : [
+            {
+              id: "T-amp-parent-edge",
+              title: "Parent thread",
+              updated: recentUpdated,
+              messageCount: 3,
+            },
+          ],
+      exportThread: async (threadID) => {
+        await new Promise((resolve) =>
+          setTimeout(resolve, threadID === "T-amp-parent-edge" ? 30 : 5)
+        );
+        return threadID === "T-amp-parent-edge" ? parentJSON : childJSON;
+      },
+    };
+
+    // Pass 1: parent imports standalone before child appears in listThreads,
+    // staying inside the 15-minute grace window so its changeHint is unsealed.
+    const first = await syncAmpSessions("amp", artifacts, writes, client);
+    strictEqual(first.imported, 1);
+    strictEqual(first.failed, 0);
+
+    // Pass 2: child (without fromExecutorThreadID) finishes exporting before
+    // parent, while parent's content checksum is unchanged.
+    includeChild = true;
+    const second = await syncAmpSessions("amp", artifacts, writes, client);
+    strictEqual(second.failed, 0);
+    deepStrictEqual(
+      browser.listSessions(1, 20, "amp").items.map((item) => item.id),
+      ["T-amp-parent-edge"],
+    );
+    strictEqual(
+      reads.getSession("amp", "T-amp-parent-edge")?.subagents[0]?.id,
+      "T-amp-child-fast",
+    );
+  });
 });
