@@ -137,6 +137,13 @@ const fable = {
   output: 50,
 };
 const fable51 = { ...fable, cacheRead: 0.25 };
+const opus55 = {
+  input: 4,
+  cacheRead: 0.2,
+  cacheWrite5m: 5,
+  cacheWrite1h: 8,
+  output: 20,
+};
 const opus = {
   input: 5,
   cacheRead: 0.5,
@@ -158,6 +165,7 @@ const sonnet = {
   cacheWrite1h: 4,
   output: 10,
 };
+const sonnet55 = { ...sonnet, cacheRead: 0.1 };
 const sonnet4 = {
   input: 3,
   cacheRead: 0.3,
@@ -178,13 +186,8 @@ const anthropic = {
   "claude-fable-5-1": fable51,
   "claude-mythos-5": fable,
   "claude-mythos-5-1": fable51,
-  "claude-opus-5-5": {
-    input: 4,
-    cacheRead: 0.2,
-    cacheWrite5m: 5,
-    cacheWrite1h: 8,
-    output: 20,
-  },
+  "claude-opus-5-6": opus55,
+  "claude-opus-5-5": opus55,
   "claude-opus-5": opus,
   "claude-opus-4-8": opus,
   "claude-opus-4-7": opus,
@@ -192,7 +195,8 @@ const anthropic = {
   "claude-opus-4-5": opus,
   "claude-opus-4-1": opus4,
   "claude-opus-4": opus4,
-  "claude-sonnet-5-5": { ...sonnet, cacheRead: 0.1 },
+  "claude-sonnet-5-6": sonnet55,
+  "claude-sonnet-5-5": sonnet55,
   "claude-sonnet-5": sonnet,
   "claude-sonnet-4-6": sonnet4,
   "claude-sonnet-4-5": sonnet4,
@@ -254,6 +258,11 @@ const geminiPro = {
   long: { input: 4, cacheRead: 0.4, output: 18 },
 };
 const grokWrites = { cacheWrite5m: 0, cacheWrite1h: 0 };
+const grok46 = {
+  standard: { input: 2, cacheRead: 0.5, output: 6, ...grokWrites },
+  longFrom: 200_000,
+  long: { input: 4, cacheRead: 1, output: 12, ...grokWrites },
+};
 const glm = { input: 1.4, cacheRead: 0.26, output: 4.4 };
 const spark = { input: 1.25, cacheRead: 0.15, output: 4.25 };
 
@@ -267,11 +276,8 @@ const other = {
   "gemini-3.8-flash": flash,
   "gemini-3.7-flash": flash,
   "gemini-3.6-flash": flash,
-  "grok-4-6": {
-    standard: { input: 2, cacheRead: 0.5, output: 6, ...grokWrites },
-    longFrom: 200_000,
-    long: { input: 4, cacheRead: 1, output: 12, ...grokWrites },
-  },
+  "grok-4-7": grok46,
+  "grok-4-6": grok46,
   "grok-4-5": {
     standard: { input: 2, cacheRead: 0.3, output: 6, ...grokWrites },
     longFrom: 200_000,
