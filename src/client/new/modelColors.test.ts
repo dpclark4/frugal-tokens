@@ -32,7 +32,7 @@ test("Astra and Sol have a stronger lightness separation", () => {
 });
 
 test("reference pricing compares Anthropic families with visible separation", () => {
-  if (lightness("claude-opus-5-5") - lightness("claude-fable-5-2") < 0.08) {
+  if (lightness("claude-opus-5-6") - lightness("claude-fable-5-2") < 0.08) {
     throw new Error("Fable and Opus must have a clearly visible lightness separation");
   }
 });
@@ -43,6 +43,15 @@ test("older generations within the same tier step lighter", () => {
   }
   if (!(lightness("claude-fable-5-2") < lightness("claude-fable-5-1"))) {
     throw new Error("Older Claude Fable generation must be lighter than newer");
+  }
+  if (!(lightness("claude-opus-5-6") < lightness("claude-opus-5-5"))) {
+    throw new Error("Older Claude Opus 5.x generation must be lighter than newer");
+  }
+  if (!(lightness("claude-sonnet-5-6") < lightness("claude-sonnet-5-5"))) {
+    throw new Error("Older Claude Sonnet 5.x generation must be lighter than newer");
+  }
+  if (!(lightness("grok-4-7") < lightness("grok-4-6"))) {
+    throw new Error("Older Grok generation must be lighter than newer");
   }
   if (
     !(lightness("claude-opus-4-7") < lightness("claude-opus-4-6")) ||

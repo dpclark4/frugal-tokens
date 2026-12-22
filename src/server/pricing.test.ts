@@ -73,6 +73,7 @@ test("each comparison model is canonical and priced through provider aliases", (
     strictEqual(pricedModelIDs.includes(id), true);
   }
   strictEqual(pricedModelIDs.includes("grok-4.6"), false);
+  strictEqual(pricedModelIDs.includes("grok-4.7"), false);
   strictEqual(modelRateCard("constructor", timestamp, 0), undefined);
 });
 
@@ -125,6 +126,7 @@ test("uses the first long-context token for each model", () => {
     { model: "gemini-3.1-pro-preview", from: 200_001, short: 2, long: 4 },
     { model: "grok-4.5", from: 200_000, short: 2, long: 4 },
     { model: "grok-4.6", from: 200_000, short: 2, long: 4 },
+    { model: "grok-4.7", from: 200_000, short: 2, long: 4 },
     { model: "xai/grok-build-0.1", from: 200_000, short: 1, long: 2 },
     { model: "minimax/minimax-m3", from: 512_000, short: 0.3, long: 0.6 },
   ];
@@ -242,8 +244,11 @@ test("applies historical GPT price cuts at the exact instant in both tiers", () 
   closeTo(cost("gpt-5.6-sol", long, at), 5.94);
 });
 
-test("prices Claude Sonnet 5.5 at its published rates through aliases", () => {
+test("prices Claude Sonnet 5.5 and 5.6 at published rates through aliases", () => {
   for (const model of [
+    "claude-sonnet-5-6",
+    "anthropic/claude-sonnet-5.6",
+    "us.anthropic.claude-sonnet-5-6-v1:0",
     "claude-sonnet-5-5",
     "anthropic/claude-sonnet-5.5",
     "us.anthropic.claude-sonnet-5-5-v1:0",
@@ -320,6 +325,8 @@ test("prices Haiku 5.5 aliases with higher rates only above 100k", () => {
 
 test("prices both Claude cache durations and provider aliases", () => {
   const expected = {
+    "claude-opus-5-6": 37.2,
+    "anthropic/claude-opus-5.6": 37.2,
     "claude-opus-5-5": 37.2,
     "claude-opus-5": 46.75,
     "claude-fable-5-2": 74.2,
@@ -420,6 +427,7 @@ test("prices input, cached input, output and supported writes", () => {
     "kimi-k2.5": 3.7,
     "muse-spark-1.2": 5.65,
     "grok-4.6": 17,
+    "grok-4.7": 17,
   };
   for (const [model, total] of Object.entries(expected)) {
     closeTo(cost(model, equalUsage(1_000_000)), total);
